@@ -66,9 +66,15 @@ trait de repère sur le corps (bas des pectoraux, hauteur des épaules…). Chaq
 de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tourne la vue d'un appui.
 
 - `lib/three-lite.js` : three.js r187 réduit aux modules utilisés (licence MIT, `lib/THREE-LICENSE.txt`).
-- `3d/body.bin`, `3d/body.json`, `3d/skin.jpg`, `3d/hair.png` : corps, squelette simplifié (60 os), zones musculaires,
-  peau avec short peint, cheveux courts. Dérivés de MakeHuman (makehumancommunity.org), actifs CC0 depuis 2020,
+- `3d/body.bin`, `3d/body.json`, `3d/skin.jpg`, `3d/hair.png`, `3d/zones.png` : corps, squelette simplifié (60 os),
+  peau avec short peint, cheveux courts, zones musculaires. Dérivés de MakeHuman (makehumancommunity.org), actifs CC0 depuis 2020,
   par `python3 -I tools/body/build_body.py <paquet npm makehuman-data> <dossier de sortie>` (`tools/body/mhload.py` lit les fichiers).
+  Après une modification, changer `REV` dans `anim3d.js` et le `?v=` des scripts dans `apercu-3d.html`.
+- Zones musculaires : `tools/body/zones.py` les dessine d'après l'anatomie (contours du tronc en courbes lisses vus de face
+  et de dos, formes des membres le long des os) ; `build_body.py` en fait une texture, `3d/zones.png` (rouge = numéro de
+  zone × 10, vert = short), que le shader de la peau lit texel par texel : les contours ne dépendent pas du maillage.
+  Mise au point sans navigateur : `python3 -I tools/body/zones_vue.py <texels.npz> <sortie.png>` (vues à plat quadrillées ;
+  `texels.npz` est écrit par `build_body.py` donné avec un 3e argument) ; dans le navigateur, `look.html?dbg=1` colore chaque zone.
 - `anim3d.js` : chargement du corps, résolution des poses (cinématique inverse des bras et des jambes, mains, doigts).
 - `anims3d.js` : exercices 3D (positions de départ et de fin), matériel (haltères, barre, banc, machines), scène et cadrage.
 - `view3d.js`, `view3d.css` : visionneuse (rotation, angles de vue, lecture en boucle, données techniques).

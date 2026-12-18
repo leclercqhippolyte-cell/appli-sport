@@ -1,7 +1,8 @@
 """Construit le personnage 3D de l'appli à partir des actifs MakeHuman (CC0 depuis 2020).
 
-Usage : python3 -I tools/body/build_body.py <dossier du paquet makehuman-data> <dossier de sortie>
-Sortie : body.bin (géométrie quantifiée), body.json (squelette, repères, plages), skin.jpg (peau + short peint).
+Usage : python3 -I tools/body/build_body.py <dossier du paquet makehuman-data> <dossier de sortie> [texels.npz]
+Sortie : body.bin (géométrie quantifiée), body.json (squelette, repères, plages), skin.jpg (peau + short peint),
+hair.png (cheveux), zones.png (zone musculaire de chaque texel : R = numéro × 10, V = short).
 """
 import json
 import math
@@ -187,109 +188,31 @@ L = dict(
     nip=jt("breast.L"), hip=jh("upperleg01.L"), knee=jh("lowerleg01.L"), ankle=jh("foot.L"),
     eye=(jh("eye.L") + jt("eye.L")) / 2,
 )
-nav_y = jh("spine03")[1]
 
 
-def seg_t(p, a, b):
-    d = b - a
-    return float(np.clip(np.dot(p - a, d) / np.dot(d, d), -0.5, 1.5))
+import zones as ZM  # noqa: E402
+
+ZONES = ZM.ZONES
+# poids par groupe d'os (tronc, clavicule, bras, avant-bras, main, cuisse, jambe, pied, tête) pour chaque sommet
+GSEL = dict(torso=lambda b: b == "pelvis" or b.startswith("spine"), clav=lambda b: b.startswith(("clavicle.", "shoulder.")),
+            uarm=lambda b: b.startswith("upperarm."), farm=lambda b: b.startswith("forearm"), hand=lambda b: b.startswith(("hand.", "finger")),
+            thigh=lambda b: b.startswith("thigh."), shin=lambda b: b.startswith("shin."), foot=lambda b: b.startswith(("foot.", "toes.")),
+            head=lambda b: b.startswith(("neck", "head")))
+GV = np.stack([W[:, [i for i, nme in enumerate(names) if f(nme)]].sum(1) for f in GSEL.values()], 1)
+m_ = lambda a: np.array([float(a[0]) * 0.1, float(a[1] - floor) * 0.1, float(a[2]) * 0.1])
+ZL = dict(shoulder=m_(L["sh"]), elbow=m_(jh("lowerarm01.L")), wrist=m_(jh("wrist.L")), hip=m_(L["hip"]), knee=m_(L["knee"]),
+          ankle=m_(L["ankle"]))
 
 
-ZONES = ["pec-haut", "pec-mil", "pec-bas", "dos-larg", "dos-ep", "lomb", "traps", "delt-ant", "delt-lat", "delt-post",
-         "biceps", "avbras", "tri-lat", "tri-long", "quads", "ischios", "fess", "fess-moy", "adduct", "mollets",
-         "abdo-haut", "abdo-bas", "oblic"]
-ZI = {z: i + 1 for i, z in enumerate(ZONES)}  # 0 = aucune zone
-
-
-def group_of(v):
-    w = W[v]
-    def s(prefixes): return sum(w[bidx[n]] for n in names if any(n.startswith(p) for p in prefixes))
-    return dict(arm=s(["shoulder.", "upperarm."]), fore=s(["forearm"]), hand=s(["hand.", "finger"]),
-                thigh=s(["thigh."]), shin=s(["shin."]), foot=s(["foot.", "toes."]),
-                head=s(["neck", "head"]), clav=s(["clavicle."]))
-
-
-def zone(v):
-    p, n = V[v], N[v]
-    x, y, z = p
-    side = 1 if x >= 0 else -1
-    S = "L" if side > 0 else "R"
-    ax = abs(x)
-    nx = n[0] * side  # > 0 : vers l'extérieur
-    g = group_of(v)
-    if g["hand"] > 0.5 or g["foot"] > 0.5 or g["head"] > 0.6:
-        return 0
-    if g["fore"] > 0.5:
-        t = seg_t(p, jh("lowerarm01." + S), jt("lowerarm02." + S))
-        return ZI["avbras"] if t < 0.8 else 0
-    if g["arm"] > 0.45:
-        a, b = jh("upperarm01." + S), jt("upperarm02." + S)
-        t = seg_t(p, a, b)
-        if t < 0.38 or (y > L["sh"][1] - 0.25 and t < 0.5):
-            if n[2] > 0.38:
-                return ZI["delt-ant"]
-            if n[2] < -0.38:
-                return ZI["delt-post"]
-            return ZI["delt-lat"]
-        if n[2] > 0.25 and t < 0.93:
-            return ZI["biceps"]
-        if n[2] < -0.15 and t < 0.97:
-            return ZI["tri-long"] if nx < 0.15 else ZI["tri-lat"]
-        if t > 0.6 and nx > 0.3:
-            return ZI["avbras"]
-        return ZI["tri-lat"] if n[2] < 0.1 else ZI["biceps"]
-    if g["shin"] > 0.5:
-        t = seg_t(p, jh("lowerleg01." + S), jt("lowerleg02." + S))
-        return ZI["mollets"] if (n[2] < -0.05 and t < 0.72) else 0
-    if g["thigh"] > 0.5 and y < L["hip"][1] - 0.6:
-        t = seg_t(p, jh("upperleg01." + S), jt("upperleg02." + S))
-        if nx < -0.45 and t < 0.7:
-            return ZI["adduct"]
-        if n[2] < -0.25:
-            return ZI["ischios"] if t > 0.22 else ZI["fess"]
-        return ZI["quads"] if 0.12 < t < 0.97 else 0
-    # tronc
-    if y < L["hip"][1] + 0.55 and n[2] < -0.1 and y > L["hip"][1] - 1.5:
-        return ZI["fess"]
-    if L["hip"][1] < y < L["hip"][1] + 1.0 and nx > 0.55 and n[2] < 0.25:
-        return ZI["fess-moy"]
-    if n[2] > 0.25:  # face avant
-        top = L["clav"] - 0.05
-        if L["nip"][1] - 0.55 < y < top and ax < L["sh"][0] - 0.15 and ax > 0.06:
-            if y > L["nip"][1] + 0.62:
-                return ZI["pec-haut"]
-            if y > L["nip"][1] - 0.02:
-                return ZI["pec-mil"]
-            return ZI["pec-bas"]
-        if L["hip"][1] - 0.2 < y < L["nip"][1] - 0.6:
-            if ax < 0.72:
-                return ZI["abdo-haut"] if y > nav_y else ZI["abdo-bas"]
-            return ZI["oblic"]
-        return 0
-    if n[2] < -0.25:  # face arrière
-        if y > L["sh"][1] - 0.45 and ax < L["sh"][0] - 0.2:
-            return ZI["traps"]
-        if y > L["nip"][1] - 0.4 and ax < 0.95:
-            return ZI["dos-ep"]
-        if L["hip"][1] + 0.4 < y < nav_y + 0.35 and ax < 0.8:
-            return ZI["lomb"]
-        if nav_y - 0.3 < y < L["sh"][1] - 0.5:
-            return ZI["dos-larg"]
-        return 0
-    # côtés
-    if nav_y - 0.2 < y < L["sh"][1] - 0.7 and n[2] < 0.1:
-        return ZI["dos-larg"]
-    if L["hip"][1] + 0.3 < y < L["nip"][1] - 0.7:
-        return ZI["oblic"]
-    if y > L["clav"] - 0.2 and n[1] > 0.3:
-        return ZI["traps"]
-    return 0
+def zones_at(pp_dm, nn, gg):  # positions en dm (repère MakeHuman) → zones
+    nrm = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+    return ZM.zones((pp_dm - np.array([0, floor, 0])) * 0.1, nrm, {k: gg[:, i] for i, k in enumerate(GSEL)}, ZL)
 
 
 # ---------- sommets dédoublés (position, uv) ----------
 uvs = model["uvs"]
 remap = {}
-P, NN, UV, ZN, GI = [], [], [], [], []
+P, UV = [], []
 idx = {0: [], 1: [], 2: []}
 for g in (0, 1, 2):
     for t in tris[g]:
@@ -301,10 +224,7 @@ for g in (0, 1, 2):
                 UV.append(uvs[u])
             idx[g].append(remap[key])
 P = np.array(P)
-zcache = {}
-Z = np.array([zcache.setdefault(v, zone(v) if v < nv0 else 0) for v in P], dtype=np.uint8)
 eyev = set(c[0] for t in tris[1] for c in t)
-Z[[i for i, v in enumerate(P) if v in eyev]] = 0
 
 # ---------- unités : mètres, sol à y = 0 ----------
 S_ = 0.1
@@ -342,7 +262,7 @@ quv = np.round(np.clip(uv, 0, 1) * 65535).astype(np.uint16)
 ind = np.array(idx[0] + idx[1] + idx[2], dtype=np.uint16)
 assert len(P) < 65536
 
-parts = [("pos", qpos), ("nor", qnor), ("uv", quv), ("ji", j4), ("jw", w4), ("zone", Z), ("eye", eyecol), ("index", ind)]
+parts = [("pos", qpos), ("nor", qnor), ("uv", quv), ("ji", j4), ("jw", w4), ("eye", eyecol), ("index", ind)]
 off, layout, blob = 0, {}, b""
 for k, arr in parts:
     b = arr.tobytes()
@@ -391,6 +311,7 @@ def browf(p, n):
 
 
 body_tris = np.array([[remap[(c[0], c[1], 0)] for c in t] for t in tris[0]])
+TX, TP, TN, TG = [], [], [], []
 for tri in body_tris:
     tuv = uv[tri] * [TS, TS]
     tuv[:, 1] = TS - tuv[:, 1]
@@ -419,8 +340,35 @@ for tri in body_tris:
     px, pp, nn = px[inb], pp[inb], nn[inb]
     s = shorts(pp)
     paint[px[s, 1], px[s, 0]] = 1
+    TX.append(px); TP.append(pp); TN.append(nn); TG.append(L3[inb] @ GV[P[tri]])
     bw = browf(pp, nn)
     brow[px[bw, 1], px[bw, 0]] = 1
+
+# ---------- zones musculaires : une zone par texel (contours calculés en 3D, indépendants du maillage) ----------
+TX, TP, TN, TG = (np.concatenate(a) for a in (TX, TP, TN, TG))
+ZT = zones_at(TP, TN, TG)
+zid = np.zeros((TS, TS), np.uint8)
+sho = np.zeros((TS, TS), np.uint8)
+cov = np.zeros((TS, TS), bool)
+zid[TX[:, 1], TX[:, 0]] = ZT
+sho[TX[:, 1], TX[:, 0]] = shorts(TP)
+cov[TX[:, 1], TX[:, 0]] = True
+for _ in range(6):  # marge autour des îlots UV, pour le filtrage dans le shader
+    new = np.zeros_like(cov)
+    for d in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        c2 = np.roll(cov, d, (0, 1))
+        take = ~cov & ~new & c2
+        zid[take] = np.roll(zid, d, (0, 1))[take]
+        sho[take] = np.roll(sho, d, (0, 1))[take]
+        new |= take
+    cov |= new
+zimg = np.zeros((TS, TS, 3), np.uint8)
+zimg[..., 0] = zid * 10
+zimg[..., 1] = sho * 255
+Image.fromarray(zimg).save(os.path.join(OUT, "zones.png"), optimize=True)
+if len(sys.argv) > 3:  # échantillons de peau pour la mise au point des zones (tools/body/zones_vue.py)
+    np.savez_compressed(sys.argv[3], P=(TP - np.array([0, floor, 0])) * 0.1, N=TN, G=TG, groups=list(GSEL),
+                        ZL=json.dumps({k: (v.tolist() if hasattr(v, "tolist") else v) for k, v in ZL.items()}))
 
 pm = np.asarray(Image.fromarray((paint * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32)[..., None] / 255
 bm = np.asarray(Image.fromarray((brow * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32)[..., None] / 255
@@ -438,5 +386,5 @@ Image.fromarray(np.clip(H_, 0, 255).astype(np.uint8)).save(os.path.join(OUT, "ha
 
 print("sommets", len(P), "triangles", len(ind) // 3, "os", nb, "taille bin", len(blob))
 print("hauteur (m)", round(float(L["top"] - floor) * S_, 3))
-from collections import Counter  # noqa: E402
-print("zones", {ZONES[k - 1]: c for k, c in sorted(Counter(Z.tolist()).items()) if k})
+print("texels par zone", {ZONES[k - 1]: int((ZT == k).sum()) for k in range(1, len(ZONES) + 1)})
+print("zones.png", os.path.getsize(os.path.join(OUT, "zones.png")), "octets")

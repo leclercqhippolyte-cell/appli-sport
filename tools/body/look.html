@@ -13,7 +13,7 @@
 <script src="../../anim3d.js"></script>
 <script src="../../anims3d.js"></script>
 <script>
-// Planche de contrôle : ?f=ids&k=0,1&v=face,profil,dos,34&w=300&h=360
+// Planche de contrôle : ?f=ids&k=0,1&v=face,profil,dos,34&w=300&h=360 (dbg=1 : couleurs des zones)
 const Q = new URLSearchParams(location.search);
 const T = THREE, { v3 } = Body3D;
 const W = +(Q.get("w") || 300), H = +(Q.get("h") || 360);
@@ -35,6 +35,7 @@ const VIEWS = { face: [0, 0], profil: [90, 0], dos: [180, 0], "34": [35, 0], hau
     renderer.setClearColor(0xf4f2ef, 1);
     for (const id of ids) {
       const st = Anim3D.stage(B, id);
+      if (Q.get("dbg")) st.F.zoneDebug(true);
       for (const k of ks) {
         st.set(k);
         for (const v of vs) {

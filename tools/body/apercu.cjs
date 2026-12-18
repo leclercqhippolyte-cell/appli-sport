@@ -1,5 +1,5 @@
 // Captures de l'aperçu 3D, exercice par exercice et sous chaque angle de vue, données techniques affichées :
-// node tools/body/apercu.cjs <dossier de sortie> [dark] [ids séparés par des virgules] [phase]
+// node tools/body/apercu.cjs <dossier de sortie> [dark] [ids séparés par des virgules] [phase]   (DPR=2 : écran haute densité ; TECH=0 : sans données techniques)
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const ROOT = path.resolve(__dirname, "../..");
@@ -16,7 +16,7 @@ const srv = http.createServer((req, res) => {
   fs.mkdirSync(out, { recursive: true });
   await new Promise(r => srv.listen(0, "127.0.0.1", r));
   const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: dark ? "dark" : "light" });
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +(process.env.DPR || 1), colorScheme: dark ? "dark" : "light" });
   const errs = [];
   p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
   p.on("pageerror", e => errs.push("uncaught: " + e.message));
@@ -30,7 +30,8 @@ const srv = http.createServer((req, res) => {
     await p.click(`.chip[data-id="${id}"]`);
     await p.waitForFunction(() => !document.querySelector(".v3m"), null, { timeout: 60000 });
     await p.evaluate(ph => View3D.seek(ph), phase);
-    if (first) { await p.click("#atech"); first = false; }
+    if (first && process.env.TECH !== "0") await p.click("#atech");
+    first = false;
     const views = await p.$$eval(".v3v button", l => l.map(b => b.dataset.view));
     for (const v of views) {
       await p.click(`.v3v button[data-view="${v}"]`);

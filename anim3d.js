@@ -27,15 +27,20 @@
 
   // ---------- chargement ----------
   let bodyP = null;
+  const REV = "2";  // à changer quand les fichiers de 3d/ changent (évite un mélange d'anciens et de nouveaux fichiers en cache)
   function loadBody(base) {
     if (bodyP) return bodyP;
-    const img = f => new Promise((ok, ko) => new T.TextureLoader().load(base + f, ok, undefined, ko));
+    const u = f => base + f + "?v=" + REV;
+    const img = f => new Promise((ok, ko) => new T.TextureLoader().load(u(f), ok, undefined, ko));
     bodyP = Promise.all([
-      fetch(base + "body.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-      fetch(base + "body.bin").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }),
-      img("skin.jpg"), img("hair.png")
-    ]).then(([J, buf, tex, hair]) => {
+      fetch(u("body.json")).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch(u("body.bin")).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }),
+      img("skin.jpg"), img("hair.png"), img("zones.png")
+    ]).then(([J, buf, tex, hair, zmap]) => {
       for (const t of [tex, hair]) { t.colorSpace = T.SRGBColorSpace; t.flipY = true; t.anisotropy = 4; }
+      // carte des zones : numéro lu texel par texel (pas de filtrage ni de conversion de couleur)
+      zmap.flipY = true; zmap.generateMipmaps = false; zmap.colorSpace = T.NoColorSpace;
+      zmap.minFilter = zmap.magFilter = T.NearestFilter;
       const L = J.layout, n = J.verts;
       const qp = new Uint16Array(buf, L.pos[0], n * 3), qn = new Int8Array(buf, L.nor[0], n * 3), qu = new Uint16Array(buf, L.uv[0], n * 2);
       const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
@@ -52,23 +57,61 @@
       g.setAttribute("skinIndex", new T.BufferAttribute(new Uint8Array(buf, L.ji[0], n * 4), 4));
       g.setAttribute("skinWeight", new T.BufferAttribute(new Uint8Array(buf, L.jw[0], n * 4), 4, true));
       g.setAttribute("color", new T.BufferAttribute(new Uint8Array(buf, L.eye[0], n * 3), 3, true));
-      g.setAttribute("hl", new T.BufferAttribute(new Float32Array(n), 1));
       g.setIndex(new T.BufferAttribute(new Uint16Array(buf, L.index[0], L.index[1] / 2), 1));
       for (const [s, c] of J.groups) g.addGroup(s, c, g.groups.length);
       g.computeBoundingSphere();
-      return { J, g, tex, hair, zone: new Uint8Array(buf, L.zone[0], n) };
+      return { J, g, tex, hair, zmap };
     });
     return bodyP;
   }
 
   // ---------- matériau de peau : surbrillance des muscles ciblés ----------
-  function skinMaterial(tex) {
+  // zones.png donne la zone de chaque texel (rouge = numéro × 10, vert = short). Les contours sont donc ceux
+  // des formes anatomiques de tools/body/zones.py, et non les arêtes du maillage ; un filtrage bilinéaire
+  // sur 4 points, élargi selon la taille du pixel à l'écran, adoucit le bord sans l'élargir.
+  const ZONE_GLSL = `
+uniform sampler2D zoneMap;
+uniform float zoneT[32];
+uniform float zoneS[32];
+uniform float zoneDbg;
+int zoneId(ivec2 p) {
+  vec4 c = texelFetch(zoneMap, clamp(p, ivec2(0), textureSize(zoneMap, 0) - 1), 0);
+  return clamp(int(c.r * 25.5 + 0.5), 0, 31);
+}
+vec3 zoneAt(ivec2 p) {
+  vec4 c = texelFetch(zoneMap, clamp(p, ivec2(0), textureSize(zoneMap, 0) - 1), 0);
+  int id = clamp(int(c.r * 25.5 + 0.5), 0, 31);
+  return vec3(zoneT[id], zoneS[id], c.g);
+}
+vec3 zoneBil(vec2 t) {
+  vec2 f = fract(t);
+  ivec2 i = ivec2(floor(t));
+  return mix(mix(zoneAt(i), zoneAt(i + ivec2(1, 0)), f.x), mix(zoneAt(i + ivec2(0, 1)), zoneAt(i + ivec2(1, 1)), f.x), f.y);
+}
+vec3 zonePal(int id) {
+  float h = fract(float(id) * 0.618034), s = 0.5 + 0.4 * float(id % 2), v = 0.95 - 0.3 * float((id / 2) % 2);
+  vec3 p = abs(fract(vec3(h) + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+  return v * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), s);
+}
+`;
+  const ZONE_FRAG = `#include <map_fragment>
+{
+  vec2 tz = vMapUv * vec2(textureSize(zoneMap, 0)) - 0.5;
+  vec2 ex = 0.3 * dFdx(tz), ey = 0.3 * dFdy(tz);
+  vec3 zw = 0.25 * (zoneBil(tz + ex + ey) + zoneBil(tz + ex - ey) + zoneBil(tz - ex + ey) + zoneBil(tz - ex - ey));
+  float k = 1.0 - 0.15 * zw.z;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.48, 0.48), zw.y * 0.55 * k);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.10, 0.12), zw.x * 0.75 * k);
+  if (zoneDbg > 0.5) { int id = zoneId(ivec2(floor(tz + 0.5))); if (id > 0) diffuseColor.rgb = zonePal(id); }
+}`;
+  function skinMaterial(tex, zmap) {
     const m = new T.MeshStandardMaterial({ map: tex, roughness: 0.58, metalness: 0 });
+    const zu = { zoneMap: { value: zmap }, zoneT: { value: new Float32Array(32) }, zoneS: { value: new Float32Array(32) }, zoneDbg: { value: 0 } };
+    m.userData.zu = zu;
     m.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float hl;\nvarying float vHl;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHl = hl;");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vHl;")
-        .replace("#include <map_fragment>", "#include <map_fragment>\n{ float t = clamp(vHl, 0.0, 1.0); vec3 hc = mix(vec3(0.93, 0.48, 0.48), vec3(0.86, 0.10, 0.12), step(0.75, vHl)); diffuseColor.rgb = mix(diffuseColor.rgb, hc, t > 0.01 ? 0.55 + 0.2 * step(0.75, vHl) : 0.0); }");
+      Object.assign(s.uniforms, zu);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + ZONE_GLSL)
+        .replace("#include <map_fragment>", ZONE_FRAG);
     };
     return m;
   }
@@ -95,9 +138,10 @@
       this.root.add(this.bones[0]);
       this.root.updateMatrixWorld(true);
       const skel = new T.Skeleton(this.bones);
-      const mats = [skinMaterial(B.tex), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
+      const mats = [skinMaterial(B.tex, B.zmap), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
         new T.MeshStandardMaterial({ map: B.hair, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.8 })];
       this.mesh = new T.SkinnedMesh(B.g, mats);
+      this.zu = mats[0].userData.zu;
       this.mesh.add(this.bones[0]);
       this.mesh.bind(skel);
       this.mesh.castShadow = true;
@@ -254,12 +298,14 @@
       const a0 = this.leg[S].ankle;
       return v3(0, a0.y, 0).applyQuaternion(q).add(ground);
     }
+    // muscles ciblés (rouge) et secondaires (rose), par nom de zone (body.json : zones)
     highlight(target, second) {
-      const z = this.B.zone, hl = this.B.g.attributes.hl, Z = this.B.J.zones;
-      const tz = new Set((target || []).map(n => Z.indexOf(n) + 1)), sz = new Set((second || []).map(n => Z.indexOf(n) + 1));
-      for (let i = 0; i < z.length; i++) hl.array[i] = tz.has(z[i]) ? 1 : sz.has(z[i]) ? 0.5 : 0;
-      hl.needsUpdate = true;
+      const Z = this.B.J.zones, zt = this.zu.zoneT.value, zs = this.zu.zoneS.value;
+      zt.fill(0); zs.fill(0);
+      for (const n of second || []) { const i = Z.indexOf(n) + 1; if (i > 0) zs[i] = 1; }
+      for (const n of target || []) { const i = Z.indexOf(n) + 1; if (i > 0) { zt[i] = 1; zs[i] = 0; } }
     }
+    zoneDebug(on) { this.zu.zoneDbg.value = on ? 1 : 0; }
   }
 
   // part de rotation autour d'un axe (décomposition torsion / balancement)
