@@ -57,6 +57,24 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
   par exemple `node tools/shot.mjs "$PWD/tools/poses.html?f=squat,dc-barre&k=0,0.5,1&t=1" /tmp/poses.png 1400 700` ;
   `tools/rig.js` : positions des articulations d'une animation (`node tools/rig.js squat 0.5`).
 
+## Personnage 3D (aperçu, en cours de validation)
+
+Page `apercu-3d.html` : un homme en 3D sur 7 exercices, vue orientable (glisser, ou boutons Face, 3/4, Profil, Dos ;
+Dessus et Tête pour les exercices allongés) et données techniques projetées sur l'image : écartement des coudes
+(lu de face, ou de dessus allongé), angle de poussée ou de tirage (lu de profil), angles des genoux et du buste,
+trait de repère sur le corps (bas des pectoraux, hauteur des épaules…). Chaque angle ne s'affiche que sous l'angle
+de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tourne la vue d'un appui.
+
+- `lib/three-lite.js` : three.js r187 réduit aux modules utilisés (licence MIT, `lib/THREE-LICENSE.txt`).
+- `3d/body.bin`, `3d/body.json`, `3d/skin.jpg`, `3d/hair.png` : corps, squelette simplifié (60 os), zones musculaires,
+  peau avec short peint, cheveux courts. Dérivés de MakeHuman (makehumancommunity.org), actifs CC0 depuis 2020,
+  par `python3 -I tools/body/build_body.py <paquet npm makehuman-data> <dossier de sortie>` (`tools/body/mhload.py` lit les fichiers).
+- `anim3d.js` : chargement du corps, résolution des poses (cinématique inverse des bras et des jambes, mains, doigts).
+- `anims3d.js` : exercices 3D (positions de départ et de fin), matériel (haltères, barre, banc, machines), scène et cadrage.
+- `view3d.js`, `view3d.css` : visionneuse (rotation, angles de vue, lecture en boucle, données techniques).
+- `tools/body/apercu.cjs` : captures de l'aperçu sous tous les angles (`node tools/body/apercu.cjs <dossier> [dark] [ids] [phase]`) ;
+  `tools/body/mesure.cjs` : angles mesurés au départ et à la fin de chaque exercice ; `tools/body/look.html` + `look.cjs` : planche de poses.
+
 ## Mettre en ligne une nouvelle version
 
 Changer `VERSION` dans `sw.js` (et dans `app.js` pour l'affichage), puis pousser `main` et la même version

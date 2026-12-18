@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aperçu du personnage 3D · Appli Sport</title>
+<meta name="theme-color" content="#d62230">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="view3d.css">
+<style>
+  body{overflow:auto}
+  #app{height:auto;min-height:100%}
+  main{overflow:visible}
+  .top{position:static}
+  .lead{margin:0 0 12px;font-size:15px;color:var(--mut)}
+  .chips{flex-wrap:wrap;overflow:visible;margin-bottom:12px}
+  .chip{min-height:40px;background:var(--bg);color:var(--ink)}
+  .tipx{margin:10px 2px 0;font-size:15px}
+  .tech[hidden]{display:none}
+  .tech li.tvw{cursor:pointer}
+  .credit{margin:18px 2px 8px;font-size:12px;color:var(--mut)}
+  .tech li.tvw .tr::after{content:" ›";font-weight:700;color:var(--blue)}
+</style>
+</head>
+<body>
+<div id="app"><main>
+  <header class="top"><h1>Personnage 3D</h1><p class="lead">Aperçu à valider avant de passer toute la bibliothèque en 3D. Glissez sur le personnage pour tourner autour, ou choisissez un angle de vue. « Données techniques » montre l'écartement des coudes de face, l'angle de poussée de profil et le repère sur le corps ; touchez une ligne de la légende pour tourner la vue.</p></header>
+  <div class="chips" id="list" role="group" aria-label="Exercice"></div>
+  <figure class="anim" id="fig">
+    <div id="host"></div>
+    <figcaption><span id="cap"></span><button class="techb" id="atech" aria-pressed="false">Données techniques</button><button class="ico" id="aplay" aria-label="Mettre en pause">❚❚</button></figcaption>
+    <ol class="tech" id="leg" hidden></ol>
+  </figure>
+  <p class="tipx" id="tip"></p>
+  <p class="credit">Personnage dérivé de MakeHuman (actifs CC0) · moteur 3D three.js (licence MIT).</p>
+</main></div>
+<script src="data.js"></script>
+<script src="exos.js"></script>
+<script src="lib/three-lite.js"></script>
+<script src="anim3d.js"></script>
+<script src="anims3d.js"></script>
+<script src="view3d.js"></script>
+<script>
+(function () {
+  const IDS = ["dc-convergent", "di-machine", "dc-barre", "curl-halteres", "elev-lat", "tirage-vertical", "squat"];
+  const $ = s => document.querySelector(s);
+  const name = id => (EXERCISES.find(e => e.id === id) || { n: id }).n;
+  const list = $("#list");
+  let cur = IDS[0], tech = false;
+  for (const id of IDS) {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = name(id); b.dataset.id = id;
+    b.addEventListener("click", () => show(id));
+    list.append(b);
+  }
+  function legend() {
+    const ol = $("#leg");
+    const items = window.View3D ? View3D.legendItems(cur) : [];
+    ol.innerHTML = "";
+    for (const it of items) {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="tn"></span><b class="tv"></b><span class="tr"></span>';
+      li.children[0].textContent = it.lab;
+      li.children[1].dataset.k = it.k;
+      li.children[2].textContent = it.note;
+      if (it.view) { li.classList.add("tvw"); li.tabIndex = 0; li.setAttribute("role", "button"); li.addEventListener("click", () => View3D.setView(it.view)); li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); View3D.setView(it.view); } }); }
+      ol.append(li);
+    }
+    ol.hidden = !tech || !items.length;
+  }
+  function show(id) {
+    cur = id;
+    for (const b of list.children) b.setAttribute("aria-pressed", b.dataset.id === id);
+    $("#cap").textContent = name(id);
+    if (!window.View3D || !View3D.supported()) { $("#host").textContent = "Ce téléphone n'affiche pas la 3D (WebGL 2 indisponible)."; return; }
+    View3D.mount($("#host"), id, { legend: $("#leg"), onTap: () => play() });
+    legend();
+    const e = EXERCISES.find(x => x.id === id);
+    $("#tip").textContent = e && e.how ? e.how[0] : "";
+  }
+  function play() { const on = View3D.toggle(); $("#aplay").textContent = on ? "❚❚" : "▶"; $("#aplay").setAttribute("aria-label", on ? "Mettre en pause" : "Lancer l'animation"); }
+  $("#aplay").addEventListener("click", play);
+  $("#atech").addEventListener("click", () => { tech = !tech; View3D.tech(tech); $("#atech").setAttribute("aria-pressed", tech); legend(); });
+  show(cur);
+})();
+</script>
+</body>
+</html>

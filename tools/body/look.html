@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Planche 3D</title>
+<style>
+  body { margin: 0; background: #e9e7e3; font: 12px system-ui, sans-serif; }
+  #grid { display: grid; gap: 6px; padding: 6px; }
+  figure { margin: 0; background: #f4f2ef; border-radius: 8px; position: relative; }
+  figcaption { position: absolute; left: 8px; top: 6px; font-weight: 600; color: #333; }
+  canvas { display: block; }
+</style>
+<div id="grid"></div>
+<script src="../../lib/three-lite.js"></script>
+<script src="../../anim3d.js"></script>
+<script src="../../anims3d.js"></script>
+<script>
+// Planche de contrôle : ?f=ids&k=0,1&v=face,profil,dos,34&w=300&h=360
+const Q = new URLSearchParams(location.search);
+const T = THREE, { v3 } = Body3D;
+const W = +(Q.get("w") || 300), H = +(Q.get("h") || 360);
+const VIEWS = { face: [0, 0], profil: [90, 0], dos: [180, 0], "34": [35, 0], haut: [30, 35], gauche: [-90, 0] };
+(async () => {
+  try {
+    const B = await Body3D.loadBody("../../3d/");
+    const ids = (Q.get("f") || "repos").split(",");
+    const ks = (Q.get("k") || "0").split(",").map(Number);
+    const vs = (Q.get("v") || "face,profil,dos").split(",");
+    const grid = document.getElementById("grid");
+    grid.style.gridTemplateColumns = `repeat(${ks.length * vs.length}, ${W}px)`;
+    const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(W, H);
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.toneMapping = T.NeutralToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.setClearColor(0xf4f2ef, 1);
+    for (const id of ids) {
+      const st = Anim3D.stage(B, id);
+      for (const k of ks) {
+        st.set(k);
+        for (const v of vs) {
+          const [az, el] = VIEWS[v] || [0, 0];
+          st.view(az, el, W / H);
+          renderer.render(st.scene, st.camera);
+          const c = document.createElement("canvas"); c.width = W; c.height = H;
+          c.getContext("2d").drawImage(renderer.domElement, 0, 0);
+          const fg = document.createElement("figure"); fg.append(c);
+          const cap = document.createElement("figcaption"); cap.textContent = `${id} · k=${k} · ${v}`; fg.append(cap);
+          grid.append(fg);
+        }
+      }
+    }
+    document.title = "ok";
+  } catch (e) { document.title = "erreur"; console.error(e); document.body.prepend(String(e.stack || e)); }
+})();
+</script>
