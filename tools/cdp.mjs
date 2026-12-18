@@ -123,7 +123,7 @@ try {
 
   // ---------- bibliothèque ----------
   await click('#tabs [data-id="lib"]'); await sleep(200);
-  check("bibliothèque : 111 exercices", (await text("#excount")).startsWith("111"));
+  check("bibliothèque : 130 exercices", (await text("#excount")).startsWith("130"));
   await click('[data-a="fg"][data-id="pecs"]'); await sleep(150);
   const nPecs = await text("#excount");
   await click('[data-a="fz"][data-id="pec-haut"]'); await sleep(150);

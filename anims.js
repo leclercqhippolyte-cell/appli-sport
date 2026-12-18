@@ -377,6 +377,52 @@ A["bucheron"] = { v: "front", props: [["line", 186, 6, 186, 148, 4], ["cablec", 
   A: { sy: 52, hy: 92, tw: 60, hd: [130, 38], hd2: [70, 38], eb: [1, 0], eb2: [-1, 0], ft: [124, 144], kb: [1, 0] }, B: { sy: 60, hy: 98, tw: -60, hd: [88, 97], hd2: [112, 97], eb: [0, 1], eb2: [0, 1] },
   tech: ["path"], tn: "Bras quasi tendus : la rotation vient du buste et des hanches, gainage serré." };
 
+// ---------- machines ajoutées (V3.1) ----------
+A["dc-convergent"] = V("chest-press", { tn: "Poignées à hauteur du bas des pectoraux ; elles se rapprochent en fin de poussée, dos plaqué au dossier." });
+A["di-machine"] = { v: "side", props: [["line", 62, 98, 64, 148, 4], ["padline", 73.8, 106.7, 49.4, 67.7, 6], ["rect", 60, 108, 40, 6], ["line", 80, 114, 80, 148, 4], ["link", 30, 30, "hand", 3], ["vh", "hand"]],
+  A: { h: [78, 104], t: -122, hdT: [-6, 16], ebT: [-1, -0.2], us: 0.72, ft: [112, 144], kb: [1, 0], fo: 0 }, B: { hdT: [-2, 40], us: 1 },
+  tech: ["elbow", "path", { k: "torso", ref: "v", lab: "Dossier" }], tn: "Poignées au départ à hauteur du haut des pectoraux ; poussez vers le haut et vers l'avant, dos plaqué au dossier." };
+A["dd-machine"] = { v: "side", props: [["padline", 68, 104, 66.5, 52, 6], ["rect", 58, 108, 44, 6], ["line", 80, 114, 80, 148, 4], ["link", 124, 22, "hand", 3], ["vh", "hand"]],
+  A: { h: [80, 100], t: -98, hdT: [-12, 16], ebT: [-1, -0.3], us: 0.75, ft: [112, 144], kb: [1, 0], fo: 0 }, B: { hdT: [-22, 34], us: 1 },
+  tech: ["elbow", "path"], tn: "Poignées à hauteur du bas de la poitrine ; poussez vers l'avant et vers le bas." };
+A["tirage-convergent"] = V("tirage-vertical", { tn: "Poignées séparées : tirez les coudes vers le bas et vers l'arrière, poitrine sortie." });
+A["rowing-bas"] = V("rowing-machine", { A: { hd: [121, 82] }, B: { hd: [95, 86] }, tn: "Poitrine contre l'appui ; tirez vers le bas du ventre en serrant les omoplates." });
+A["rowing-haut"] = { v: "side", props: [["rect", 60, 112, 40, 6], ["line", 80, 118, 80, 148, 4], ["pad", "knee", 0, -6, 3.6], ["line", 150, 20, 150, 148, 5], ["link", 150, 24, "hand", 3], ["vh", "hand"]],
+  A: { h: [80, 104], t: -90, hd: [108, 30], eb: [0.3, 1], ft: [114, 144], kb: [1, 0], fo: 0 }, B: { hd: [94, 66], eb: [-1, 0.3] },
+  tech: ["elbow", "path"], tn: "Cuisses calées, buste droit : tirez les coudes vers le bas et l'arrière jusqu'à hauteur des épaules." };
+A["lombaires-machine"] = { v: "side", props: [["rect", 56, 112, 44, 6], ["line", 78, 118, 78, 148, 4], ["link", 70, 108, "shoulder", 3, -6, 2], ["pad", "shoulder", -6, 2, 4.2, "f"]],
+  A: { h: [80, 104], t: -55, hdT: [2, 6], ebT: [-0.6, 1], ft: [104, 142], kb: [1, 0], fo: 0 }, B: { t: -98 },
+  tech: [{ k: "torso", ref: "v" }, "hip"], tn: "Le rouleau reste au milieu du dos ; redressez-vous jusqu'à la verticale, pas plus loin." };
+A["elev-lat-machine"] = { v: "front", props: [["rect", 80, 108, 40, 7], ["line", 100, 115, 100, 148, 5], ["pad2", "elbow", 0, 0, 3.4]],
+  A: { sy: 62, hy: 102, ar: [80, 84], kn: [113, 112], ft: [114, 144] }, B: { ar: [-4, 6] },
+  tech: ["shoulder"], tn: "Coudes contre les appuis : montez jusqu'à la hauteur des épaules, sans hausser les épaules." };
+A["curl-machine"] = V("curl-pupitre", { props: [["padline", 80, 74.6, 93.4, 89.4, 6], ["line", 94, 92, 98, 148, 4], ["rect", 56, 114, 34, 6], ["line", 72, 120, 72, 148, 4], ["link", 97.6, 82.9, "hand", 3], ["vh", "hand"]],
+  tn: "Coudes alignés avec l'axe de la machine et plaqués sur l'appui ; seuls les avant-bras bougent." });
+A["ext-triceps-machine"] = V("curl-machine", { A: { ar: [48, -75] }, B: { ar: [48, 70] }, tn: "Coudes calés sur l'appui et alignés avec l'axe ; tendez les bras sans décoller les coudes." });
+A["dips-machine"] = { v: "side", props: [["padline", 68, 104, 66.5, 52, 6], ["rect", 58, 108, 44, 6], ["line", 80, 114, 80, 148, 4], ["vh", "hand"]],
+  A: { h: [80, 100], t: -92, hd: [90, 88], eb: [-1, 0.2], ft: [112, 144], kb: [1, 0], fo: 0 }, B: { hd: [84, 102] },
+  tech: ["elbow", "path"], tn: "Coudes vers l'arrière, le long du corps ; poussez jusqu'à tendre les bras." };
+A["presse-horizontale"] = { v: "side", props: [["line", 45, 92, 40, 148, 4], ["padline", 61.7, 112.5, 38.7, 72.7, 6], ["rect", 52, 114, 32, 6], ["line", 68, 120, 68, 148, 4], ["line", 150, 76, 150, 148, 5], ["link", 150, 96, "ankle", 3, 3.5, -4], ["platform", "ankle", 90, 24, 3.5, -4]],
+  A: { h: [66, 110], t: -120, hd: [72, 112], eb: [0, 1], ft: [96, 96], kb: [0.4, -1], fo: -80 }, B: { ft: [118, 100] },
+  tech: ["knee", "hip"], load: "ankle", tn: "Genoux à 90° au départ, bas du dos plaqué au dossier ; poussez sans verrouiller les genoux." };
+A["pendulum-squat"] = V("hack-squat", { tn: "Épaules sous les appuis, dos plaqué : descendez aussi bas que possible, talons au sol." });
+A["hip-thrust-machine"] = V("hip-thrust", { props: [["rect", 26, 124, 40, 6], ["line", 32, 130, 32, 148, 4], ["line", 60, 130, 60, 148, 4], ["pad", "hip", 0, -6, 4.5]] });
+A["fessiers-machine"] = V("kickback-poulie", { props: [["line", 150, 40, 150, 148, 5], ["link", 104, 100, "ankle", 3], ["pad", "ankle", -2, 0, 3]],
+  tn: "Buste contre l'appui et gainé : poussez la jambe vers l'arrière sans cambrer le bas du dos." });
+A["leg-curl-debout"] = { v: "side", props: [["line", 138, 40, 138, 148, 5], ["pad", "knee", 5, -9, 3.6], ["link", 98, 118, "ankle", 3, -4, 2], ["pad", "ankle", -4, 2, 2.8], ["vh", "hand"]],
+  A: { ...STAND, t: -86, hd: [128, 80], eb: [0, 1], lg: [92, 92], ft2: [96, 144], kb2: [1, 0], fo2: 0 }, B: { lg: [96, 200] },
+  tech: ["knee"], tn: "Cuisse plaquée contre l'appui, genou aligné avec l'axe : seul le tibia bouge." };
+
+A["pullover-machine"] = { v: "side", props: [["padline", 68, 104, 66.5, 52, 6], ["rect", 58, 108, 44, 6], ["line", 80, 114, 80, 148, 4], ["pad", "elbow", -1, 1, 3.4, "f"]],
+  A: { h: [80, 100], t: -92, ar: [-76, -166], ft: [112, 144], kb: [1, 0], fo: 0 }, B: { ar: [62, -28] },
+  tech: ["shoulder"], tn: "Axe de la machine à hauteur des épaules, coudes sur les appuis : ramenez les coudes vers le ventre sans tirer avec les mains." };
+A["crunch-decline"] = { v: "side", F: -1, props: [["padline", 56, 97.6, 140, 131.5, 6], ["line", 64, 101, 64, 148, 4], ["line", 130, 127.5, 130, 148, 4], ["pad", "ankle", -3, -4, 3]],
+  A: { h: [80, 96], t: 22, hdT: [6, -4], ebT: [1, 0.2], ft: [49.7, 97], kb: [0, -1], fo: -160 }, B: { t: -12, cv: 4, nk: 12 },
+  tech: [{ k: "torso", ref: "h" }, "hip"], tn: "Pieds calés sous les rouleaux : enroulez le buste vers les genoux sans tirer sur la nuque, puis redescendez lentement." };
+A["rotation-buste"] = { v: "front", props: [["rect", 80, 108, 40, 7], ["line", 100, 115, 100, 148, 5]],
+  A: { sy: 62, hy: 102, tw: 40, hd: [117, 84], hd2: [98, 84], eb: [1, 0.6], eb2: [-1, 0.6], kn: [113, 112], ft: [114, 144] }, B: { tw: -40, hd: [102, 84], hd2: [83, 84] },
+  tn: "Bassin calé, dos droit : tournez lentement le buste, sans élan, sur une amplitude confortable." };
+
 // muscles colorés sur la figure : zone ciblée (rouge) et zones secondaires (rose)
 if (typeof EXERCISES !== "undefined") for (const e of EXERCISES) if (A[e.id]) { A[e.id].zt = [e.z]; A[e.id].zs = e.s || []; }
 window.ANIMS = A;

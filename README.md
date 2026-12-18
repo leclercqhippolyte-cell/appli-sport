@@ -1,6 +1,6 @@
 # Appli Sport
 
-Carnet de musculation pour la salle, pensé pour le téléphone : 111 exercices animés, séances enregistrées,
+Carnet de musculation pour la salle, pensé pour le téléphone : 130 exercices animés, séances enregistrées,
 charges retenues selon la position de l'exercice dans la séance, chrono de récupération et historique détaillé.
 
 Appli en ligne : https://leclercqhippolyte-cell.github.io/appli-sport/
@@ -16,7 +16,7 @@ permet d'exporter une sauvegarde (fichier JSON) et de la restaurer, par exemple 
 
 ## Fonctions
 
-- Bibliothèque de 111 exercices : filtres par muscle, zone, matériel et favoris ; fiche avec animation du mouvement
+- Bibliothèque de 130 exercices : filtres par muscle, zone, matériel et favoris ; fiche avec animation du mouvement
   (muscles ciblés en rouge) et données techniques affichables d'un geste (angles du coude et de l'épaule,
   inclinaison du buste, direction du mouvement) ; nom précis des machines et réglages habituels.
 - Séances enregistrées (recherche, filtre par groupe musculaire) et séance libre.
@@ -44,7 +44,7 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
 
 - `index.html`, `style.css` : page et styles (thèmes clair et sombre).
 - `data.js` : zones musculaires, groupes, matériel, réglages possibles.
-- `exos.js` : les 111 exercices (description, consignes, erreur à éviter, matériel, réglages).
+- `exos.js` : les 130 exercices (description, consignes, erreur à éviter, matériel, réglages).
 - `body.js` : silhouette face et dos avec les zones musculaires.
 - `anims.js` : poses de chaque animation ; `anim.js` : moteur de dessin et données techniques.
 - `app.js` : état, vues, séance en cours, paramètres, sauvegarde.

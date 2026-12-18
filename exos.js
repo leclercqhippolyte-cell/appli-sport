@@ -92,6 +92,39 @@ const EXERCISES = [
     err: "Décoller les épaules du dossier en fin de poussée."
   },
   {
+    id: "dc-convergent", n: "Développé convergent à la machine", g: "pecs", z: "pec-mil", s: ["delt-ant", "tri-lat"], need: ["chest-press-conv"], rg: ["siege", "dossier"],
+    d: "Les bras de la machine se rapprochent en fin de poussée, comme avec des haltères : contraction maximale des pectoraux.",
+    how: [
+      "Réglez le siège pour que les poignées arrivent à hauteur du bas des pectoraux.",
+      "Dos et tête contre le dossier, omoplates serrées, pieds à plat.",
+      "Poussez en rapprochant les poignées jusqu'à avoir les bras presque tendus.",
+      "Revenez lentement jusqu'à sentir l'étirement des pectoraux."
+    ],
+    err: "Laisser les épaules avancer en fin de poussée : elles doivent rester plaquées au dossier."
+  },
+  {
+    id: "di-machine", n: "Développé incliné à la machine", g: "pecs", z: "pec-haut", s: ["delt-ant", "tri-lat"], need: ["chest-press-incl"], rg: ["siege", "dossier"],
+    d: "La version guidée du développé incliné, souvent convergente : le haut des pectoraux sans avoir à stabiliser la charge.",
+    how: [
+      "Réglez le siège pour que les poignées partent à hauteur du haut des pectoraux.",
+      "Dos plaqué au dossier incliné, omoplates serrées, pieds à plat.",
+      "Poussez vers le haut et vers l'avant en rapprochant les poignées, sans verrouiller les coudes.",
+      "Redescendez lentement jusqu'à ce que les mains reviennent au niveau de la poitrine."
+    ],
+    err: "Siège trop bas : la poussée part des épaules plutôt que du haut des pectoraux."
+  },
+  {
+    id: "dd-machine", n: "Développé décliné à la machine", g: "pecs", z: "pec-bas", s: ["tri-lat", "delt-ant"], need: ["chest-press-decl"], rg: ["siege"],
+    d: "Poussée vers l'avant et vers le bas : elle cible le bas des pectoraux.",
+    how: [
+      "Réglez le siège pour que les poignées soient à hauteur du bas de la poitrine.",
+      "Dos contre le dossier, poitrine sortie.",
+      "Poussez vers l'avant et vers le bas jusqu'à avoir les bras presque tendus.",
+      "Revenez lentement, coudes un peu plus bas que les épaules."
+    ],
+    err: "Hausser les épaules pendant la poussée."
+  },
+  {
     id: "pompes", n: "Pompes", g: "pecs", z: "pec-mil", s: ["tri-lat", "delt-ant", "abdo-haut"], need: [], bw: true, rg: [],
     d: "Le classique au poids du corps, faisable partout.",
     how: [
@@ -265,6 +298,39 @@ const EXERCISES = [
     err: "Se pencher en arrière à chaque répétition pour tirer avec le poids du corps."
   },
   {
+    id: "tirage-convergent", n: "Tirage vertical à la machine convergente", g: "dos", z: "dos-larg", s: ["biceps", "delt-post"], need: ["pulldown-conv"], rg: ["siege", "boudins"],
+    d: "Deux poignées indépendantes qui descendent en arc : le grand dorsal travaille sur toute son amplitude.",
+    how: [
+      "Réglez le siège pour que les cuisses soient bien calées sous les boudins.",
+      "Saisissez les poignées bras tendus, poitrine sortie.",
+      "Tirez les coudes vers le bas et vers l'arrière jusqu'à ce que les mains arrivent près des épaules.",
+      "Remontez lentement jusqu'à l'étirement complet."
+    ],
+    err: "Tirer avec les bras en arrondissant le dos."
+  },
+  {
+    id: "rowing-haut", n: "Rowing haut à la machine (high row)", g: "dos", z: "dos-larg", s: ["dos-ep", "biceps", "delt-post"], need: ["high-row"], rg: ["siege", "boudins"],
+    d: "Tirage de haut en bas et vers l'arrière, entre le tirage vertical et le rowing.",
+    how: [
+      "Réglez le siège pour que les poignées soient au-dessus de la tête, bras tendus.",
+      "Cuisses calées, buste droit, poitrine sortie.",
+      "Tirez les coudes vers le bas et vers l'arrière jusqu'à ce que les mains arrivent à hauteur des épaules.",
+      "Remontez lentement jusqu'à l'étirement."
+    ],
+    err: "Basculer le buste en arrière pour finir le mouvement."
+  },
+  {
+    id: "pullover-machine", n: "Pull-over à la machine", g: "dos", z: "dos-larg", s: ["pec-bas", "tri-long"], need: ["pullover-machine"], rg: ["siege"],
+    d: "Les bras tournent autour de l'épaule sans plier les coudes : le grand dorsal travaille sans les biceps.",
+    how: [
+      "Réglez le siège pour que les épaules soient alignées avec l'axe de rotation de la machine.",
+      "Coudes contre les appuis, mains posées sur la barre.",
+      "Ramenez les bras vers l'avant et vers le bas jusqu'au ventre en poussant avec les coudes.",
+      "Remontez lentement les bras au-dessus de la tête."
+    ],
+    err: "Tirer avec les mains : la poussée vient des coudes."
+  },
+  {
     id: "tirage-bras-tendus", n: "Tirage bras tendus à la poulie", g: "dos", z: "dos-larg", s: ["tri-long", "abdo-haut"], need: [["poulie", "vis-a-vis"]], rg: ["poulie", "accessoire"],
     d: "Isole le grand dorsal sans les biceps : parfait en échauffement ou en fin de séance.",
     how: [
@@ -331,6 +397,17 @@ const EXERCISES = [
     err: "Décoller la poitrine de l'appui pour s'aider du buste."
   },
   {
+    id: "rowing-bas", n: "Rowing bas à la machine convergente", g: "dos", z: "dos-ep", s: ["dos-larg", "biceps", "delt-post"], need: ["low-row"], rg: ["siege", "appui"],
+    d: "Tirage horizontal vers le bas du ventre : épaisseur du dos et bas des dorsaux.",
+    how: [
+      "Réglez le siège pour que les poignées soient à hauteur du bas des côtes, poitrine contre l'appui.",
+      "Bras tendus, dos droit.",
+      "Tirez les coudes vers l'arrière le long du corps en serrant les omoplates.",
+      "Revenez lentement en laissant les épaules s'avancer un peu."
+    ],
+    err: "Décoller la poitrine de l'appui pour s'aider du buste."
+  },
+  {
     id: "tirage-horizontal", n: "Tirage horizontal à la poulie basse", g: "dos", z: "dos-ep", s: ["dos-larg", "biceps"], need: ["tirage-horizontal"], rg: ["accessoire", "pieds"],
     d: "Rowing assis et guidé pour le milieu du dos.",
     how: [
@@ -373,6 +450,17 @@ const EXERCISES = [
       "Remontez jusqu'à aligner le buste avec les jambes, sans cambrer davantage."
     ],
     err: "Remonter au-delà de l'alignement en creusant le dos."
+  },
+  {
+    id: "lombaires-machine", n: "Extension du dos à la machine", g: "dos", z: "lomb", s: ["fess", "ischios"], need: ["lombaires-machine"], rg: ["siege", "boudins"],
+    d: "Les lombaires travaillent assis, avec une charge réglable et une amplitude contrôlée.",
+    how: [
+      "Réglez le siège pour que le rouleau soit au milieu du dos, pieds bien calés.",
+      "Bras croisés sur la poitrine, buste penché vers l'avant.",
+      "Redressez le buste en poussant le rouleau vers l'arrière jusqu'à la verticale.",
+      "Revenez lentement vers l'avant."
+    ],
+    err: "Partir trop loin en arrière : on s'arrête quand le buste est droit."
   },
   {
     id: "superman", n: "Superman au sol", g: "dos", z: "lomb", s: ["fess", "delt-post"], need: [], bw: true, rg: [],
@@ -471,6 +559,17 @@ const EXERCISES = [
       "Marquez une seconde de pause en haut, puis redescendez lentement."
     ],
     err: "Hausser les épaules ou s'aider de l'élan du corps."
+  },
+  {
+    id: "elev-lat-machine", n: "Élévations latérales à la machine", g: "epaules", z: "delt-lat", s: ["traps"], need: ["elev-lat-machine"], rg: ["siege"],
+    d: "Le côté de l'épaule isolé avec une tension constante, sans balancer le buste.",
+    how: [
+      "Réglez le siège pour que les épaules soient alignées avec l'axe des bras de la machine.",
+      "Avant-bras ou coudes contre les appuis, buste droit.",
+      "Montez les coudes sur les côtés jusqu'à la hauteur des épaules.",
+      "Redescendez lentement sans laisser les charges se toucher."
+    ],
+    err: "Hausser les épaules : ce sont alors les trapèzes qui travaillent."
   },
   {
     id: "elev-lat-poulie", n: "Élévation latérale à la poulie", g: "epaules", z: "delt-lat", s: ["traps"], need: [["poulie", "vis-a-vis"]], rg: ["poulie", "accessoire"],
@@ -601,6 +700,17 @@ const EXERCISES = [
     err: "Tendre brutalement les bras en bas : risque pour le tendon."
   },
   {
+    id: "curl-machine", n: "Curl à la machine", g: "biceps", z: "biceps", s: ["avbras"], need: ["curl-machine"], rg: ["siege"],
+    d: "Bras calés sur le pupitre de la machine : les biceps travaillent sans tricher.",
+    how: [
+      "Réglez le siège pour que l'arrière des bras repose à plat sur le pupitre, coudes alignés avec l'axe.",
+      "Saisissez les poignées bras presque tendus.",
+      "Montez les poignées vers les épaules en gardant les coudes sur l'appui.",
+      "Redescendez lentement sans verrouiller les coudes."
+    ],
+    err: "Décoller les coudes ou le buste pour monter la charge."
+  },
+  {
     id: "curl-concentre", n: "Curl concentré", g: "biceps", z: "biceps", s: ["avbras"], need: ["halteres", "banc-plat"], rg: [],
     d: "Assis, coude calé contre la cuisse : la meilleure contraction du biceps.",
     how: [
@@ -678,6 +788,17 @@ const EXERCISES = [
     err: "Pencher le buste en avant : les pectoraux prennent le relais."
   },
   {
+    id: "dips-machine", n: "Dips assis à la machine", g: "triceps", z: "tri-lat", s: ["pec-bas", "delt-ant"], need: ["dips-machine"], rg: ["siege"],
+    d: "Le mouvement des dips, assis et avec une charge réglable.",
+    how: [
+      "Réglez le siège pour que les poignées soient à hauteur du bas des côtes.",
+      "Dos contre le dossier, coudes dirigés vers l'arrière.",
+      "Poussez les poignées vers le bas jusqu'à avoir les bras tendus le long du corps.",
+      "Remontez lentement jusqu'à ce que les coudes forment un angle droit."
+    ],
+    err: "Écarter les coudes sur les côtés."
+  },
+  {
     id: "dips-banc", n: "Dips entre deux bancs", g: "triceps", z: "tri-lat", s: ["delt-ant"], need: ["banc-plat"], bw: true, rg: [],
     d: "Version accessible des dips, mains sur un banc.",
     how: [
@@ -750,6 +871,17 @@ const EXERCISES = [
       "Remontez lentement jusqu'à l'horizontale."
     ],
     err: "Décoller les coudes du corps."
+  },
+  {
+    id: "ext-triceps-machine", n: "Extension des triceps à la machine", g: "triceps", z: "tri-lat", s: ["tri-long"], need: ["triceps-machine"], rg: ["siege"],
+    d: "Coudes calés sur l'appui, seuls les avant-bras bougent : les triceps travaillent isolés.",
+    how: [
+      "Réglez le siège pour que les coudes soient alignés avec l'axe de la machine.",
+      "Arrière des bras sur l'appui, poignées près des épaules.",
+      "Tendez les bras en poussant les poignées vers le bas et vers l'avant.",
+      "Revenez lentement jusqu'à ce que les avant-bras touchent presque les bras."
+    ],
+    err: "Décoller les coudes de l'appui."
   },
   {
     id: "ext-poulie-nuque", n: "Extension au-dessus de la tête à la poulie", g: "triceps", z: "tri-long", s: ["tri-lat"], need: [["poulie", "vis-a-vis"]], rg: ["poulie", "accessoire"],
@@ -829,6 +961,17 @@ const EXERCISES = [
     err: "Décoller les talons du plateau."
   },
   {
+    id: "pendulum-squat", n: "Pendulum squat", g: "quads", z: "quads", s: ["fess"], need: ["pendulum"], rg: ["epaules", "pieds"],
+    d: "Le chariot suit un arc de cercle : une descente profonde qui charge les quadriceps en épargnant le dos.",
+    how: [
+      "Épaules sous les appuis, dos contre le dossier, pieds au milieu de la plateforme.",
+      "Déverrouillez la sécurité.",
+      "Descendez en pliant les genoux aussi bas que possible, genoux dans l'axe des pieds.",
+      "Remontez en poussant sur toute la plante des pieds."
+    ],
+    err: "Décoller les talons en bas du mouvement."
+  },
+  {
     id: "presse", n: "Presse à cuisses", g: "quads", z: "quads", s: ["fess"], need: ["presse"], rg: ["dossier", "pieds"],
     d: "Travail lourd des cuisses, en sécurité.",
     how: [
@@ -837,6 +980,17 @@ const EXERCISES = [
       "Poussez avec les talons sans verrouiller les genoux en haut."
     ],
     err: "Décoller le bassin du siège en bas du mouvement."
+  },
+  {
+    id: "presse-horizontale", n: "Presse à cuisses horizontale", g: "quads", z: "quads", s: ["fess", "ischios"], need: ["presse-horiz"], rg: ["dossier", "pieds"],
+    d: "Presse assise : le siège ou la plateforme coulisse à l'horizontale, plus douce pour le dos.",
+    how: [
+      "Réglez le dossier pour que les genoux soient pliés à environ 90° au départ.",
+      "Pieds à plat sur la plateforme, largeur de hanches, bas du dos contre le dossier.",
+      "Poussez jusqu'à avoir les jambes presque tendues.",
+      "Revenez lentement sans décoller le bassin."
+    ],
+    err: "Verrouiller les genoux en fin de poussée."
   },
   {
     id: "fentes", n: "Fentes avant aux haltères", g: "quads", z: "quads", s: ["fess", "ischios"], need: ["halteres"], rg: [],
@@ -958,6 +1112,17 @@ const EXERCISES = [
     err: "Décoller les cuisses du siège."
   },
   {
+    id: "leg-curl-debout", n: "Leg curl debout", g: "ischios", z: "ischios", s: ["mollets"], need: ["leg-curl-debout"], rg: ["boudins"],
+    d: "Une jambe à la fois, debout : les ischio-jambiers travaillent sans que le bassin bouge.",
+    how: [
+      "Cuisse contre l'appui, rouleau juste au-dessus du talon.",
+      "Mains sur les poignées, buste droit.",
+      "Ramenez le talon vers les fessiers sans décoller la cuisse.",
+      "Redescendez lentement."
+    ],
+    err: "Monter la hanche pour finir le mouvement."
+  },
+  {
     id: "hip-thrust", n: "Hip thrust", g: "fessiers", z: "fess", s: ["ischios"], need: ["barre", "banc-plat"], rg: [],
     d: "Le meilleur exercice pour charger lourd les fessiers.",
     how: [
@@ -967,6 +1132,17 @@ const EXERCISES = [
       "Redescendez en contrôle."
     ],
     err: "Cambrer le bas du dos au lieu de serrer les fessiers."
+  },
+  {
+    id: "hip-thrust-machine", n: "Hip thrust à la machine", g: "fessiers", z: "fess", s: ["ischios"], need: ["hip-thrust-machine"], rg: ["siege"],
+    d: "Le hip thrust sans barre à installer : la ceinture ou le coussin appuie sur le bassin.",
+    how: [
+      "Haut du dos contre l'appui, coussin ou ceinture sur le bassin.",
+      "Pieds à plat, tibias verticaux en haut du mouvement.",
+      "Montez le bassin en serrant les fessiers jusqu'à l'alignement épaules-genoux.",
+      "Redescendez lentement."
+    ],
+    err: "Cambrer le bas du dos en haut au lieu de serrer les fessiers."
   },
   {
     id: "pont-fessier", n: "Pont fessier au sol", g: "fessiers", z: "fess", s: ["ischios"], need: [], bw: true, rg: [],
@@ -1011,6 +1187,17 @@ const EXERCISES = [
       "Revenez lentement sans poser le pied."
     ],
     err: "Cambrer le dos pour monter la jambe plus haut."
+  },
+  {
+    id: "fessiers-machine", n: "Extension de hanche à la machine (fessiers)", g: "fessiers", z: "fess", s: ["ischios"], need: ["glute-machine"], rg: ["appui"],
+    d: "Une jambe pousse le levier vers l'arrière : le grand fessier travaille isolé.",
+    how: [
+      "Buste contre l'appui, mains sur les poignées.",
+      "Pied ou arrière de la cuisse contre le levier, selon la machine.",
+      "Poussez la jambe vers l'arrière jusqu'à l'alignement avec le buste.",
+      "Revenez lentement sans relâcher la tension."
+    ],
+    err: "Cambrer le bas du dos pour aller plus loin."
   },
   {
     id: "abduction", n: "Abduction à la machine", g: "fessiers", z: "fess-moy", s: ["fess"], need: ["abducteurs"], rg: ["butee"],
@@ -1083,6 +1270,17 @@ const EXERCISES = [
     how: [
       "Allongé, genoux fléchis, mains aux tempes.",
       "Enroulez le haut du dos en rapprochant les côtes du bassin.",
+      "Redescendez lentement sans reposer complètement la tête."
+    ],
+    err: "Tirer sur la nuque avec les mains."
+  },
+  {
+    id: "crunch-decline", n: "Crunch sur banc décliné", g: "abdos", z: "abdo-haut", s: ["abdo-bas"], need: ["banc-abdos"], bw: true, rg: ["incl"],
+    d: "La pente du banc rend le crunch plus difficile : plus le banc est incliné, plus c'est dur.",
+    how: [
+      "Calez les pieds sous les rouleaux et allongez-vous, tête vers le bas.",
+      "Mains sur la poitrine ou derrière les oreilles.",
+      "Enroulez le buste jusqu'à décoller le haut du dos, en expirant.",
       "Redescendez lentement sans reposer complètement la tête."
     ],
     err: "Tirer sur la nuque avec les mains."
@@ -1201,5 +1399,17 @@ const EXERCISES = [
       "Revenez lentement."
     ],
     err: "Plier les bras : ils doivent rester presque tendus."
+  },
+  {
+    id: "rotation-buste", n: "Rotation du buste à la machine", g: "abdos", z: "oblic", s: ["abdo-haut"], need: ["rotation-machine"], rg: ["siege"],
+    d: "Le buste tourne contre une charge réglable : les obliques travaillent en contrôle.",
+    how: [
+      "Asseyez-vous, jambes calées, bassin bloqué.",
+      "Poitrine contre l'appui, bras sur les poignées.",
+      "Tournez le buste d'un côté en expirant, sans bouger le bassin.",
+      "Revenez lentement au centre, puis changez de côté."
+    ],
+    err: "Tourner vite en laissant l'élan faire le travail."
   }
+
 ];

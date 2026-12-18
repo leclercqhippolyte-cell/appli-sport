@@ -73,7 +73,7 @@ function side(spec, P) {
   };
   const S2 = add(S, OFF), H2 = add(H, OFF);
   const [E, W] = arm(S, false), [K, A] = leg(H, false), [E2, W2] = arm(S2, true), [K2, A2] = leg(H2, true);
-  const J = { v: "side", F, d, n, hdir, hip: H, shoulder: S, head: at(S, hdir, NECK), elbow: E, hand: W, knee: K, ankle: A,
+  const J = { v: "side", F, d, n, hu: hdir, hip: H, shoulder: S, head: at(S, hdir, NECK), elbow: E, hand: W, knee: K, ankle: A,
     shoulder2: S2, hip2: H2, elbow2: E2, hand2: W2, knee2: K2, ankle2: A2, fdir: foot(K, A, false), fdir2: foot(K2, A2, true) };
   J.toe = at(A, J.fdir, FOOT); J.toe2 = at(A2, J.fdir2, FOOT);
   hands(J, P, F);
@@ -106,8 +106,8 @@ function rig(spec, P) {
   const J = spec.v === "side" ? side(spec, P) : front(spec, P);
   if (P.rot) { // rotation de toute la figure (gainage latéral…)
     const c = P.rc || [CX, 100];
-    for (const k in J) if (Array.isArray(J[k]) && J[k].length === 2 && !/^(d|n|hdir|fdir|hdir2|fdir2)$/.test(k)) J[k] = add(rotP(J[k], c, P.rot), P.rt || [0, 0]);
-    for (const k of ["hdir", "hdir2", "fdir", "fdir2", "d", "n"]) if (J[k]) J[k] = rotP(J[k], [0, 0], P.rot);
+    for (const k in J) if (Array.isArray(J[k]) && J[k].length === 2 && !/^(d|n|hu|hdir|fdir|hdir2|fdir2)$/.test(k)) J[k] = add(rotP(J[k], c, P.rot), P.rt || [0, 0]);
+    for (const k of ["hu", "hdir", "hdir2", "fdir", "fdir2", "d", "n"]) if (J[k]) J[k] = rotP(J[k], [0, 0], P.rot);
     J.rot = P.rot;
   }
   return J;
@@ -351,7 +351,8 @@ function bodyParts(spec, J, P) {
     };
     const [lp2, lm2] = leg(J.hip2, J.knee2, J.ankle2, J.fdir2, true), [ap2, am2] = arm(J.shoulder2, J.elbow2, J.hand2, J.hdir2, true);
     // buste, cou et tête
-    const tm = torsoMap(J, P.cv || 0), hu = J.hdir, hv = [-hu[1] * F, hu[0] * F], HP = (u, v) => at(at(J.head, hu, u), hv, v);
+    const tm = torsoMap(J, P.cv || 0), hu = J.hu, // axe de la tête (J.hdir = direction de la main)
+      hv = [-hu[1] * F, hu[0] * F], HP = (u, v) => at(at(J.head, hu, u), hv, v);
     const torso = smooth(TORSO_S.map(([u, v]) => tm(u, v)));
     const neck = poly([tm(39, 3.4), tm(39, -3.8), HP(-4.4, -3.6), HP(-5.4, 2.4)]);
     const head = smooth(HEAD_S.map(([u, v]) => HP(u, v)));
