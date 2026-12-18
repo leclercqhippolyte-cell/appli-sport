@@ -1,0 +1,34 @@
+// Service worker de l'appli : met tous les fichiers en cache pour qu'elle marche sans connexion à la salle.
+// Changer VERSION à chaque mise en ligne : le navigateur installe alors la nouvelle version en arrière-plan.
+const VERSION = "3.0.0";
+const CACHE = "appli-sport-" + VERSION;
+const FILES = [
+  "./", "index.html", "style.css", "data.js", "exos.js", "body.js", "anims.js", "anim.js", "app.js",
+  "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
+  "fonts/barlow-400.woff2", "fonts/barlow-500.woff2", "fonts/barlow-600.woff2", "fonts/barlow-condensed-600.woff2", "fonts/barlow-condensed-700.woff2"
+];
+
+self.addEventListener("install", e => {
+  // cache: "reload" : on prend les fichiers sur le serveur, pas dans le cache HTTP du navigateur
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("appli-sport-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// d'abord le cache (rapide, hors ligne), sinon le réseau ; les pages renvoient l'accueil mis en cache
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(caches.open(CACHE).then(async c => {
+    const hit = await c.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      return await fetch(req);
+    } catch (err) {
+      if (req.mode === "navigate") { const home = await c.match("index.html"); if (home) return home; }
+      throw err;
+    }
+  }));
+});
