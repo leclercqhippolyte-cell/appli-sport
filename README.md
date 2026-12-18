@@ -83,8 +83,12 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
   `texels.npz` est écrit par `build_body.py` donné avec un 3e argument) ; dans le navigateur, `look.html?dbg=1` colore chaque zone.
 - `anim3d.js` : chargement du corps, résolution des poses (cinématique inverse des bras et des jambes, mains, doigts).
 - `anims3d.js` : exercices 3D (positions de départ et de fin), matériel (haltères, barre, banc, machines), scène et cadrage.
-  Les machines guidées suivent le style de celles des salles Basic-Fit (marque Matrix) : châssis argent en tubes ovales,
-  pile de charge sous carénage noir, molettes de réglage et embouts de pivots jaunes ; au tirage vertical, on fait face à la pile.
+  Les machines guidées reprennent la forme de celles des salles Basic-Fit (Matrix, d'après les photos du site Basic-Fit) :
+  tour de charge orange en arche (pile noire, carénage gris, étiquette et goupille jaunes), bras, cadres et coussins noirs.
+  Développé convergent : bras cintrés qui pivotent en bas devant les pieds et montent au-dessus des mains (poignées
+  horizontales, embouts blancs), dossier haut sur une arche arrière, tour à droite reliée par une poutre à hauteur de poitrine
+  (vues prises du côté gauche, `views: "gauche"`). Incliné : même machine, pivots au-dessus du dossier. Tirage vertical :
+  tour face au pratiquant, potence en A portant la poulie, boudins de cuisses (3/4 pris de dos, `views: "dos34"`).
 - `view3d.js`, `view3d.css` : visionneuse (rotation, angles de vue, lecture en boucle, données techniques).
 - `tools/body/apercu.cjs` : captures de l'aperçu sous tous les angles (`node tools/body/apercu.cjs <dossier> [dark] [ids] [phase]`) ;
   `tools/body/mesure.cjs` : angles mesurés au départ et à la fin de chaque exercice ; `tools/body/look.html` + `look.cjs` : planche de poses.

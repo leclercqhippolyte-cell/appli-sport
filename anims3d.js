@@ -110,18 +110,20 @@
   };
 
   // ---------- matériaux et matériel ----------
-  // Machines guidées dans le style de celles des salles Basic-Fit (marque Matrix) : châssis argent en tubes ovales,
-  // piles de charge sous carénage noir, sellerie noire, molettes de réglage et embouts de pivots jaunes.
+  // Machines guidées d'après celles des salles Basic-Fit (photos d'Hippolyte) : tours de charge orange en arche,
+  // bras, poutres, sièges et dossiers noirs, plaques noires sous un carénage gris, goupilles et étiquettes jaunes.
   const MAT = {
     steel: new T.MeshStandardMaterial({ color: 0xb9bec6, metalness: 0.75, roughness: 0.32 }),
     dark: new T.MeshStandardMaterial({ color: 0x2b2f36, metalness: 0.3, roughness: 0.55 }),
-    frame: new T.MeshStandardMaterial({ color: 0xc4c9d0, metalness: 0.6, roughness: 0.34 }),
-    arm: new T.MeshStandardMaterial({ color: 0xaab0b9, metalness: 0.6, roughness: 0.36 }),
-    pad: new T.MeshStandardMaterial({ color: 0x23262b, metalness: 0, roughness: 0.7 }),
+    orange: new T.MeshStandardMaterial({ color: 0xe85d0c, metalness: 0.25, roughness: 0.32 }),
+    black: new T.MeshStandardMaterial({ color: 0x242426, metalness: 0.35, roughness: 0.42 }),
+    frame: new T.MeshStandardMaterial({ color: 0x242426, metalness: 0.35, roughness: 0.42 }),
+    pad: new T.MeshStandardMaterial({ color: 0x1d1e21, metalness: 0, roughness: 0.72 }),
     plate: new T.MeshStandardMaterial({ color: 0x1d1f24, metalness: 0.1, roughness: 0.6 }),
-    stack: new T.MeshStandardMaterial({ color: 0x4a4f57, metalness: 0.55, roughness: 0.38 }),
-    shroud: new T.MeshStandardMaterial({ color: 0x1b1e23, metalness: 0.15, roughness: 0.5 }),
-    knob: new T.MeshStandardMaterial({ color: 0xf2b400, metalness: 0.05, roughness: 0.42 }),
+    stack: new T.MeshStandardMaterial({ color: 0x2c2e32, metalness: 0.45, roughness: 0.45 }),
+    panel: new T.MeshStandardMaterial({ color: 0xc9ccd0, metalness: 0.25, roughness: 0.4 }),
+    knob: new T.MeshStandardMaterial({ color: 0xf2c000, metalness: 0.05, roughness: 0.42 }),
+    white: new T.MeshStandardMaterial({ color: 0xf2f2f0, metalness: 0, roughness: 0.5 }),
     rubber: new T.MeshStandardMaterial({ color: 0x15171b, metalness: 0, roughness: 0.85 }),
     cable: new T.LineBasicMaterial({ color: 0x2a2d33 })
   };
@@ -189,16 +191,60 @@
     g.add(b);
     return g;
   }
-  // pile de charge sous carénage noir (arêtes arrondies), fenêtre des plaques côté face (+1 : vers +z, -1 : vers -z),
-  // goupille de sélection jaune, chapeau argent
-  function stackTower(x, z, h, face, m = {}) {
-    const g = new T.Group(), w = 0.46, d = 0.3, fz = z + face * (d / 2 + 0.003);
-    g.add(cushion(w, h, d, v3(x, h / 2, z), 0, m.sh || MAT.shroud, 0.04));
-    g.add(box(0.2, h * 0.5, 0.008, m.st || MAT.stack, v3(x, h * 0.45, fz)));
-    const pin = shadow(new T.Mesh(new T.SphereGeometry(0.014, 12, 8), MAT.knob));
-    pin.position.set(x + 0.06, h * 0.52, fz + face * 0.008);
-    g.add(pin, box(w + 0.03, 0.045, d + 0.03, m.fr || MAT.frame, v3(x, h + 0.012, z)));
+  // arche : deux montants ovales réunis en haut par un demi-tore, dans le plan x-y (vue de face selon z)
+  function arch(hw, h, mat, tw = 0.075, td = 0.11) {
+    const g = new T.Group();
+    for (const s of [-1, 1]) g.add(oval(v3(s * hw, 0.05, 0), v3(s * hw, h - hw, 0), tw, td, mat, v3(1, 0, 0)));
+    const top = shadow(new T.Mesh(new T.TorusGeometry(hw, tw / 2, 10, 28, Math.PI), mat));
+    top.position.y = h - hw; top.scale.z = td / tw;
+    g.add(top);
     return g;
+  }
+  // tour de charge (salles Basic-Fit) : arche orange coiffée de noir, pieds orange, plaques noires en bas,
+  // carénage gris au-dessus, goupille et étiquette jaunes. Construite face à -z, puis tournée de rotY.
+  // m : matériaux, éventuellement estompés { o: orange, k: noir, s: plaques, g: carénage, y: jaune }
+  function tower(x, z, h, rotY = 0, m = {}) {
+    const g = new T.Group(), hw = 0.2, o = m.o || MAT.orange, k = m.k || MAT.black;
+    g.add(arch(hw, h, o));
+    for (const s of [-1, 1]) g.add(oval(v3(s * hw, 0.035, -0.19), v3(s * hw, 0.035, 0.19), 0.1, 0.06, o, v3(1, 0, 0)));
+    const cap = shadow(new T.Mesh(new T.CylinderGeometry(hw - 0.035, hw - 0.035, 0.15, 24, 1, false, Math.PI / 2, Math.PI), k));
+    cap.rotation.x = Math.PI / 2; cap.position.y = h - hw - 0.005;
+    g.add(cap);
+    g.add(box(0.27, 0.5, 0.14, m.s || MAT.stack, v3(0, 0.33, 0)));
+    for (const sz of [-1, 1]) g.add(box(0.31, h - hw - 0.64, 0.012, m.g || MAT.panel, v3(0, (0.6 + h - hw - 0.04) / 2, sz * 0.072)));
+    g.add(box(0.06, 0.15, 0.012, m.y || MAT.knob, v3(-hw, 1.15, -0.062)));
+    const pin = shadow(new T.Mesh(new T.SphereGeometry(0.016, 12, 8), m.y || MAT.knob));
+    pin.position.set(0.05, 0.45, -0.078);
+    g.add(pin);
+    g.position.set(x, 0, z); g.rotation.y = rotY;
+    return g;
+  }
+  // bras de machine cintré : tube courbe construit une fois (longueur Lr, flèche bx, bz au milieu, prolongé de ext
+  // au-delà de J en s'incurvant de ez), placé à chaque image du pivot P au point J ; l'axe x du bras reste horizontal,
+  // la longueur s'ajuste par une légère mise à l'échelle ; at() donne un point du bras en coordonnées de la scène
+  function Arm(Lr, r, bx, bz, mat, ext = 0, ez = 0) {
+    const curve = ext ? new T.CatmullRomCurve3([v3(0, 0, 0), v3(bx / 2, Lr / 2, bz / 2), v3(0, Lr, 0), v3(0, Lr + ext, ez)])
+      : new T.QuadraticBezierCurve3(v3(0, 0, 0), v3(bx, Lr / 2, bz), v3(0, Lr, 0));
+    const m = shadow(new T.Mesh(new T.TubeGeometry(curve, 32, r, 12, false), mat));
+    m.tip = [v3(0, Lr + ext, ez), v3(0, Lr + ext, ez).add(v3(0, ext, ez).normalize().multiplyScalar(0.03))];
+    m.at = l => v3(l.x, l.y * m.scale.y, l.z).applyQuaternion(m.quaternion).add(m.position);
+    const M = new T.Matrix4();
+    m.set = (P, J) => {
+      const d = J.clone().sub(P), L = d.length() || 1e-6, y = d.divideScalar(L);
+      const x = v3(1, 0, 0).sub(y.clone().multiplyScalar(y.x)).normalize();
+      m.quaternion.setFromRotationMatrix(M.makeBasis(x, y, x.clone().cross(y)));
+      m.position.copy(P);
+      m.scale.set(1, L / Lr, 1);
+      return m;
+    };
+    return m;
+  }
+  function ball(r, mat) { return shadow(new T.Mesh(new T.SphereGeometry(r, 14, 10), mat)); }
+  // disque (poulie, came) d'axe x
+  function disc(r, t, mat, pos) {
+    const m = shadow(new T.Mesh(new T.CylinderGeometry(r, r, t, 28), mat));
+    m.rotation.z = Math.PI / 2; m.position.copy(pos);
+    return m;
   }
   // coussin arrondi (pavé aux arêtes adoucies)
   function cushion(w, h, d, pos, rotX = 0, mat = MAT.pad, rr) {
@@ -221,9 +267,11 @@
     const g = new T.Group();
     g.add(rod(v3(0, -len / 2, 0), v3(0, len / 2, 0), 0.015, MAT.steel));
     for (const s of [-1, 1]) {
-      const c = shadow(new T.Mesh(new T.CylinderGeometry(pr, pr, 0.045, 6), MAT.plate));
+      const c = shadow(new T.Mesh(new T.CylinderGeometry(pr, pr, 0.05, 24), MAT.plate));
       c.position.y = s * (len / 2 - 0.05);
-      g.add(c);
+      const e = new T.Mesh(new T.CylinderGeometry(pr * 0.55, pr * 0.55, 0.004, 20), MAT.orange);
+      e.position.y = s * (len / 2 - 0.023);
+      g.add(c, e);
     }
     return g;
   }
@@ -286,16 +334,16 @@
   };
   X["dc-convergent"] = {
     fam: "seat",
-    A: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.14, -0.15, 0.08], e: [0.72, -0.58, -0.42], p: [-0.85, 0, 0.5], grip: "handle", shrug: 0.2, prot: 0.3 } },
-    B: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [-0.08, -0.16, 0.5], e: [1, -0.7, -0.1], p: [-0.85, 0, 0.5], grip: "handle", shrug: 0.2, prot: 1 } },
-    props: [["press", { pivot: [0.46, 1.8, -0.36] }]], zt: ["pec-mil"], zs: ["pec-bas", "pec-haut", "delt-ant", "tri-lat"], view: "34",
+    A: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.14, -0.225, 0.08], e: [0.72, -0.58, -0.42], p: [0, -0.1, 1], d: [0, 1, 0.15], grip: "handle", shrug: 0.2, prot: 0.3 } },
+    B: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [-0.08, -0.163, 0.462], e: [1, -0.7, -0.1], p: [0, -0.6, 0.8], d: [0, 0.8, 1], grip: "handle", shrug: 0.2, prot: 1 } },
+    props: [["press"]], zt: ["pec-mil"], zs: ["pec-bas", "pec-haut", "delt-ant", "tri-lat"], view: "34", views: "gauche",
     tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas des pectoraux", short: "Bas des pectoraux" }, flare: "L", flareK: 0.35, push: "h" }
   };
   X["di-machine"] = {
     fam: "seat",
     A: { sh: 0.44, lean: -26, sz: 0.04, fz: 0.4, st: 0.17, a: { h: [0.14, -0.06, 0.07], e: [0.8, -0.45, -0.45], p: [-0.85, 0, 0.5], grip: "handle", shrug: 0.2, prot: 0.3 } },
     B: { sh: 0.44, lean: -26, sz: 0.04, fz: 0.4, st: 0.17, a: { h: [-0.07, 0.02, 0.5], e: [1, -0.8, -0.1], p: [-0.85, 0, 0.5], grip: "handle", shrug: 0.4, prot: 1 } },
-    props: [["press", { pivot: [0.46, 1.98, -0.5] }]], zt: ["pec-haut"], zs: ["pec-mil", "delt-ant", "tri-lat"], view: "34",
+    props: [["press", { pivot: [0.52, 2.08, -0.28] }]], zt: ["pec-haut"], zs: ["pec-mil", "delt-ant", "tri-lat"], view: "34", views: "gauche",
     tech: { mark: { at: "pec-haut", to: "L", txt: "Réglez le siège : poignées à hauteur du haut des pectoraux", short: "Haut des pectoraux" }, flare: "L", flareK: 0.35, push: "h" }
   };
   X["dc-barre"] = {
@@ -309,7 +357,7 @@
     fam: "seat",
     A: { sh: 0.47, lean: -6, fz: 0.3, fy: 0, a: { h: [0.32, 0.5, 0.06], e: [1, 0, -0.1], p: [0, 0.2, 1], grip: "bar", shrug: 1 }, nod: -12 },
     B: { sh: 0.47, lean: -14, fz: 0.3, a: { h: [0.36, -0.03, 0.06], e: [0.6, -1, -0.5], p: [0, 0.3, 1], grip: "bar", shrug: 0 }, nod: -6 },
-    props: [["seatM", 0, true], ["pulldown"]], zt: ["dos-larg"], zs: ["biceps", "dos-ep", "delt-post"], view: "34",
+    props: [["seatM", 0, true], ["pulldown"]], zt: ["dos-larg"], zs: ["biceps", "dos-ep", "delt-post"], view: "34", views: "dos34",
     tech: { mark: { at: "pec-haut", txt: "Tirez la barre jusqu'au haut des pectoraux", short: "Haut des pectoraux", tick: true }, flare: "L", push: "h", pull: true }
   };
 
@@ -317,9 +365,13 @@
   // [clé, libellé, azimut, élévation] : debout ou assis, on tourne autour ; allongé, « Dessus » montre le buste de face
   const VIEWSETS = {
     up: [["face", "Face", 0, 8], ["34", "3/4", 38, 8], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 8]],
+    // vus du côté gauche (machines dont la tour de charge est à droite du pratiquant, comme en salle)
+    gauche: [["face", "Face", 0, 8], ["34", "3/4", -38, 8], ["profil", "Profil", -90, 8], ["dos", "Dos", 180, 8]],
+    // 3/4 pris de dos (machines dont la tour de charge est devant le pratiquant)
+    dos34: [["face", "Face", 0, 8], ["34", "3/4", 145, 10], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 8]],
     lie: [["dessus", "Dessus", 0, 72], ["34", "3/4", 40, 24], ["profil", "Profil", 90, 6], ["tete", "Tête", 180, 26]]
   };
-  const viewsOf = spec => spec.views || VIEWSETS[spec.fam === "lie" ? "lie" : "up"];
+  const viewsOf = spec => (typeof spec.views === "string" ? VIEWSETS[spec.views] : spec.views) || VIEWSETS[spec.fam === "lie" ? "lie" : "up"];
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const KEYB = ["head", "neck01", "spine01", "spine03", "pelvis", "upperarm.L", "upperarm.R", "forearm.L", "forearm.R", "hand.L", "hand.R", "thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R", "toes.L", "toes.R"];
 
@@ -355,11 +407,12 @@
     // matériaux propres à la scène, estompés selon l'angle de vue :
     // « dos » quand on regarde le personnage de dos (dossier, montants), « face » quand on le regarde de face (pile
     // de charge devant lui), « axe » quand on regarde dans l'axe (disques),
-    // « cote » quand la pièce est entre la caméra et le personnage (bras de machine du côté de la caméra)
+    // « cote » quand la pièce est entre la caméra et le personnage (bras de machine du côté de la caméra ;
+    // lim : seuils sur le cosinus entre la direction de la caméra et l'axe)
     const fades = [];
-    function fade(mat, mode, axis) {
+    function fade(mat, mode, axis, lim) {
       const m = mat.clone(); m.transparent = true;
-      m.userData.fade = { mode, axis: (axis || v3(1, 0, 0)).clone() };
+      m.userData.fade = { mode, axis: (axis || v3(1, 0, 0)).clone(), lim: lim || [0.3, 0.6] };
       fades.push(m);
       return m;
     }
@@ -438,7 +491,7 @@
         const d = m.userData.fade;
         const o = d.mode === "dos" ? 1 - 0.72 * smooth(-0.2, -0.65, f.back.dot(bodyFwd))
           : d.mode === "face" ? 1 - 0.65 * smooth(0.35, 0.85, f.back.dot(bodyFwd)) // pièce devant le personnage
-          : d.mode === "cote" ? 1 - 0.75 * smooth(0.3, 0.6, f.back.dot(d.axis)) // pièce du côté de la caméra
+          : d.mode === "cote" ? 1 - 0.75 * smooth(d.lim[0], d.lim[1], f.back.dot(d.axis)) // pièce du côté de la caméra
           : 1 - 0.8 * smooth(0.7, 0.93, Math.abs(f.back.dot(d.axis)));
         m.opacity = o; m.depthWrite = o > 0.97;
       }
@@ -514,55 +567,96 @@
         c.stat.add(oval(v3(0, sh - 0.06, sz - 0.3), v3(0, sh + 0.5, sz - 0.3 + Math.sin(-lean * R) * 0.5), 0.06, 0.09, c.fade(MAT.frame, "dos")));
       }
     },
-    // développé assis à bras convergents (développé convergent, incliné…) : siège et dossier réglables (molettes
-    // jaunes), pile de charge carénée derrière le dossier, portique portant les pivots (embouts jaunes), bras mobiles
+    // développé assis à bras convergents, d'après la machine des salles Basic-Fit : bras noirs cintrés qui pivotent
+    // en bas, juste devant les pieds (o.pivot absent), ou au-dessus du dossier (o.pivot = [x, y, z], z compté depuis
+    // le siège) ; poignées verticales gainées à embout blanc ; dossier haut monté sur un cadre arrière noir en arche ;
+    // tour de charge orange à droite, devant, reliée au cadre par une poutre noire à hauteur de poitrine.
     press: (c, o = {}) => {
-      const p = c.p0, sh = p.sh ?? 0.46, lean = p.lean ?? 0, sz = p.sz || 0;
-      const pv = o.pivot || [0.46, 1.8, -0.36], zt = pv[2] - 0.2, hT = Math.min(pv[1] - 0.16, 1.32);
-      const padB = c.fade(MAT.pad, "dos"), frB = c.fade(MAT.frame, "dos");
-      const st = c.stat;
-      // siège sur colonne ovale, molette de hauteur
-      st.add(cushion(0.46, 0.09, 0.42, v3(0, sh - 0.045, sz + 0.03)));
-      st.add(oval(v3(0, 0.05, sz + 0.02), v3(0, sh - 0.09, sz + 0.02), 0.075, 0.11, MAT.frame));
-      st.add(knob(v3(0.035, sh * 0.58, sz + 0.02), v3(1, 0, 0.35)));
-      // piètement : longeron central jusqu'à la tour, traverse avant
-      st.add(oval(v3(0, 0.035, sz + 0.36), v3(0, 0.035, zt), 0.11, 0.07, MAT.frame, v3(1, 0, 0)));
-      st.add(oval(v3(-0.32, 0.03, sz + 0.34), v3(0.32, 0.03, sz + 0.34), 0.1, 0.06, MAT.frame, v3(0, 0, 1)));
-      // dossier incliné sur sa poutre, molette de réglage derrière
-      const back = cushion(0.44, 0.74, 0.1, v3(0, sh + 0.41, sz - 0.17), lean, padB);
-      back.position.z += Math.sin(-lean * R) * 0.32 - 0.02;
-      st.add(back);
-      const bTop = v3(0, sh + 0.62, sz - 0.26 + Math.sin(-lean * R) * 0.62), bLow = v3(0, 0.06, zt + 0.18);
-      st.add(oval(bLow, bTop, 0.065, 0.1, frB, v3(1, 0, 0)));
-      st.add(knob(bLow.clone().lerp(bTop, 0.55).add(v3(0.03, 0, 0)), v3(1, 0, -0.2)));
-      // pile de charge carénée, colonne et traverse des pivots
-      st.add(stackTower(0, zt, hT, 1, { sh: c.fade(MAT.shroud, "dos"), st: c.fade(MAT.stack, "dos"), fr: frB }));
-      st.add(oval(v3(0, hT, zt), v3(0, pv[1] + 0.08, zt), 0.09, 0.12, frB, v3(1, 0, 0)));
-      st.add(oval(v3(-pv[0] - 0.02, pv[1] + 0.08, zt), v3(pv[0] + 0.02, pv[1] + 0.08, zt), 0.1, 0.07, frB, v3(0, 0, 1)));
+      const p = c.p0, sh = p.sh ?? 0.46, lean = p.lean ?? 0, sz = p.sz || 0, st = c.stat;
+      const over = Array.isArray(o.pivot);
+      const pv = over ? v3(o.pivot[0], o.pivot[1], sz + o.pivot[2]) : v3(0.4, 0.1, sz + 0.5);
+      const kB = c.fade(MAT.black, "dos"), padB = c.fade(MAT.pad, "dos");
+      const right = v3(-1, 0, 0), kR = c.fade(MAT.black, "cote", right);
+      // piètement : longeron central du cadre arrière aux pivots (ou à l'avant du siège), pieds transversaux
+      const zR = over ? pv.z : sz - 0.44, wR = over ? 0.3 : 0.26, zF = over ? sz + 0.32 : pv.z;
+      st.add(oval(v3(0, 0.04, zR - 0.04), v3(0, 0.04, zF), 0.11, 0.07, MAT.black, v3(1, 0, 0)));
+      st.add(oval(v3(-wR - 0.04, 0.035, zR), v3(wR + 0.04, 0.035, zR), 0.1, 0.06, kB, v3(0, 0, 1)));
+      if (over) st.add(oval(v3(-0.3, 0.035, zF), v3(0.3, 0.035, zF), 0.1, 0.06, MAT.black, v3(0, 0, 1)));
+      // siège : chariot noir sur colonne, goupille de réglage jaune à l'avant, cames de part et d'autre
+      st.add(cushion(0.44, 0.09, 0.4, v3(0, sh - 0.045, sz + 0.05)));
+      st.add(box(0.16, 0.09, 0.3, MAT.black, v3(0, sh - 0.135, sz + 0.03)));
+      st.add(oval(v3(0, 0.05, sz - 0.02), v3(0, sh - 0.16, sz - 0.02), 0.08, 0.12, MAT.black));
+      st.add(knob(v3(0, sh - 0.15, sz + 0.18), v3(0, -0.15, 1)));
+      st.add(oval(v3(-0.2, 0.27, sz - 0.14), v3(0.2, 0.27, sz - 0.14), 0.05, 0.05, MAT.black, v3(0, 1, 0)));
       for (const s of [-1, 1]) {
-        st.add(oval(v3(s * pv[0], pv[1] + 0.08, zt), v3(s * pv[0], pv[1], pv[2]), 0.07, 0.09, frB, v3(1, 0, 0)));
-        const hub = shadow(new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.12, 24), frB));
-        hub.position.set(s * pv[0], pv[1], pv[2]); hub.rotation.z = Math.PI / 2; st.add(hub);
-        const cap = shadow(new T.Mesh(new T.CylinderGeometry(0.042, 0.042, 0.02, 20), MAT.knob));
-        cap.position.set(s * (pv[0] + 0.065), pv[1], pv[2]); cap.rotation.z = Math.PI / 2; st.add(cap);
+        st.add(box(0.025, 0.26, 0.3, MAT.black, v3(s * 0.19, 0.16, sz - 0.14)));
+        st.add(disc(0.11, 0.035, MAT.black, v3(s * 0.225, 0.27, sz - 0.14)));
+        st.add(disc(0.03, 0.045, MAT.steel, v3(s * 0.235, 0.27, sz - 0.14)));
       }
-      // bras mobiles : du pivot à la poignée (poignée verticale gainée)
+      // dossier haut (appui-tête compris) sur sa poutre, incliné comme le buste
+      const u = v3(0, Math.cos(lean * R), Math.sin(lean * R)), bk = v3(0, -u.z, u.y).negate();
+      const pc = v3(0, sh + 0.41, sz - 0.19 + Math.sin(-lean * R) * 0.32).add(u.clone().multiplyScalar(0.09));
+      st.add(cushion(0.42, 0.94, 0.1, pc, lean, padB, 0.04));
+      const b0 = pc.clone().add(bk.clone().multiplyScalar(0.08)), bLow = b0.clone().sub(u.clone().multiplyScalar(0.47)), bTop = b0.clone().add(u.clone().multiplyScalar(0.36));
+      st.add(oval(bLow, bTop, 0.07, 0.05, kB, v3(1, 0, 0)));
+      st.add(oval(v3(0, sh - 0.12, sz - 0.1), bLow, 0.07, 0.06, kB, v3(1, 0, 0)));
+      // cadre arrière : arche noire derrière le dossier (portant les pivots si le bras vient d'en haut)
+      const hR = over ? pv.y + 0.12 : sh + 1.02;
+      const fr = new T.Group();
+      fr.add(arch(wR, hR, kB));
+      for (const s of [-1, 1]) fr.add(oval(v3(s * wR, 0.035, -0.16), v3(s * wR, 0.035, 0.16), 0.1, 0.06, kB, v3(1, 0, 0)));
+      fr.add(disc(0.055, 0.03, kB, v3(wR + 0.05, 0.62, 0)), disc(0.055, 0.03, kB, v3(wR + 0.05, 0.84, 0)));
+      fr.position.z = zR;
+      st.add(fr);
+      st.add(oval(v3(0, hR - 0.04, zR), bTop.clone().add(bk.clone().multiplyScalar(0.02)), 0.07, 0.06, kB, v3(1, 0, 0)));
+      // tour de charge à droite, devant, panneau tourné vers le pratiquant ; poutre à hauteur de poitrine
+      const xT = -0.66, zT = sz + 0.6, yB = 0.98;
+      st.add(tower(xT, zT, 1.9, -Math.PI / 2, { o: c.fade(MAT.orange, "cote", right), k: kR, s: c.fade(MAT.stack, "cote", right), g: c.fade(MAT.panel, "cote", right), y: c.fade(MAT.knob, "cote", right) }));
+      st.add(oval(v3(-wR, yB, zR), v3(xT - 0.04, yB, zR), 0.08, 0.06, kR, v3(0, 0, 1)));
+      st.add(oval(v3(xT, yB, zR - 0.04), v3(xT, yB, zT - 0.22), 0.1, 0.07, kR, v3(0, 1, 0)));
+      // pivots : en bas, paliers sur une traverse au sol ; en haut, moyeux à embout jaune portés par l'arche
+      const xa = over ? wR * Math.sqrt(1 - ((pv.y - hR + wR) / wR) ** 2) : 0;
+      if (!over) st.add(oval(v3(-pv.x, 0.06, pv.z), v3(pv.x, 0.06, pv.z), 0.06, 0.07, MAT.black, v3(0, 1, 0)));
+      for (const s of [-1, 1]) {
+        st.add(disc(over ? 0.06 : 0.065, 0.11, over ? kB : MAT.black, v3(s * pv.x, pv.y, pv.z)));
+        if (over) st.add(disc(0.042, 0.02, MAT.knob, v3(s * (pv.x + 0.065), pv.y, pv.z)), oval(v3(s * (xa - 0.02), pv.y, pv.z), v3(s * (pv.x - 0.05), pv.y, pv.z), 0.07, 0.07, kB, v3(0, 1, 0)));
+        else st.add(box(0.1, 0.03, 0.2, MAT.rubber, v3(s * pv.x, 0.015, pv.z)));
+      }
+      // bras mobiles. Venant du bas : tube cintré qui monte au-dessus des mains (embout blanc), poignée horizontale
+      // tournée vers l'intérieur, tenue en pronation, embout blanc. Venant d'en haut : tube cintré, crochet jusqu'à
+      // une poignée verticale gainée, embout blanc.
       const arms = {};
       for (const S of ["L", "R"]) {
-        const armM = c.fade(MAT.arm, "cote", v3(S === "L" ? 1 : -1, 0, 0));
-        arms[S] = { a: Oval(0.055, 0.085, armM), b: Oval(0.045, 0.065, armM), h: Rod(0.019, MAT.rubber) };
-        c.dyn.add(arms[S].a, arms[S].b, arms[S].h);
+        const s = S === "L" ? 1 : -1;
+        const m = c.fade(MAT.black, "cote", v3(s, 0, 0), [0.9, 0.98]);
+        const a = over ? Arm(1.0, 0.03, s * 0.07, 0, m) : Arm(0.86, 0.034, 0, -0.12, m, 0.13, -0.035);
+        arms[S] = { a, h1: Rod(0.024, m), h2: Rod(0.024, m), k1: ball(0.024, m), j: ball(0.03, m), g: Rod(0.019, MAT.rubber), w: Rod(0.023, MAT.white), t: Rod(0.027, MAT.white) };
+        if (!over) { arms[S].h2.visible = arms[S].k1.visible = false; arms[S].j.visible = false; }
+        if (over) arms[S].t.visible = false;
+        c.dyn.add(...Object.values(arms[S]));
       }
       return () => {
         for (const S of ["L", "R"]) {
-          const g = grip(c.F, S), s = S === "L" ? 1 : -1;
+          const g = grip(c.F, S), s = S === "L" ? 1 : -1, A = arms[S], P = v3(s * pv.x, pv.y, pv.z);
+          if (!over) {
+            const out = g.ac.clone().multiplyScalar(g.ac.x * s >= 0 ? 1 : -1).normalize(), at = d => g.c.clone().add(out.clone().multiplyScalar(d));
+            const J = at(0.1);
+            A.g.set(at(0.055), at(-0.055));
+            A.w.set(at(-0.055), at(-0.078));
+            A.h1.set(at(0.05), J);
+            A.a.set(P, J);
+            A.t.set(A.a.at(A.a.tip[0]), A.a.at(A.a.tip[1]));
+            continue;
+          }
           const ax = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1);
-          const top = g.c.clone().add(ax.clone().multiplyScalar(0.085)), bot = g.c.clone().sub(ax.clone().multiplyScalar(0.07));
-          const K = top.clone().add(v3(0.06 * s, 0.07, -0.03));
-          const P = v3(s * pv[0], pv[1], pv[2]);
-          arms[S].h.set(bot, top);
-          arms[S].b.set(top, K, v3(1, 0, 0));
-          arms[S].a.set(K, P, v3(1, 0, 0));
+          const top = g.c.clone().add(ax.clone().multiplyScalar(0.085)), bot = g.c.clone().sub(ax.clone().multiplyScalar(0.075));
+          A.g.set(bot, top);
+          A.w.set(top, top.clone().add(ax.clone().multiplyScalar(0.025)));
+          // crochet au-dessus de la poignée, puis vers l'extérieur jusqu'au bras
+          const k1 = top.clone().add(ax.clone().multiplyScalar(0.055)), J = k1.clone().add(v3(s * 0.1, 0.02, 0));
+          A.h1.set(top, k1); A.k1.position.copy(k1);
+          A.h2.set(k1, J); A.j.position.copy(J);
+          A.a.set(P, J);
         }
       };
     },
@@ -587,43 +681,54 @@
       }
       c.stat.add(oval(v3(-0.55, 0.14, zr - 0.04), v3(0.55, 0.14, zr - 0.04), 0.06, 0.06, MAT.frame, v3(0, 0, 1)));
     },
-    // tirage vertical : face à la pile de charge carénée ; poutre haute et poulie au-dessus de la tête,
-    // boudins de maintien des cuisses réglables (molette jaune), barre à extrémités coudées
+    // tirage vertical, d'après la machine des salles Basic-Fit : tour de charge orange face au pratiquant, potence noire
+    // en A partant des deux montants et portant la poulie au-dessus de lui, boudins de cuisses sur une colonne noire
+    // (molette jaune), barre droite à poignées gainées
     pulldown: c => {
-      const sz = c.p0.sz || 0, z0 = sz + 0.06, zT = sz + 1.0, hT = 1.72;
+      const sz = c.p0.sz || 0, z0 = sz + 0.08, zT = sz + 0.84, hT = 2.0;
       const bar = new T.Group();
       bar.add(rod(v3(-0.6, 0, 0), v3(0.6, 0, 0), 0.014, MAT.steel));
       for (const s of [-1, 1]) {
-        bar.add(rod(v3(s * 0.6, 0, 0), v3(s * 0.65, -0.12, 0), 0.014, MAT.steel));
-        bar.add(rod(v3(s * 0.42, 0, 0), v3(s * 0.6, 0, 0), 0.02, MAT.rubber));
+        bar.add(rod(v3(s * 0.6, 0, 0), v3(s * 0.65, -0.1, 0), 0.014, MAT.steel));
+        bar.add(rod(v3(s * 0.4, 0, 0), v3(s * 0.62, 0, 0), 0.02, MAT.rubber));
+        const e = shadow(new T.Mesh(new T.SphereGeometry(0.02, 12, 8), MAT.rubber)); e.position.set(s * 0.65, -0.1, 0); bar.add(e);
       }
+      bar.add(rod(v3(0, 0, 0), v3(0, 0.07, 0), 0.012, MAT.steel));
       const cg = new T.BufferGeometry().setFromPoints([v3(), v3()]);
       const line = new T.Line(cg, MAT.cable);
       c.dyn.add(bar, line);
-      // tour devant le pratiquant (estompée quand on le regarde de face) et poutre haute
-      const frF = c.fade(MAT.frame, "face");
-      c.stat.add(stackTower(0, zT, hT, -1, { sh: c.fade(MAT.shroud, "face"), st: c.fade(MAT.stack, "face"), fr: frF }));
-      c.stat.add(oval(v3(0, hT, zT), v3(0, 2.44, zT), 0.09, 0.12, frF, v3(1, 0, 0)));
-      c.stat.add(oval(v3(0, 2.42, zT + 0.05), v3(0, 2.42, z0 - 0.07), 0.08, 0.11, MAT.frame, v3(1, 0, 0)));
-      const w = new T.Mesh(new T.TorusGeometry(0.05, 0.014, 8, 24), MAT.dark); w.position.set(0, 2.33, z0); w.rotation.y = Math.PI / 2; c.stat.add(w);
-      c.stat.add(new T.Line(new T.BufferGeometry().setFromPoints([v3(0, 2.38, z0), v3(0, 2.38, zT - 0.1)]), MAT.cable));
-      // longeron du siège à la tour ; boudins de cuisses sur colonne réglable
-      c.stat.add(oval(v3(0, 0.035, sz - 0.2), v3(0, 0.035, zT), 0.11, 0.07, MAT.frame, v3(1, 0, 0)));
-      const zp = 0.33, yp = 0.71, zc = zT - 0.26;
-      c.stat.add(oval(v3(0, 0.05, zc), v3(0, yp + 0.07, zc), 0.07, 0.1, MAT.frame));
-      c.stat.add(knob(v3(0.035, 0.5, zc), v3(1, 0, 0)));
-      c.stat.add(oval(v3(0, yp + 0.07, zc + 0.04), v3(0, yp + 0.07, zp), 0.055, 0.06, MAT.frame, v3(1, 0, 0)));
-      c.stat.add(rod(v3(-0.06, yp + 0.02, zp), v3(0.06, yp + 0.02, zp), 0.02, MAT.frame));
+      // tour et potence devant le pratiquant, estompées quand on le regarde de face
+      const fo = c.fade(MAT.orange, "face"), fk = c.fade(MAT.black, "face");
+      c.stat.add(tower(0, zT, hT, 0, { o: fo, k: fk, s: c.fade(MAT.stack, "face"), g: c.fade(MAT.panel, "face"), y: c.fade(MAT.knob, "face") }));
+      const H = v3(0, 2.3, z0 + 0.02), legs = [];
       for (const s of [-1, 1]) {
-        const roll = shadow(new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.2, 24), MAT.pad));
-        roll.position.set(s * 0.15, yp, zp); roll.rotation.z = Math.PI / 2; c.stat.add(roll);
+        const a = v3(s * 0.2, 1.5, zT - 0.07);
+        legs.push(a);
+        c.stat.add(box(0.1, 0.12, 0.05, fk, v3(s * 0.2, 1.5, zT - 0.08)));
+        c.stat.add(oval(a, H.clone().add(v3(s * 0.03, -0.04, 0.03)), 0.06, 0.085, fk, v3(1, 0, 0)));
+      }
+      const t = 0.55, ca = legs[0].clone().lerp(H, t), cb = legs[1].clone().lerp(H, t);
+      c.stat.add(oval(ca, cb, 0.05, 0.06, fk, v3(0, 1, 0)));
+      c.stat.add(box(0.1, 0.12, 0.16, fk, H.clone().add(v3(0, 0.02, 0.06))));
+      c.stat.add(disc(0.08, 0.04, fk, H.clone().add(v3(0, -0.03, -0.02))));
+      c.stat.add(new T.Line(new T.BufferGeometry().setFromPoints([H.clone().add(v3(0, 0.05, 0.02)), v3(0, hT - 0.08, zT - 0.05)]), MAT.cable));
+      // longeron du siège à la tour ; boudins de cuisses sur colonne réglable
+      c.stat.add(oval(v3(0, 0.035, sz - 0.2), v3(0, 0.035, zT), 0.11, 0.07, MAT.black, v3(1, 0, 0)));
+      const zp = 0.33, yp = 0.71, zc = zT - 0.3;
+      c.stat.add(oval(v3(0, 0.05, zc), v3(0, yp + 0.07, zc), 0.07, 0.1, MAT.black));
+      c.stat.add(knob(v3(0.035, 0.5, zc), v3(1, 0, 0)));
+      c.stat.add(oval(v3(0, yp + 0.07, zc + 0.04), v3(0, yp + 0.07, zp), 0.055, 0.06, MAT.black, v3(1, 0, 0)));
+      c.stat.add(rod(v3(-0.06, yp + 0.02, zp), v3(0.06, yp + 0.02, zp), 0.02, MAT.black));
+      for (const s of [-1, 1]) {
+        const roll = shadow(new T.Mesh(new T.CylinderGeometry(0.065, 0.065, 0.22, 24), MAT.pad));
+        roll.position.set(s * 0.16, yp, zp); roll.rotation.z = Math.PI / 2; c.stat.add(roll);
       }
       return () => {
         const a = grip(c.F, "L").c, b = grip(c.F, "R").c, m = a.clone().add(b).multiplyScalar(0.5);
         bar.position.copy(m);
         bar.quaternion.setFromUnitVectors(v3(1, 0, 0), a.clone().sub(b).normalize());
-        const pa = cg.attributes.position;
-        pa.setXYZ(0, m.x, m.y, m.z); pa.setXYZ(1, 0, 2.28, z0); pa.needsUpdate = true;
+        const pa = cg.attributes.position, top = m.clone().add(v3(0, 0.07, 0));
+        pa.setXYZ(0, top.x, top.y, top.z); pa.setXYZ(1, H.x, H.y - 0.1, H.z - 0.02); pa.needsUpdate = true;
         cg.computeBoundingSphere();
       };
     }
