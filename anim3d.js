@@ -27,7 +27,7 @@
 
   // ---------- chargement ----------
   let bodyP = null;
-  const REV = "2";  // à changer quand les fichiers de 3d/ changent (évite un mélange d'anciens et de nouveaux fichiers en cache)
+  const REV = "3";  // à changer quand les fichiers de 3d/ changent (évite un mélange d'anciens et de nouveaux fichiers en cache)
   function loadBody(base) {
     if (bodyP) return bodyP;
     const u = f => base + f + "?v=" + REV;
@@ -35,15 +35,19 @@
     bodyP = Promise.all([
       fetch(u("body.json")).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
       fetch(u("body.bin")).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }),
-      img("skin.jpg"), img("hair.png"), img("zones.png")
-    ]).then(([J, buf, tex, hair, zmap]) => {
+      img("skin.jpg"), img("hair.png"), img("zones.png"), img("normal.png")
+    ]).then(([J, buf, tex, hair, zmap, nmap]) => {
       for (const t of [tex, hair]) { t.colorSpace = T.SRGBColorSpace; t.flipY = true; t.anisotropy = 4; }
+      // sillons entre les muscles : carte de normales, dans le repère (tangente, bitangente, normale) des sommets
+      nmap.colorSpace = T.NoColorSpace; nmap.flipY = true; nmap.anisotropy = 4;
       // carte des zones : numéro lu texel par texel (pas de filtrage ni de conversion de couleur)
       zmap.flipY = true; zmap.generateMipmaps = false; zmap.colorSpace = T.NoColorSpace;
       zmap.minFilter = zmap.magFilter = T.NearestFilter;
       const L = J.layout, n = J.verts;
       const qp = new Uint16Array(buf, L.pos[0], n * 3), qn = new Int8Array(buf, L.nor[0], n * 3), qu = new Uint16Array(buf, L.uv[0], n * 2);
-      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), tan = new Float32Array(n * 4);
+      const qt = new Int8Array(buf, L.tan[0], n * 4);
+      for (let i = 0; i < n * 4; i++) tan[i] = qt[i] / 127;
       const [b0, b1] = J.bbox;
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
         pos[i * 3 + k] = b0[k] + (b1[k] - b0[k]) * qp[i * 3 + k] / 65535;
@@ -54,13 +58,14 @@
       g.setAttribute("position", new T.BufferAttribute(pos, 3));
       g.setAttribute("normal", new T.BufferAttribute(nor, 3));
       g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+      g.setAttribute("tangent", new T.BufferAttribute(tan, 4));
       g.setAttribute("skinIndex", new T.BufferAttribute(new Uint8Array(buf, L.ji[0], n * 4), 4));
       g.setAttribute("skinWeight", new T.BufferAttribute(new Uint8Array(buf, L.jw[0], n * 4), 4, true));
       g.setAttribute("color", new T.BufferAttribute(new Uint8Array(buf, L.eye[0], n * 3), 3, true));
       g.setIndex(new T.BufferAttribute(new Uint16Array(buf, L.index[0], L.index[1] / 2), 1));
       for (const [s, c] of J.groups) g.addGroup(s, c, g.groups.length);
       g.computeBoundingSphere();
-      return { J, g, tex, hair, zmap };
+      return { J, g, tex, hair, zmap, nmap };
     });
     return bodyP;
   }
@@ -104,8 +109,8 @@ vec3 zonePal(int id) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.10, 0.12), zw.x * 0.75 * k);
   if (zoneDbg > 0.5) { int id = zoneId(ivec2(floor(tz + 0.5))); if (id > 0) diffuseColor.rgb = zonePal(id); }
 }`;
-  function skinMaterial(tex, zmap) {
-    const m = new T.MeshStandardMaterial({ map: tex, roughness: 0.58, metalness: 0 });
+  function skinMaterial(tex, zmap, nmap) {
+    const m = new T.MeshStandardMaterial({ map: tex, normalMap: nmap, roughness: 0.58, metalness: 0 });
     const zu = { zoneMap: { value: zmap }, zoneT: { value: new Float32Array(32) }, zoneS: { value: new Float32Array(32) }, zoneDbg: { value: 0 } };
     m.userData.zu = zu;
     m.onBeforeCompile = s => {
@@ -138,7 +143,7 @@ vec3 zonePal(int id) {
       this.root.add(this.bones[0]);
       this.root.updateMatrixWorld(true);
       const skel = new T.Skeleton(this.bones);
-      const mats = [skinMaterial(B.tex, B.zmap), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
+      const mats = [skinMaterial(B.tex, B.zmap, B.nmap), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
         new T.MeshStandardMaterial({ map: B.hair, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.8 })];
       this.mesh = new T.SkinnedMesh(B.g, mats);
       this.zu = mats[0].userData.zu;
