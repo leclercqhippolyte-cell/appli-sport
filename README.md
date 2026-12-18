@@ -59,5 +59,6 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
 
 ## Mettre en ligne une nouvelle version
 
-Changer `VERSION` dans `sw.js` (et dans `app.js` pour l'affichage), puis pousser sur `main` :
-GitHub Pages publie la branche, et l'appli installée propose de recharger dès que la nouvelle version est prête.
+Changer `VERSION` dans `sw.js` (et dans `app.js` pour l'affichage), puis pousser `main` et la même version
+sur `gh-pages`, la branche publiée par GitHub Pages : `git push origin main main:gh-pages`.
+L'appli installée propose de recharger dès que la nouvelle version est prête.
