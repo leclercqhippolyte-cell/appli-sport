@@ -1,6 +1,6 @@
 // Service worker de l'appli : met tous les fichiers en cache pour qu'elle marche sans connexion à la salle.
 // Changer VERSION à chaque mise en ligne : le navigateur installe alors la nouvelle version en arrière-plan.
-const VERSION = "4.2.0";
+const VERSION = "4.3.0";
 const CACHE = "appli-sport-" + VERSION;
 const FILES = [
   "./", "index.html", "style.css", "data.js", "exos.js", "body.js", "anims.js", "anim.js", "app.js",

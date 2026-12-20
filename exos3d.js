@@ -154,6 +154,162 @@
     c.stat.add(g);
   };
 
+  // ---------- poulies (vis-à-vis des salles Basic-Fit) ----------
+  // poste réglable : tour de charge orange tournée vers le pratiquant (face : direction horizontale de la tour vers lui),
+  // rail noir devant la tour, chariot et poulie à la hauteur y ; renvoie le point de sortie du câble
+  function post(c, x, z, y, face, fm) {
+    const f = face.clone().normalize(), rot = Math.atan2(-f.x, -f.z);
+    const m = fm ? { o: c.fade(MAT.orange, ...fm), k: c.fade(MAT.black, ...fm), s: c.fade(MAT.stack, ...fm), g: c.fade(MAT.panel, ...fm), y: c.fade(MAT.knob, ...fm) } : {};
+    const k = m.k || MAT.black, st = c.stat;
+    st.add(tower(x, z, 2.15, rot, m));
+    const r = v3(x, 0, z).add(f.clone().multiplyScalar(0.19)), side = v3(-f.z, 0, f.x);
+    st.add(oval(v3(r.x, 0.05, r.z), v3(r.x, 2.1, r.z), 0.075, 0.075, k));
+    st.add(oval(v3(x, 2.04, z), v3(r.x, 2.04, r.z), 0.07, 0.06, k, v3(0, 1, 0)));
+    st.add(oval(v3(x, 0.035, z), v3(r.x, 0.035, r.z).add(f.clone().multiplyScalar(0.1)), 0.1, 0.06, k, v3(0, 1, 0)));
+    const car = r.clone().add(f.clone().multiplyScalar(0.06)); car.y = y;
+    const cb = box(0.11, 0.2, 0.11, k, car); cb.rotation.y = rot; st.add(cb);
+    const pin = ball(0.022, m.y || MAT.knob); pin.position.copy(car).add(side.clone().multiplyScalar(0.07)).add(v3(0, 0.06, 0)); st.add(pin);
+    const wh = shadow(new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.03, 20), k));
+    wh.position.copy(car).add(f.clone().multiplyScalar(0.08)); wh.quaternion.setFromUnitVectors(UP, side); st.add(wh);
+    return car.clone().add(f.clone().multiplyScalar(0.13));
+  }
+  // câble : ligne mise à jour à chaque image entre la poulie et le point d'attache
+  function cableLine(c) {
+    const g = new T.BufferGeometry().setFromPoints([v3(), v3()]), l = new T.Line(g, MAT.cable);
+    c.dyn.add(l);
+    return (a, b) => { const p = g.attributes.position; p.setXYZ(0, a.x, a.y, a.z); p.setXYZ(1, b.x, b.y, b.z); p.needsUpdate = true; g.computeBoundingSphere(); };
+  }
+  // accessoires au bout du câble ; chacun renvoie le point d'attache du câble
+  function attach(c, kind, P, S) {
+    const F = c.F, dyn = c.dyn;
+    if (kind === "strap") { // sangle de cheville
+      const cuff = shadow(new T.Mesh(new T.CylinderGeometry(0.055, 0.055, 0.07, 16, 1, true), MAT.black)); cuff.material = MAT.black; dyn.add(cuff);
+      const ring = ball(0.015, MAT.steel); dyn.add(ring);
+      return () => {
+        const a = F.P("foot." + S).clone().add(F.P("shin." + S).clone().sub(F.P("foot." + S)).multiplyScalar(0.12)), d = F.P("shin." + S).clone().sub(F.P("foot." + S)).normalize();
+        cuff.position.copy(a); cuff.quaternion.setFromUnitVectors(UP, d);
+        const to = P.clone().sub(a).normalize(), r = a.clone().add(to.multiplyScalar(0.07)); ring.position.copy(r); return r;
+      };
+    }
+    if (kind === "handle") { // poignée en D, tenue par une main
+      const gb = Rod(0.016, MAT.rubber), s1 = Rod(0.008, MAT.black), s2 = Rod(0.008, MAT.black), ring = ball(0.014, MAT.steel);
+      dyn.add(gb, s1, s2, ring);
+      return () => {
+        const g = grip(F, S), ac = g.ac.clone().normalize(), a = g.c.clone().add(ac.clone().multiplyScalar(0.065)), b = g.c.clone().sub(ac.clone().multiplyScalar(0.065));
+        gb.set(a, b);
+        const to = P.clone().sub(g.c).normalize(), r = g.c.clone().add(to.multiplyScalar(0.11));
+        s1.set(a, r); s2.set(b, r); ring.position.copy(r); return r;
+      };
+    }
+    if (kind === "ball") { const b = ball(0.02, MAT.black); dyn.add(b); return () => { const g = grip(F, S).c; b.position.copy(g); return g; }; }
+    if (kind === "bar") { // barre droite courte, câble au milieu
+      const bar = Rod(0.014, MAT.steel), gl = Rod(0.018, MAT.rubber), gr = Rod(0.018, MAT.rubber), sw = Rod(0.012, MAT.black);
+      dyn.add(bar, gl, gr, sw);
+      return () => {
+        const a = grip(F, "L").c, b = grip(F, "R").c, m = mid(a, b), d = a.clone().sub(b).normalize();
+        bar.set(m.clone().add(d.clone().multiplyScalar(0.27)), m.clone().sub(d.clone().multiplyScalar(0.27)));
+        gl.set(a.clone().add(d.clone().multiplyScalar(0.07)), a.clone().sub(d.clone().multiplyScalar(0.05)));
+        gr.set(b.clone().add(d.clone().multiplyScalar(0.05)), b.clone().sub(d.clone().multiplyScalar(0.07)));
+        const to = P.clone().sub(m).normalize(), r = m.clone().add(to.multiplyScalar(0.06)); sw.set(m, r); return r;
+      };
+    }
+    if (kind === "rope") { // corde à deux brins, embouts noirs sous les mains
+      const r1 = Rod(0.013, MAT.black), r2 = Rod(0.013, MAT.black), k1 = ball(0.025, MAT.black), k2 = ball(0.025, MAT.black), j = ball(0.02, MAT.steel);
+      dyn.add(r1, r2, k1, k2, j);
+      return () => {
+        const a = grip(F, "L"), b = grip(F, "R"), m = mid(a.c, b.c), to = P.clone().sub(m).normalize();
+        const J = m.clone().add(to.multiplyScalar(0.2));
+        const ea = a.c.clone().add(a.c.clone().sub(J).normalize().multiplyScalar(0.05)), eb = b.c.clone().add(b.c.clone().sub(J).normalize().multiplyScalar(0.05));
+        r1.set(ea, J); r2.set(eb, J); k1.position.copy(ea); k2.position.copy(eb); j.position.copy(J); return J;
+      };
+    }
+    if (kind === "vbar") { // triangle (prise serrée, paumes face à face)
+      const g1 = Rod(0.017, MAT.rubber), g2 = Rod(0.017, MAT.rubber), v1 = Rod(0.012, MAT.steel), v2 = Rod(0.012, MAT.steel), j = ball(0.018, MAT.steel);
+      dyn.add(g1, g2, v1, v2, j);
+      return () => {
+        const a = grip(F, "L"), b = grip(F, "R"), m = mid(a.c, b.c), to = P.clone().sub(m).normalize();
+        const J = m.clone().add(to.clone().multiplyScalar(0.16));
+        for (const [gg, G, V] of [[a, g1, v1], [b, g2, v2]]) { const ac = gg.ac.clone().normalize(); G.set(gg.c.clone().add(ac.clone().multiplyScalar(0.06)), gg.c.clone().sub(ac.clone().multiplyScalar(0.06))); V.set(gg.c.clone().add(ac.multiplyScalar(ac.dot(to) > 0 ? 0.06 : -0.06)), J); }
+        j.position.copy(J); return J;
+      };
+    }
+    return () => grip(F, S || "L").c;
+  }
+  // une poulie : o.at = [x, z] du poste, o.y hauteur de la poulie, o.face (vers le pratiquant), o.att accessoire,
+  // o.S main ou cheville, o.fade ["face"] ou ["cote", axe]
+  PROPS.pulley = (c, o) => {
+    const face = o.face ? v3(...o.face) : v3(-o.at[0], 0, -o.at[1]);
+    const P = post(c, o.at[0], o.at[1], o.y, face, o.fade);
+    const at = attach(c, o.att || "handle", P, o.S || "L"), line = cableLine(c);
+    return () => line(P, at());
+  };
+  // vis-à-vis : deux postes de part et d'autre (x = ±o.x), une poignée par main ; o.cross : câbles croisés
+  PROPS.crossover = (c, o = {}) => {
+    const x = o.x ?? 1.15, z = o.z ?? 0, ups = [];
+    for (const s of [1, -1]) {
+      const P = post(c, s * x, z, o.y, v3(-s, 0, 0), ["cote", v3(s, 0, 0), [0.55, 0.85]]);
+      const S = (s > 0) !== !!o.cross ? "L" : "R";
+      const at = attach(c, o.att || "handle", P, S), line = cableLine(c);
+      ups.push(() => line(P, at()));
+    }
+    if (o.bar) { c.stat.add(oval(v3(-x, 2.1, z), v3(x, 2.1, z), 0.08, 0.08, MAT.black, v3(0, 1, 0))); }
+    return () => ups.forEach(u => u());
+  };
+
+  // tapis de sol
+  PROPS.mat = (c, o = {}) => { c.stat.add(cushion(o.W ?? 0.6, 0.012, o.L ?? 1.8, v3(o.x || 0, 0.006, o.z || 0), 0, MAT.rubber, 0.005)); };
+
+  // tirage horizontal : longue poutre au sol, siège bas, cale-pieds incliné, tour devant avec poulie basse
+  PROPS.rowcable = (c, o = {}) => {
+    const p = c.p0, sh = p.sh ?? 0.43, sz = p.sz || 0, st = c.stat, zT = sz + 1.3, zP = sz + 0.98;
+    st.add(tower(0, zT, 2.1, 0, { o: c.fade(MAT.orange, "face"), k: c.fade(MAT.black, "face"), s: c.fade(MAT.stack, "face"), g: c.fade(MAT.panel, "face"), y: c.fade(MAT.knob, "face") }));
+    st.add(oval(v3(0, 0.05, sz - 0.45), v3(0, 0.05, zT - 0.1), 0.13, 0.08, MAT.black, v3(1, 0, 0)));
+    st.add(oval(v3(-0.3, 0.035, sz - 0.4), v3(0.3, 0.035, sz - 0.4), 0.1, 0.06, MAT.black, v3(0, 0, 1)));
+    st.add(cushion(0.34, 0.09, 0.5, v3(0, sh - 0.045, sz - 0.04)));
+    st.add(oval(v3(0, 0.08, sz - 0.04), v3(0, sh - 0.09, sz - 0.04), 0.08, 0.12, MAT.black));
+    // cale-pieds : deux plaques inclinées de part et d'autre du câble
+    for (const s2 of [-1, 1]) {
+      const pl = box(0.16, 0.36, 0.025, MAT.black, v3(s2 * 0.15, 0.3, sz + 0.86)); pl.rotation.x = -0.45; st.add(pl);
+      st.add(oval(v3(s2 * 0.15, 0.06, sz + 0.92), v3(s2 * 0.15, 0.3, sz + 0.9), 0.05, 0.05, MAT.black));
+    }
+    const P = v3(0, o.y ?? 0.42, zP);
+    st.add(oval(v3(0, 0.06, zP), v3(0, P.y - 0.03, zP), 0.07, 0.07, MAT.black));
+    st.add(disc(0.05, 0.03, MAT.black, P.clone().add(v3(0, -0.03, 0.03))));
+    const at = attach(c, o.att || "vbar", P), line = cableLine(c);
+    return () => line(P, at());
+  };
+  // Smith machine : quatre montants orange réunis en haut, deux tiges de guidage, barre guidée verticalement
+  // (suit la prise des mains, à z fixe) ; o.y : barre immobile à cette hauteur (rowing inversé)
+  PROPS.smith = (c, o = {}) => {
+    const F = c.F;
+    const gz = k => { c.solve(k); return mid(grip(F, "L").c, grip(F, "R").c); };
+    const g0 = gz(0), g1 = gz(1), zr = o.z ?? (g0.z + g1.z) / 2, xs = 0.78, xr = 0.6, H = 2.25, st = c.stat;
+    const fo = c.fade(MAT.orange, "cote", v3(-1, 0, 0), [0.75, 0.95]), fo2 = c.fade(MAT.orange, "cote", v3(1, 0, 0), [0.75, 0.95]);
+    for (const [s, m] of [[1, fo2], [-1, fo]]) {
+      for (const dz of [-0.36, 0.36]) st.add(oval(v3(s * xs, 0.04, zr + dz), v3(s * xs, H, zr + dz), 0.07, 0.07, m));
+      st.add(oval(v3(s * xs, H, zr - 0.4), v3(s * xs, H, zr + 0.4), 0.07, 0.07, m, v3(1, 0, 0)));
+      st.add(oval(v3(s * xs, 0.035, zr - 0.5), v3(s * xs, 0.035, zr + 0.5), 0.1, 0.06, MAT.black, v3(1, 0, 0)));
+      st.add(rod(v3(s * xr, 0.06, zr), v3(s * xr, H - 0.04, zr), 0.014, MAT.steel));
+      st.add(oval(v3(s * xr, H - 0.04, zr), v3(s * xs, H - 0.04, zr), 0.05, 0.05, m, v3(0, 1, 0)));
+      st.add(oval(v3(s * xr, 0.06, zr), v3(s * xs, 0.06, zr), 0.05, 0.05, MAT.black, v3(0, 1, 0)));
+    }
+    st.add(oval(v3(-xs, H, zr - 0.36), v3(xs, H, zr - 0.36), 0.07, 0.07, MAT.black, v3(0, 1, 0)));
+    st.add(oval(v3(-xs, H, zr + 0.36), v3(xs, H, zr + 0.36), 0.07, 0.07, MAT.black, v3(0, 1, 0)));
+    const bar = new T.Group(), pm = c.fade(MAT.plate, "axe", v3(1, 0, 0));
+    bar.add(rod(v3(-1.0, 0, 0), v3(1.0, 0, 0), 0.015, MAT.steel));
+    for (const s of [-1, 1]) {
+      const sl = box(0.06, 0.12, 0.06, MAT.black, v3(s * xr, 0, 0)); bar.add(sl);
+      bar.add(box(0.03, 0.05, 0.07, MAT.black, v3(s * (xr - 0.06), -0.04, -0.04)));
+      bar.add(rod(v3(s * 0.66, 0, 0), v3(s * 0.7, 0, 0), 0.03, MAT.steel));
+      const d = shadow(new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.045, 32), pm)); d.rotation.z = Math.PI / 2; d.position.x = s * 0.74; d.userData.plate = true; bar.add(d);
+    }
+    c.dyn.add(bar);
+    return () => {
+      const y = o.y ?? mid(grip(F, "L").c, grip(F, "R").c).y;
+      bar.position.set(0, y, zr);
+    };
+  };
+
   // ---------- catalogue ----------
   const BAR = { grip: "bar", shrug: 0.6 };
   // bras pendants, prise en pronation devant les cuisses (barre)
@@ -490,6 +646,170 @@
     B: { at: [0, -0.58, 0.08], lean: 8, lL: { A: [0.1, 0.51, 0.98], fq: [-70, 0, 4] }, a: { W: [0.19, 0.5, -0.07], e: [0.1, 0, -1], p: [0, -1, 0], d: [0, -0.2, 1], grip: "handle", shrug: -0.6 } },
     props: [["fbench", { z: -0.2, rot: 90 }], ["fbench", { z: 1.05, rot: 90 }]], view: "profil",
     tech: { flare: "L" }
+  };
+
+  // ---------- poulies ----------
+  const STAG = { lL: { z: 0.2, st: 0.12 }, lR: { z: -0.2, st: 0.12, toe: 12 } }; // pieds décalés
+  X["ecarte-poulie"] = {
+    fam: "stand",
+    A: { ...STAG, lean: 14, ptilt: 8, a: { r: [104, -18, 0.5], e: [0.2, -0.3, -1], p: [0, 0.1, 1], grip: "handle", shrug: 0.6 } },
+    B: { ...STAG, lean: 14, ptilt: 8, a: { r: [52, 82, 0.48, -0.13], e: [0.6, -0.3, -1], p: [-1, -0.2, 0.2], grip: "handle", shrug: 0.3, prot: 1 } },
+    props: [["crossover", { y: 1.95, z: -0.15 }]], view: "34",
+    tech: { mark: { at: "nombril", txt: "Rapprochez les mains devant le bas du ventre", short: "Bas du ventre", span: 0.35 } }
+  };
+  X["ecarte-poulie-mi"] = {
+    fam: "stand",
+    A: { ...STAG, lean: 6, a: { r: [90, -14, 0.5], e: [0.2, -0.4, -1], p: [0, 0, 1], grip: "handle", shrug: 0.5 } },
+    B: { ...STAG, lean: 6, a: { r: [86, 84, 0.48, -0.13], e: [0.6, -0.5, -1], p: [-1, 0, 0.2], grip: "handle", shrug: 0.4, prot: 1 } },
+    props: [["crossover", { y: 1.35, z: -0.15 }]], view: "34",
+    tech: { mark: { at: "pec-mil", txt: "Poulies et mains à hauteur du milieu des pectoraux", short: "Milieu des pectoraux", span: 0.5 } }
+  };
+  X["ecarte-poulie-basse"] = {
+    fam: "stand",
+    A: { ...STAG, lean: 4, a: { r: [32, 0, 0.5], e: [0.3, -0.3, -1], p: [0, 0.4, 1], grip: "handle", shrug: 0.3 } },
+    B: { ...STAG, lean: 4, a: { r: [104, 82, 0.48, -0.13], e: [0.6, -0.6, -0.5], p: [-1, 0.3, 0.2], grip: "handle", shrug: 0.7, prot: 1 } },
+    props: [["crossover", { y: 0.3, z: -0.15 }]], view: "34",
+    tech: { mark: { at: "pec-haut", txt: "Mains rapprochées à hauteur du haut des pectoraux", short: "Haut des pectoraux", span: 0.5 } }
+  };
+  // oiseau : câbles croisés, bras ouverts à l'horizontale
+  X["oiseau-poulie"] = {
+    fam: "stand",
+    A: { st: 0.15, a: { r: [88, 84, 0.47, -0.36], e: [0.2, 1, -0.4], p: [0, -1, 0], grip: "fist", shrug: 0.4, prot: 1 } },
+    B: { st: 0.15, a: { r: [86, -6, 0.52], e: [0, 1, -0.6], p: [0, -1, 0.2], grip: "fist", shrug: 0.4, prot: 0 } },
+    props: [["crossover", { y: 1.55, z: 0.25, cross: true, att: "ball" }]], view: "dos", views: "dos34",
+    tech: { mark: { at: "epaules", txt: "Bras ouverts à hauteur des épaules", short: "Hauteur des épaules", span: 0.6 } }
+  };
+  // double biceps aux poulies hautes : bras à l'horizontale et immobiles, avant-bras vers les tempes
+  X["curl-poulie-haute"] = {
+    fam: "stand",
+    A: { st: 0.15, a: { c: [6, 1, 0.08, 0.02, 0, 1, 0.1], e: [0, -1, -0.3], p: "sup", grip: "handle", shrug: 0.7 } },
+    B: { st: 0.15, a: { c: [118, 1, 0.08, 0.02, 0, 1, 0.1], e: [0, -1, -0.3], p: "sup", grip: "handle", shrug: 0.7 } },
+    props: [["crossover", { y: 1.95, z: 0, bar: true }]], view: "face",
+    tech: { flare: "L" }
+  };
+  // poulie devant le pratiquant (tour face à lui)
+  const FRONT = (y, att, z = 0.72) => ["pulley", { at: [0, z], y, att, fade: ["face"] }];
+  X["ext-poulie"] = {
+    fam: "stand",
+    A: { st: 0.13, lean: 8, ptilt: 4, a: { c: [98, 0.05, -1, 0.14], e: [0.05, -0.1, -1], p: "pro", grip: "bar", shrug: 0.3 } },
+    B: { st: 0.13, lean: 8, ptilt: 4, a: { c: [6, 0.05, -1, 0.1], e: [0.05, -0.1, -1], p: "pro", grip: "bar", shrug: 0.3 } },
+    props: [FRONT(2.0, "bar", 0.62)], view: "profil", views: "dos34", tech: { flare: "L" }
+  };
+  X["ext-corde"] = {
+    fam: "stand",
+    A: { st: 0.13, lean: 8, ptilt: 4, a: { c: [100, 0.04, -1, 0.14], e: [0.05, -0.1, -1], p: [-1, 0, 0], grip: "handle", shrug: 0.3 } },
+    B: { st: 0.13, lean: 8, ptilt: 4, a: { c: [4, 0.07, -1, 0.1, 0.4, 0, 1], e: [0.05, -0.1, -1], p: [-0.7, 0, -0.7], grip: "handle", shrug: 0.3 } },
+    props: [FRONT(2.0, "rope", 0.62)], view: "profil", views: "dos34", tech: { flare: "L" }
+  };
+  X["curl-poulie"] = {
+    fam: "stand",
+    A: { st: 0.13, a: { c: [10, 0.06, -1, 0.06], e: [0.05, -0.1, -1], p: "sup", grip: "bar" } },
+    B: { st: 0.13, a: { c: [130, 0.05, -1, 0.18], e: [0.05, -0.1, -1], p: "sup", grip: "bar", shrug: 0 } },
+    props: [FRONT(0.18, "bar", 0.62)], view: "profil", tech: { flare: "L" }
+  };
+  // tirage bras tendus : le mouvement vient de l'épaule
+  X["tirage-bras-tendus"] = {
+    fam: "stand",
+    A: { st: 0.14, sq: 0.04, bk: 0.08, lean: 24, ptilt: 16, a: { r: [150, 90, 0.52, -0.02], e: [0.3, 0.2, -1], p: "pro", grip: "bar", shrug: 1 } },
+    B: { st: 0.14, sq: 0.04, bk: 0.08, lean: 24, ptilt: 16, a: { r: [16, 90, 0.52, -0.02], e: [0.3, 0.2, -1], p: "pro", grip: "bar", shrug: 0.3 } },
+    props: [FRONT(2.05, "bar", 0.78)], view: "profil", views: "dos34", tech: { torso: "v" }
+  };
+  // face pull : corde à hauteur du visage, coudes hauts et écartés
+  X["face-pull"] = {
+    fam: "stand",
+    A: { ...STAG, lean: -4, a: { h: [-0.1, 0.1, 0.5], e: [0.8, 0.2, -0.3], p: [-1, 0, 0], grip: "handle", shrug: 0.6, prot: 1 } },
+    B: { ...STAG, lean: -4, a: { h: [0.1, 0.17, 0.03], e: [1, 0.15, -0.6], p: [-0.3, 0, 1], grip: "handle", shrug: 0.6, prot: 0 } },
+    props: [FRONT(1.72, "rope", 0.95)], view: "34", views: "dos34",
+    tech: { mark: { at: "yeux", txt: "Corde tirée vers le visage, poulie à hauteur des yeux", short: "Hauteur des yeux", span: 0.4 }, flare: "L" }
+  };
+  // extension au-dessus de la tête : dos à la poulie, buste penché, corde derrière la tête
+  X["ext-poulie-nuque"] = {
+    fam: "stand",
+    A: { ...STAG, lean: 34, ptilt: 24, sq: 0.04, nod: -18, a: { c: [-138, -0.12, 0.92, 0.32], e: [0.15, 0.4, 1], p: [-1, 0, 0], grip: "handle", shrug: 0.7 } },
+    B: { ...STAG, lean: 34, ptilt: 24, sq: 0.04, nod: -18, a: { c: [-6, -0.12, 0.92, 0.32], e: [0.15, 0.4, 1], p: [-1, 0, 0], grip: "handle", shrug: 0.7 } },
+    props: [["pulley", { at: [0, -0.75], y: 1.65, att: "rope", fade: ["dos"] }]], view: "profil"
+  };
+  // élévation latérale à la poulie basse : bras droit, câble venant de la gauche
+  X["elev-lat-poulie"] = {
+    fam: "stand",
+    A: { st: 0.13, roll: 4, aR: { r: [14, 96, 0.53, -0.12], e: [0.3, -0.1, -1], p: [-1, 0, 0.2], grip: "handle", shrug: 0.4 }, aL: { W: [0.5, 1.05, 0.15], e: [0.3, -1, 0], p: [0, 0, 1], grip: "handle" } },
+    B: { st: 0.13, roll: 4, aR: { r: [86, 18, 0.53], e: [0, 0.35, -1], p: [0, -1, 0.2], grip: "handle", shrug: 0.8 }, aL: { W: [0.5, 1.05, 0.15], e: [0.3, -1, 0], p: [0, 0, 1], grip: "handle" } },
+    props: [["pulley", { at: [0.82, 0.1], y: 0.18, att: "handle", S: "R", fade: ["cote", v3(1, 0, 0)] }]], view: "face",
+    tech: { flare: "R", mark: { at: "epaules", txt: "Montez la main jusqu'à la hauteur de l'épaule", short: "Hauteur des épaules", span: 0.8 } }
+  };
+  // crunch à genoux : corde tenue de part et d'autre de la tête, le buste s'enroule
+  const KNEE2 = { at: [0, -0.39, 0], l: { A: [0.12, 0.075, -0.44], fq: [165, 0, 0], kp: [0, -1, 0.4] } };
+  X["crunch-poulie"] = {
+    fam: "stand",
+    A: { ...KNEE2, lean: 22, ptilt: 6, nod: 10, a: { h: [-0.1, 0.16, 0.2], e: [0.3, -1, 0.6], p: [-1, 0, 0], d: [0, 1, 0], grip: "handle", shrug: 0.5 } },
+    B: { ...KNEE2, lean: 82, ptilt: 16, nod: 18, a: { h: [-0.1, 0.16, 0.2], e: [0.3, -1, 0.6], p: [-1, 0, 0], d: [0, 1, 0], grip: "handle", shrug: 0.5 } },
+    props: [["mat", { z: -0.1, L: 1.0 }], FRONT(2.0, "rope", 0.66)], view: "profil", tech: { torso: "v" }
+  };
+  // bûcheron : de la poulie haute à droite vers la hanche gauche, en tournant le buste
+  X.bucheron = {
+    fam: "stand",
+    A: { st: 0.2, toe: 14, twist: -32, ptwist: -12, hturn: -8, aL: { world: [-0.42, 1.62, 0.32], e: [0.5, -1, 0.3], p: [0, 0, -1], grip: "handle", shrug: 1 }, aR: { world: [-0.48, 1.6, 0.26], e: [-0.5, -1, -0.3], p: [0, 0, 1], grip: "handle", shrug: 1 } },
+    B: { st: 0.2, toe: 14, twist: 36, ptwist: 14, hturn: 10, sq: 0.06, aL: { world: [0.34, 0.86, 0.3], e: [0.5, -1, 0.3], p: [0, 0, -1], grip: "handle", shrug: 0.5 }, aR: { world: [0.27, 0.85, 0.33], e: [-0.5, -1, -0.3], p: [0, 0, 1], grip: "handle", shrug: 0.5 } },
+    props: [["pulley", { at: [-0.95, 0.15], y: 2.0, att: "handle", S: "L", fade: ["cote", v3(-1, 0, 0)] }]], view: "face"
+  };
+  // kickback fessier : sangle à la cheville droite, mains sur la tour
+  X["kickback-poulie"] = {
+    fam: "stand",
+    A: { lean: 22, ptilt: 12, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.13, 0.08], fq: [10, 0, 0], kp: [0, 0, 1] }, a: { W: [0.17, 1.2, 0.52], e: [0.3, -1, -0.3], p: [0, 0, 1], grip: "handle" } },
+    B: { lean: 28, ptilt: 16, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.5, -0.6], fq: [40, 0, 0], kp: [0, -0.3, 1] }, a: { W: [0.17, 1.2, 0.52], e: [0.3, -1, -0.3], p: [0, 0, 1], grip: "handle" } },
+    props: [["pulley", { at: [0, 0.78], y: 0.15, att: "strap", S: "R", fade: ["face"] }]], view: "profil", tech: { torso: "v" }
+  };
+
+  X["tirage-horizontal"] = {
+    fam: "seat",
+    A: { sh: 0.43, fz: 0.74, fy: 0.2, fp: -32, st: 0.14, lean: 20, ptilt: 16, nod: -10, a: { h: [-0.12, -0.08, 0.52], e: [0.25, -0.3, -1], p: [-1, 0, 0], grip: "handle", shrug: 0.4, prot: 1 } },
+    B: { sh: 0.43, fz: 0.74, fy: 0.2, fp: -32, st: 0.14, lean: -6, ptilt: -4, a: { h: [-0.1, -0.33, 0.13], e: [0.25, -0.3, -1], p: [-1, 0, 0], grip: "handle", shrug: 0.2, prot: 0 } },
+    props: [["rowcable"]], view: "profil", views: "dos34",
+    tech: { torso: "v", push: "b", pull: true }
+  };
+  X["tirage-serre"] = {
+    fam: "seat",
+    A: { sh: 0.47, lean: -6, fz: 0.3, nod: -12, a: { h: [-0.13, 0.5, 0.12], e: [0.6, 0, -0.2], p: [-1, 0, 0], grip: "handle", shrug: 1 } },
+    B: { sh: 0.47, lean: -16, fz: 0.3, nod: -6, a: { h: [-0.12, -0.12, 0.17], e: [0.2, -1, -0.6], p: [-1, 0, 0], grip: "handle", shrug: 0, prot: 0 } },
+    props: [["seatM", 0, true], ["pulldown", { handle: (c, P) => attach(c, "vbar", P) }]], view: "34", views: "dos34",
+    tech: { mark: { at: "pec-haut", txt: "Tirez le triangle jusqu'au haut de la poitrine", short: "Haut de la poitrine", tick: true }, push: "h", pull: true }
+  };
+  // Smith machine : trajectoire verticale guidée
+  X["dc-smith"] = {
+    fam: "lie",
+    A: { ...LIE, a: { h: [0.17, -0.08, 0.13], e: [0.8, -0.55, -0.45], p: [0, -1, 0.25], grip: "bar", shrug: 0, prot: 0 } },
+    B: { ...LIE, a: { h: [0.16, -0.08, 0.5], e: [1, -0.35, -0.2], p: [0, -1, 0.25], grip: "bar", shrug: 0, prot: 0.6 } },
+    props: [["benchA", { flat: true }], ["smith"]], view: "34",
+    tech: { mark: { at: "pec-bas", txt: "Placez le banc pour que la barre arrive sur le bas des pectoraux", short: "Bas des pectoraux", tick: true }, flare: "L", flareK: 0.35 }
+  };
+  X["di-smith"] = {
+    fam: "seat",
+    A: { ...INC, a: { h: [0.17, -0.05, 0.14], e: [0.8, -0.6, -0.45], p: [0, -1, 0.3], grip: "bar", shrug: 0, prot: 0 } },
+    B: { ...INC, a: { h: [0.16, 0.26, 0.5], e: [1, -0.35, -0.2], p: [0, -1, 0.3], grip: "bar", shrug: 0, prot: 0.6 } },
+    props: [["benchA"], ["smith"]], view: "34",
+    tech: { mark: { at: "pec-haut", txt: "La barre arrive sur le haut des pectoraux", short: "Haut des pectoraux", tick: true }, flare: "L", flareK: 0.35 }
+  };
+  X["dev-smith"] = {
+    fam: "seat",
+    A: { ...UPR, nod: -6, a: { h: [0.17, 0.06, 0.17], e: [0.7, -1, 0.3], p: [0, 0.1, 1], d: [0, 1, -0.2], grip: "bar", shrug: 0.5 } },
+    B: { ...UPR, a: { h: [0.16, 0.53, 0.24], e: [1, -0.2, 0.2], p: [0, 0.1, 1], d: [0, 1, 0], grip: "bar", shrug: 1 } },
+    props: [["benchA", { L: 0.78 }], ["smith"]], view: "34",
+    tech: { mark: { at: "menton", txt: "Placez le banc pour que la barre descende juste devant le menton", short: "Menton", tick: true } }
+  };
+  X["squat-smith"] = {
+    fam: "stand",
+    A: { st: 0.2, toe: 14, lL: { z: 0.16 }, lR: { z: 0.16 }, a: { h: [0.16, 0.02, -0.12], e: [0.2, -1, -0.6], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
+    B: { st: 0.2, toe: 14, lL: { z: 0.16 }, lR: { z: 0.16 }, sq: 0.42, bk: 0.22, lean: 24, ptilt: 22, nod: -16, a: { h: [0.16, 0.02, -0.12], e: [0.2, -1, -0.6], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
+    props: [["smith"]], view: "34", views: "up",
+    tech: { knee: true, torso: "v" }
+  };
+  // rowing inversé sous la barre de la Smith : corps gainé, pivot aux talons
+  X["tractions-australiennes"] = {
+    fam: "lie",
+    A: { inc: 15.5, bh: 0.21, pz: 0.18, nod: -10, l: { A: [0.12, 0.085, 1.06], fq: [-62, 0, 4], kp: [0, 1, 0] }, a: { W: [0.3, 0.93, -0.02], e: [0.6, -0.3, 0], wf: true, p: [0, 0, -1], d: [0, 1, 0], grip: "bar", shrug: 0.6 } },
+    B: { inc: 30.5, bh: 0.43, pz: 0.27, nod: -10, l: { A: [0.12, 0.085, 1.06], fq: [-62, 0, 4], kp: [0, 1, 0] }, a: { W: [0.3, 0.93, -0.02], e: [0.6, -0.3, 0], wf: true, p: [0, 0, -1], d: [0, 1, 0], grip: "bar", shrug: 0.2, prot: 0 } },
+    props: [["smith", { y: 1.0, z: -0.02 }]], view: "profil", views: "up",
+    tech: { torso: "h", flare: "L" }
   };
 
 })();

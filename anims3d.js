@@ -75,9 +75,11 @@
         const [el, az, rr, lat = 0] = a.r || a.rw;
         const o = [Math.sin(el * R) * Math.cos(az * R) * rr + lat, -Math.cos(el * R) * rr, Math.sin(el * R) * Math.sin(az * R) * rr];
         w = shW.clone().add(a.r ? inFrame(o, S, chFr) : mir(o, S));
-      } else if (a.c) { // [flexion du coude, direction du bras dehors / haut / avant] : l'avant-bras tourne autour du coude
-        const [fl, ...ud] = a.c, A0 = F.arm[S];
-        const u = inFrame(ud, S, chFr).normalize(), f = chFr.fwd.clone().sub(u.clone().multiplyScalar(chFr.fwd.dot(u))).normalize();
+      } else if (a.c) { // [flexion du coude, direction du bras dehors / haut / avant (, sens de flexion)] : l'avant-bras
+        // tourne autour du coude, vers l'avant du buste ou vers la direction donnée en 5e à 7e valeur
+        const [fl, ux, uy, uz, ...bd] = a.c, A0 = F.arm[S];
+        const u = inFrame([ux, uy, uz], S, chFr).normalize(), b0 = bd.length === 3 ? inFrame(bd, S, chFr) : chFr.fwd.clone();
+        const f = b0.sub(u.clone().multiplyScalar(b0.dot(u))).normalize();
         w = shW.clone().add(u.clone().multiplyScalar(A0.a)).add(u.clone().multiplyScalar(Math.cos(fl * R)).add(f.multiplyScalar(Math.sin(fl * R))).multiplyScalar(A0.b * 0.995));
       } else w = shW.clone().add(inFrame(a.h || [0.02, -0.52, 0.06], S, chFr));
       // e, p, d : dans le repère du buste, ou de la scène si wf (corps suspendu, en appui…)
@@ -717,7 +719,8 @@
     // tirage vertical, d'après la machine des salles Basic-Fit : tour de charge orange face au pratiquant, potence noire
     // en A partant des deux montants et portant la poulie au-dessus de lui, boudins de cuisses sur une colonne noire
     // (molette jaune), barre droite à poignées gainées
-    pulldown: c => {
+    // o.handle(c, P) : autre accessoire au bout du câble (renvoie sa mise à jour, qui donne le point d'attache)
+    pulldown: (c, o = {}) => {
       const sz = c.p0.sz || 0, z0 = sz + 0.08, zT = sz + 0.84, hT = 2.0;
       const bar = new T.Group();
       bar.add(rod(v3(-0.6, 0, 0), v3(0.6, 0, 0), 0.014, MAT.steel));
@@ -729,7 +732,8 @@
       bar.add(rod(v3(0, 0, 0), v3(0, 0.07, 0), 0.012, MAT.steel));
       const cg = new T.BufferGeometry().setFromPoints([v3(), v3()]);
       const line = new T.Line(cg, MAT.cable);
-      c.dyn.add(bar, line);
+      c.dyn.add(line);
+      if (!o.handle) c.dyn.add(bar);
       // tour et potence devant le pratiquant, estompées quand on le regarde de face
       const fo = c.fade(MAT.orange, "face"), fk = c.fade(MAT.black, "face");
       c.stat.add(tower(0, zT, hT, 0, { o: fo, k: fk, s: c.fade(MAT.stack, "face"), g: c.fade(MAT.panel, "face"), y: c.fade(MAT.knob, "face") }));
@@ -756,11 +760,17 @@
         const roll = shadow(new T.Mesh(new T.CylinderGeometry(0.065, 0.065, 0.22, 24), MAT.pad));
         roll.position.set(s * 0.16, yp, zp); roll.rotation.z = Math.PI / 2; c.stat.add(roll);
       }
+      const hand = o.handle ? o.handle(c, H.clone().add(v3(0, -0.1, -0.02))) : null;
       return () => {
         const a = grip(c.F, "L").c, b = grip(c.F, "R").c, m = a.clone().add(b).multiplyScalar(0.5);
-        bar.position.copy(m);
-        bar.quaternion.setFromUnitVectors(v3(1, 0, 0), a.clone().sub(b).normalize());
-        const pa = cg.attributes.position, top = m.clone().add(v3(0, 0.07, 0));
+        let top;
+        if (hand) top = hand();
+        else {
+          bar.position.copy(m);
+          bar.quaternion.setFromUnitVectors(v3(1, 0, 0), a.clone().sub(b).normalize());
+          top = m.clone().add(v3(0, 0.07, 0));
+        }
+        const pa = cg.attributes.position;
         pa.setXYZ(0, top.x, top.y, top.z); pa.setXYZ(1, H.x, H.y - 0.1, H.z - 0.02); pa.needsUpdate = true;
         cg.computeBoundingSphere();
       };
