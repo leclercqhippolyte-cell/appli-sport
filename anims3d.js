@@ -457,8 +457,9 @@
       }
       return at(k);
     }
-    // le matériel est construit une fois ; chaque accessoire renvoie sa fonction de mise à jour
-    const ctx = { F, dyn, stat, spec, fade, p0: poseAt(0) };
+    // le matériel est construit une fois ; chaque accessoire renvoie sa fonction de mise à jour.
+    // solve(k) met le corps dans la pose k, pour placer le matériel contre lui (dossier, banc…)
+    const ctx = { F, dyn, stat, spec, fade, p0: poseAt(0), pose: poseAt, solve: k => F.solve(buildPose(F, fam, poseAt(k))) };
     const ups = [];
     for (const [kind, ...args] of spec.props || []) {
       const fn = PROPS[kind];
