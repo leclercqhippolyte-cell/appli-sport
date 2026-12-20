@@ -68,6 +68,7 @@
       const a = p["a" + S] || p.a || {};
       let w;
       if (a.world) w = v3(...a.world);
+      else if (a.G) w = null; // poignet calculé plus bas pour que la main tienne le point de prise G (scène, côté gauche)
       else if (a.W) w = mir(a.W, S);
       else if (a.hw) w = shW.clone().add(mir(a.hw, S)); // depuis l'épaule, axes de la scène (bras pendants buste penché…)
       else if (a.r || a.rw) { // [angle depuis la verticale basse, angle depuis le côté vers l'avant, distance épaule-poignet,
@@ -88,6 +89,7 @@
       const palmMode = typeof a.p === "string" ? a.p : null;
       const palm = a.p && !palmMode ? vec(a.p) : null;
       const dir = a.d ? vec(a.d) : null;
+      if (a.G) w = wristFor(F, S, mir(a.G, S), dir.clone().normalize(), palm.clone().normalize());
       P.arms[S] = { w, pole, palm, palmMode, dir, grip: a.grip || p.grip || "relax", shrug: a.shrug ?? 1, prot: a.prot ?? 1, lift: a.lift || 0 };
     }
     for (const S of ["L", "R"]) {

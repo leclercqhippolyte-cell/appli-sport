@@ -310,6 +310,89 @@
     };
   };
 
+  // ---------- poids du corps ----------
+  // station tractions, dips et relevés de genoux (chaise romaine) : montants noirs derrière le dossier, appuis
+  // d'avant-bras à poignées, repose-pieds, barre de traction en haut, à l'avant ; zb : z des montants
+  PROPS.vkr = (c, o = {}) => {
+    const zb = o.zb ?? -0.42, st = c.stat, k = o.fade ? c.fade(MAT.black, ...o.fade) : MAT.black, pad = o.fade ? c.fade(MAT.pad, ...o.fade) : MAT.pad;
+    const yA = 1.28, zA0 = zb + 0.12, zA1 = zb + 0.58, yBar = 2.28, zBar = zb + 0.85; // barre en avant des appuis
+    for (const s of [-1, 1]) {
+      st.add(oval(v3(s * 0.3, 0.04, zb), v3(s * 0.3, yBar + 0.05, zb), 0.08, 0.08, k));
+      st.add(oval(v3(s * 0.3, 0.035, zb - 0.35), v3(s * 0.3, 0.035, zb + 0.75), 0.1, 0.06, k, v3(1, 0, 0)));
+      st.add(oval(v3(s * 0.3, yA - 0.06, zb), v3(s * 0.27, yA - 0.06, zA1), 0.06, 0.06, k, v3(1, 0, 0)));
+      st.add(cushion(0.13, 0.07, zA1 - zA0 - 0.06, v3(s * 0.27, yA - 0.01, (zA0 + zA1) / 2 - 0.03), 0, pad, 0.03));
+      st.add(oval(v3(s * 0.27, yA - 0.07, zA1), v3(s * 0.27, yA + 0.08, zA1 + 0.02), 0.05, 0.05, MAT.rubber));
+      st.add(oval(v3(s * 0.3, yBar, zb), v3(s * 0.3, yBar, zBar), 0.07, 0.07, k, v3(1, 0, 0)));
+      st.add(oval(v3(s * 0.3, 0.36, zb), v3(s * 0.25, 0.36, zb + 0.32), 0.05, 0.05, k, v3(1, 0, 0)));
+      st.add(box(0.12, 0.02, 0.16, MAT.rubber, v3(s * 0.22, 0.375, zb + 0.28)));
+      // poignées de traction inclinées aux extrémités de la barre
+      st.add(rod(v3(s * 0.62, yBar, zBar), v3(s * 0.78, yBar - 0.05, zBar + 0.16), 0.016, MAT.rubber));
+    }
+    st.add(rod(v3(-0.62, yBar, zBar), v3(0.62, yBar, zBar), 0.016, MAT.steel));
+    st.add(oval(v3(-0.3, 1.9, zb), v3(0.3, 1.9, zb), 0.07, 0.07, k, v3(0, 1, 0)));
+    st.add(cushion(0.3, 0.62, 0.08, v3(0, 1.24, zb + 0.08), 0, pad, 0.03));
+    st.add(oval(v3(-0.3, 0.9, zb), v3(0.3, 0.9, zb), 0.06, 0.06, k, v3(0, 1, 0)));
+  };
+  // machine d'assistance (tractions, dips) : tour orange derrière, coussin pour les genoux qui suit les genoux
+  PROPS.assist = (c, o = {}) => {
+    const zt = o.zt ?? -0.62, st = c.stat, F = c.F;
+    st.add(tower(0, zt, 2.3, Math.PI, { o: c.fade(MAT.orange, "dos"), k: c.fade(MAT.black, "dos"), s: c.fade(MAT.stack, "dos"), g: c.fade(MAT.panel, "dos"), y: c.fade(MAT.knob, "dos") }));
+    const k = MAT.black, yT = 2.22;
+    for (const s of [-1, 1]) {
+      st.add(oval(v3(s * 0.42, 0.04, zt + 0.12), v3(s * 0.42, yT, zt + 0.12), 0.08, 0.08, k));
+      st.add(oval(v3(s * 0.42, yT, zt + 0.12), v3(s * 0.42, yT, zt + 0.62), 0.07, 0.07, k, v3(1, 0, 0)));
+      st.add(rod(v3(s * 0.42, yT, zt + 0.62), v3(s * 0.62, yT - 0.06, zt + 0.66), 0.017, MAT.rubber));
+      st.add(oval(v3(s * 0.42, 1.25, zt + 0.12), v3(s * 0.26, 1.25, zt + 0.7), 0.06, 0.06, k, v3(1, 0, 0)));
+      st.add(rod(v3(s * 0.26, 1.25, zt + 0.55), v3(s * 0.26, 1.25, zt + 0.78), 0.018, MAT.rubber));
+      st.add(oval(v3(s * 0.42, 0.035, zt - 0.2), v3(s * 0.42, 0.035, zt + 0.95), 0.1, 0.06, k, v3(1, 0, 0)));
+      st.add(box(0.1, 0.03, 0.2, k, v3(s * 0.2, 0.3, zt + 0.7)));
+    }
+    st.add(oval(v3(-0.42, yT, zt + 0.12), v3(0.42, yT, zt + 0.12), 0.07, 0.07, k, v3(0, 1, 0)));
+    // coussin des genoux sur son bras mobile
+    const pad = cushion(0.42, 0.09, 0.3, v3(), 0, MAT.pad, 0.035), arm = Rod(0.04, MAT.black);
+    c.dyn.add(pad, arm);
+    return () => {
+      const kn = mid(F.P("shin.L"), F.P("shin.R")), y = kn.y - 0.09;
+      pad.position.set(0, y - 0.045, kn.z - 0.08);
+      arm.set(v3(0, y - 0.09, kn.z - 0.08), v3(0, y - 0.09, zt + 0.18));
+    };
+  };
+  // barres parallèles (dips) : deux barres horizontales sur poteaux
+  PROPS.dipbars = (c, o = {}) => {
+    const y = o.y ?? 1.22, x = o.x ?? 0.27, z0 = o.z0 ?? -0.4, z1 = o.z1 ?? 0.36, st = c.stat, k = MAT.black;
+    for (const s of [-1, 1]) {
+      st.add(rod(v3(s * x, y, z0 + 0.05), v3(s * x, y, z1 - 0.05), 0.022, MAT.rubber));
+      st.add(oval(v3(s * x, y, z0), v3(s * x, y, z1), 0.045, 0.045, k, v3(1, 0, 0)));
+      for (const z of [z0, z1]) {
+        st.add(oval(v3(s * x, 0.04, z), v3(s * x, y + 0.02, z), 0.06, 0.06, k));
+        st.add(oval(v3(s * (x - 0.14), 0.03, z), v3(s * (x + 0.14), 0.03, z), 0.07, 0.05, k, v3(0, 1, 0)));
+      }
+      st.add(oval(v3(s * x, 0.32, z0), v3(s * x, 0.32, z1), 0.05, 0.05, k, v3(1, 0, 0)));
+    }
+  };
+  // roue abdominale tenue à deux mains
+  PROPS.wheel = c => {
+    const g = new T.Group(), w = shadow(new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.07, 28), MAT.black));
+    w.rotation.z = Math.PI / 2; g.add(w);
+    g.add(disc(0.05, 0.075, MAT.orange, v3()));
+    g.add(rod(v3(-0.2, 0, 0), v3(0.2, 0, 0), 0.014, MAT.steel));
+    for (const s of [-1, 1]) g.add(rod(v3(s * 0.06, 0, 0), v3(s * 0.19, 0, 0), 0.02, MAT.rubber));
+    c.dyn.add(g);
+    return () => { const a = grip(c.F, "L").c, b = grip(c.F, "R").c; g.position.copy(mid(a, b)); g.position.y = Math.max(0.09, g.position.y); };
+  };
+  // disque tenu à deux mains (rotations russes)
+  PROPS.plate2 = c => {
+    const d = shadow(new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.03, 28), MAT.plate)); c.dyn.add(d);
+    return () => {
+      const a = grip(c.F, "L"), b = grip(c.F, "R"), m = mid(a.c, b.c), ab = a.c.clone().sub(b.c), r = Math.min(0.16, Math.max(0.1, ab.length() / 2));
+      const ax = ab.normalize(), n = m.clone().sub(c.F.P("spine03"));
+      n.sub(ax.clone().multiplyScalar(n.dot(ax))).normalize(); // face tournée vers le buste, tranche dans les mains
+      d.position.copy(m);
+      d.scale.set(r / 0.13, 1, r / 0.13);
+      d.quaternion.setFromUnitVectors(UP, n);
+    };
+  };
+
   // ---------- catalogue ----------
   const BAR = { grip: "bar", shrug: 0.6 };
   // bras pendants, prise en pronation devant les cuisses (barre)
@@ -812,4 +895,171 @@
     tech: { torso: "h", flare: "L" }
   };
 
+  // ---------- pompes et gainage : à plat ventre (lie, inc proche de 180 : tête vers +z) ----------
+  // corps gainé de la cheville (z = -0.6, y = 0.12) aux épaules ; mains au sol sous les épaules
+  const TOES = { A: [0.1, 0.12, -0.6], fq: [72, 0, 0], toe2: 62, kp: [0, -1, 0] };
+  const pushA = { inc: 157.15, bh: 0.36, pz: 0.242, nod: 8, l: TOES };
+  const pushB = { inc: 175.7, bh: 0.074, pz: 0.311, nod: 8, l: TOES };
+  const HANDF = { e: [0.5, 0.5, -0.7], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat", shrug: 0.3 };
+  X.pompes = {
+    fam: "lie",
+    A: { ...pushA, a: { W: [0.27, 0.05, 0.69], ...HANDF, prot: 1 } },
+    B: { ...pushB, a: { W: [0.27, 0.05, 0.69], ...HANDF, prot: 0 } },
+    props: [["mat", { z: 0.1 }]], view: "profil", views: "up",
+    tech: { flare: "L", mark: { at: "pec-mil", txt: "Mains au sol à hauteur du milieu des pectoraux", short: "Milieu des pectoraux", tick: true } }
+  };
+  X["pompes-serrees"] = {
+    fam: "lie",
+    A: { ...pushA, a: { W: [0.13, 0.05, 0.67], ...HANDF, e: [0.2, 0.3, -1], prot: 1 } },
+    B: { ...pushB, a: { W: [0.13, 0.05, 0.67], ...HANDF, e: [0.2, 0.3, -1], prot: 0 } },
+    props: [["mat", { z: 0.1 }]], view: "profil", views: "up", tech: { flare: "L" }
+  };
+  // pieds sur le banc : chevilles à 0.56 m
+  const TOESB = { A: [0.1, 0.56, -0.6], fq: [80, 0, 0], toe2: 60, kp: [0, -1, 0] };
+  X["pompes-surelevees"] = {
+    fam: "lie",
+    A: { inc: 175.34, bh: 0.517, pz: 0.3075, nod: 6, l: TOESB, a: { W: [0.26, 0.05, 0.74], ...HANDF, prot: 1 } },
+    B: { inc: 192.5, bh: 0.249, pz: 0.284, nod: 0, l: TOESB, a: { W: [0.26, 0.05, 0.74], ...HANDF, prot: 0 } },
+    props: [["fbench", { z: -0.62, rot: 90 }]], view: "profil", views: "up", tech: { flare: "L" }
+  };
+  // gainage : sur les avant-bras, immobile
+  X.gainage = {
+    fam: "lie",
+    A: { inc: 171.7, bh: 0.177, pz: 0.31, nod: 4, l: TOES, a: { W: [0.12, 0.07, 0.98], e: [0.1, -1, -0.2], wf: true, p: [-0.5, -0.8, 0], d: [0, 0, 1], grip: "fist", shrug: 0.3, prot: 0.5 } },
+    props: [["mat", { z: 0.15 }]], view: "profil", views: "up",
+    tech: { torso: "h" }
+  };
+  // gainage latéral : sur l'avant-bras droit, corps de profil, pieds l'un sur l'autre
+  X["gainage-lateral"] = {
+    fam: "lie",
+    A: { inc: 17.4, yaw: -90, bh: 0.2705, pz: 0.124, nod: 0,
+      lL: { A: [0, 0.16, 0.99], fq: [0, -90, -90], kp: [-1, 0, 0] }, lR: { A: [0, 0.07, 0.98], fq: [0, 90, 90], kp: [1, 0, 0] },
+      aR: { W: [0.3, 0.045, -0.39], e: [-1, -1, 0], wf: true, p: [0, -1, 0], d: [1, 0, 0], grip: "fist", shrug: 0.3, prot: 0.5 },
+      aL: { W: [-0.02, 0.62, 0.04], e: [1, 0.4, -0.3], wf: true, p: [0, -1, 0], d: [-1, 0, 0.3], grip: "flat", shrug: 0.5 } },
+    props: [["mat", { z: 0.3 }]], view: "face",
+    views: [["face", "Face", 90, 6], ["34", "3/4", 125, 18], ["dessus", "Dessus", 90, 70], ["dos", "Dos", -90, 8]],
+    tech: { torso: "h" }
+  };
+  // ---------- au sol, sur le dos ----------
+  const FLOOR = { bh: 0, pz: 0.2, st: 0.14, fz: 0.76 };
+  const TEMPES = { h: [-0.13, 0.17, 0.0], e: [1, 0.2, -0.3], p: [-1, 0, 0], d: [0, 1, 0.2], grip: "relax", shrug: 0.6 };
+  X.crunch = {
+    fam: "lie",
+    A: { ...FLOOR, nod: 8, a: TEMPES },
+    B: { ...FLOOR, lean: 28, nod: 12, a: TEMPES },
+    props: [["mat", { z: -0.05 }]], view: "profil", views: "up", tech: { torso: "h" }
+  };
+  X["crunch-inverse"] = {
+    fam: "lie",
+    A: { bh: 0, pz: 0.2, nod: 4, l: { A: [0.1, 0.54, 0.62], fq: [-40, 0, 0], kp: [0, 1, 0.2] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    B: { bh: 0.02, pz: 0.16, ptilt: 34, nod: 8, l: { A: [0.1, 0.84, 0.18], fq: [-10, 0, 0], kp: [0, 0.6, -0.8] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    props: [["mat", { z: -0.05 }]], view: "profil", views: "up"
+  };
+  X["releve-jambes-sol"] = {
+    fam: "lie",
+    A: { bh: 0, pz: 0.2, nod: 6, l: { A: [0.09, 0.2, 1.1], fq: [-90, 0, 0], kp: [0, 1, 0] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    M: { bh: 0, pz: 0.2, nod: 6, ptilt: 6, l: { A: [0.09, 0.76, 0.85], fq: [-135, 0, 0], kp: [0, 1, 0] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    B: { bh: 0, pz: 0.2, nod: 6, ptilt: 12, l: { A: [0.09, 1.02, 0.3], fq: [-180, 0, 0], kp: [0, 1, 0] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    props: [["mat", { z: 0.1 }]], view: "profil", views: "up"
+  };
+  // pont fessier : épaules au sol, le bassin monte
+  X["pont-fessier"] = {
+    fam: "lie",
+    A: { inc: -6, bh: 0.03, pz: 0.2, st: 0.16, fz: 0.7, nod: 6, a: { W: [0.27, 0.04, 0.26], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    B: { inc: -26.5, bh: 0.195, pz: 0.154, st: 0.16, fz: 0.7, nod: 24, a: { W: [0.27, 0.04, 0.26], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    props: [["mat", { z: 0.05 }]], view: "profil", views: "up", tech: { torso: "h" }
+  };
+  // rotations russes : assis au sol, buste incliné, pieds décollés, un disque tourné d'un côté à l'autre
+  const TWIST = { inc: 52, bh: 0, pz: 0, ptilt: 8, l: { A: [0.12, 0.16, 0.55], fq: [20, 0, 0], kp: [0, 1, 0.3] } };
+  const PLATE = { h: [-0.06, -0.2, 0.32], e: [0.6, -1, 0], p: [-1, 0, 0], d: [0, 0.3, 1], grip: "handle", shrug: 0.3 };
+  X["russian-twist"] = {
+    fam: "lie",
+    A: { ...TWIST, twist: -40, ptwist: -8, hturn: -12, a: PLATE },
+    B: { ...TWIST, twist: 40, ptwist: 8, hturn: 12, a: PLATE },
+    props: [["mat"], ["plate2"]], view: "34",
+    views: [["face", "Face", 0, 14], ["34", "3/4", 38, 16], ["profil", "Profil", 90, 8], ["dessus", "Dessus", 0, 70]]
+  };
+  // superman : à plat ventre, bras tendus devant, on lève bras et jambes
+  X.superman = {
+    fam: "lie",
+    A: { inc: 180, bh: 0.0, pz: 0.0, nod: 0, l: { A: [0.1, 0.08, -0.88], fq: [170, 0, 0], kp: [0, -1, 0] }, a: { W: [0.22, 0.08, 1.12], e: [0.3, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat", shrug: 1 } },
+    B: { inc: 180, bh: 0.0, pz: 0.0, lean: -14, ptilt: 4, nod: -4, l: { A: [0.1, 0.26, -0.86], fq: [170, 0, 0], kp: [0, -1, 0] }, a: { W: [0.22, 0.34, 1.06], e: [0.3, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat", shrug: 1 } },
+    props: [["mat", { z: 0.1, L: 2.2 }]], view: "profil", views: "up"
+  };
+  // roue abdominale : à genoux, on déroule jusqu'à l'horizontale
+  const KNW = { l: { A: [0.12, 0.075, -0.44], fq: [165, 0, 0], kp: [0, -1, 0.3] } };
+  X.roue = {
+    fam: "stand",
+    A: { ...KNW, at: [0, -0.466, 0.08], lean: 62, ptilt: 22, nod: -10, a: { W: [0.13, 0.17, 0.52], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.2], grip: "bar", shrug: 0.5 } },
+    M: { ...KNW, at: [0, -0.56, 0.24], lean: 76, ptilt: 52, nod: -10, a: { W: [0.13, 0.17, 0.92], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.4], grip: "bar", shrug: 0.8 } },
+    B: { ...KNW, at: [0, -0.651, 0.37], lean: 84, ptilt: 70, nod: -12, a: { W: [0.13, 0.17, 1.28], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.7], grip: "bar", shrug: 1 } },
+    props: [["mat", { z: 0.3, L: 2.0 }], ["wheel"]], view: "profil", tech: { torso: "h" }
+  };
+
+  // ---------- suspendu ou en appui : tour multifonction (barre de traction, chaise romaine), barres parallèles ----------
+  const TB = [0.43, 2.28]; // barre de traction de la tour : z, hauteur
+  const dangle = (y, z, o = {}) => ({ A: [0.08, y, z], fq: [35, 0, 0], kp: [0, 0, 1], ...o });
+  const PRON = { e: [1, -0.6, -0.2], wf: true, p: [0, 0, 1], d: [0, 1, 0], grip: "bar" };
+  X.tractions = {
+    fam: "stand",
+    A: { at: [0, 0.17, 0.38], nod: -4, l: dangle(0.255, 0.46), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.7 } },
+    B: { at: [0, 0.66, 0.38], lean: -12, ptilt: -4, nod: -10, l: dangle(0.745, 0.47), a: { G: [0.4, TB[1], TB[0]], ...PRON, e: [1, -0.6, 0], shrug: 0.3, prot: 0 } },
+    props: [["vkr", { fade: ["dos"] }]], view: "34", views: "up",
+    tech: { flare: "L", torso: "v" }
+  };
+  const SUPI = { e: [0.2, -1, 0.3], wf: true, p: [0, 0, -1], d: [0, 1, 0], grip: "bar" };
+  X["tractions-supination"] = {
+    fam: "stand",
+    A: { at: [0, 0.19, 0.4], nod: -4, l: dangle(0.275, 0.48), a: { G: [0.23, TB[1], TB[0]], ...SUPI, shrug: 0.7 } },
+    B: { at: [0, 0.68, 0.38], lean: -10, ptilt: -4, nod: -10, l: dangle(0.765, 0.47), a: { G: [0.23, TB[1], TB[0]], ...SUPI, shrug: 0.3, prot: 0 } },
+    props: [["vkr", { fade: ["dos"] }]], view: "34", views: "up",
+    tech: { mark: { at: "menton", txt: "Montez jusqu'à passer le menton au-dessus de la barre", short: "Menton", tick: true }, torso: "v" }
+  };
+  // relevé de genoux suspendu à la barre
+  X["releve-jambes"] = {
+    fam: "stand",
+    A: { at: [0, 0.17, 0.38], nod: -4, l: dangle(0.255, 0.46), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.8 } },
+    B: { at: [0, 0.17, 0.38], lean: 4, ptilt: -26, nod: 6, l: dangle(0.78, 0.9, { fq: [30, 0, 0], kp: [0, 0.2, 1] }), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.8 } },
+    props: [["vkr", { fade: ["dos"] }]], view: "profil", views: "up", tech: { torso: "v" }
+  };
+  // chaise romaine : avant-bras sur les appuis, dos contre le dossier
+  const VKRA = { G: [0.27, 1.29, 0.17], e: [0, -1, -0.5], wf: true, p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 };
+  X["releve-genoux-chaise"] = {
+    fam: "stand",
+    A: { at: [0, 0.164, -0.17], nod: 0, l: dangle(0.25, -0.1), a: VKRA },
+    B: { at: [0, 0.164, -0.17], lean: 6, ptilt: -25, nod: 8, l: dangle(0.82, 0.38, { fq: [30, 0, 0], kp: [0, 0.2, 1] }), a: VKRA },
+    props: [["vkr", { fade: ["dos"] }]], view: "profil", views: "up", tech: { torso: "v" }
+  };
+  // dips aux barres parallèles : prise neutre, poignet au-dessus de la barre
+  const DIPG = { G: [0.27, 1.22, 0], wf: true, p: [-1, 0, 0], d: [0, -1, 0], grip: "handle" };
+  X.dips = {
+    fam: "stand",
+    A: { at: [0, 0.42, -0.194], lean: 25, ptilt: 10, nod: 8, l: dangle(0.91, -0.58, { fq: [40, 0, 0], kp: [0, -0.3, 1] }), a: { ...DIPG, e: [0.4, 0, -1], shrug: 0, prot: 0.3 } },
+    B: { at: [0, 0.229, -0.096], lean: 40, ptilt: 18, nod: 12, l: dangle(0.72, -0.48, { fq: [40, 0, 0], kp: [0, -0.3, 1] }), a: { ...DIPG, e: [0.4, 0, -1], shrug: 0.3, prot: 0 } },
+    props: [["dipbars"]], view: "profil", views: "up",
+    tech: { torso: "v", flare: "L" }
+  };
+  X["dips-triceps"] = {
+    fam: "stand",
+    A: { at: [0, 0.378, -0.035], lean: 5, nod: 2, l: dangle(0.6, -0.3, { fq: [40, 0, 0], kp: [0, -0.3, 1] }), a: { ...DIPG, e: [0.15, 0, -1], shrug: 0, prot: 0.3 } },
+    B: { at: [0, 0.126, 0.074], lean: 10, ptilt: 4, nod: 4, l: dangle(0.35, -0.2, { fq: [40, 0, 0], kp: [0, -0.3, 1] }), a: { ...DIPG, e: [0.15, 0, -1], shrug: 0.3, prot: 0 } },
+    props: [["dipbars"]], view: "profil", views: "up",
+    tech: { torso: "v", flare: "L" }
+  };
+  // machine d'assistance : à genoux sur l'appui
+  const kneel = (y, z) => ({ A: [0.1, y, z], fq: [70, 0, 0], kp: [0, -0.2, 1] });
+  X["tractions-assistees"] = {
+    fam: "stand",
+    A: { at: [0, 0.155, -0.03], nod: -4, l: kneel(0.65, -0.46), a: { G: [0.52, 2.19, 0.02], ...PRON, shrug: 0.7 } },
+    B: { at: [0, 0.6, -0.03], lean: -10, nod: -10, l: kneel(1.095, -0.46), a: { G: [0.52, 2.19, 0.02], ...PRON, e: [1, -0.6, 0], shrug: 0.3, prot: 0 } },
+    props: [["assist"]], view: "34", views: "up",
+    tech: { flare: "L", torso: "v" }
+  };
+  X["dips-assistes"] = {
+    fam: "stand",
+    A: { at: [0, 0.422, -0.066], lean: 15, ptilt: 6, nod: 6, l: kneel(0.93, -0.51), a: { ...DIPG, G: [0.26, 1.25, 0.05], e: [0.35, 0, -1], shrug: 0, prot: 0.3 } },
+    B: { at: [0, 0.212, 0.036], lean: 30, ptilt: 14, nod: 10, l: kneel(0.72, -0.41), a: { ...DIPG, G: [0.26, 1.25, 0.05], e: [0.35, 0, -1], shrug: 0.3, prot: 0 } },
+    props: [["assist"]], view: "profil", views: "up",
+    tech: { torso: "v", flare: "L" }
+  };
 })();
