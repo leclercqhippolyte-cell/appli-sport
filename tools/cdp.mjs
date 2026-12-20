@@ -135,27 +135,40 @@ try {
   check("recherche « poulie » : " + (await text("#excount")), parseInt(await text("#excount")) >= 10);
   await type("#q", ""); await sleep(100);
 
-  // ---------- fiche, animation et données techniques ----------
+  // ---------- fiche : personnage 3D, données techniques ; animation 2D pour les exercices pas encore en 3D ----------
+  const ready3d = async () => { for (let i = 0; i < 60; i++) { if (await evalJs(`!!document.querySelector("#anim-3d canvas") && !document.querySelector("#anim-3d .v3m")`)) return true; await sleep(150); } return false; };
   await click('[data-a="fiche"][data-id="dc-barre"]'); await sleep(300);
-  check("fiche : animation dessinée", (await evalJs(`document.querySelector("#anim-svg").children.length`)) > 10);
+  check("fiche : personnage 3D chargé", await ready3d());
+  check("fiche : boutons d'angle de vue (Face, 3/4, Profil…)", (await evalJs(`[...document.querySelectorAll("#anim-3d .v3v button")].map(b => b.textContent).join(",")`)).includes("Profil"));
   check("fiche : bouton Données techniques, éteint", (await evalJs(`document.querySelector("#atech").getAttribute("aria-pressed")`)) === "false" && (await evalJs(`document.querySelector("#anim-leg").hidden`)));
-  const n0 = await evalJs(`document.querySelector("#anim-svg").children.length`);
-  await click("#atech"); await sleep(400);
-  const n1 = await evalJs(`document.querySelector("#anim-svg").children.length`);
-  const leg = await text("#anim-leg");
-  check(`données techniques affichées (${n0} → ${n1} formes) : ${leg.slice(0, 90)}`, n1 > n0 && leg.includes("°") && !(await evalJs(`document.querySelector("#anim-leg").hidden`)));
+  await click("#atech"); await sleep(900);
+  const leg = await text("#anim-leg"), n1 = await evalJs(`[...document.querySelectorAll("#anim-3d .v3o path")].filter(p => p.style.display !== "none" && p.closest("g").style.display !== "none").length`);
+  check(`données techniques affichées (${n1} tracés) : ${leg.slice(0, 90)}`, n1 > 0 && leg.includes("°") && !(await evalJs(`document.querySelector("#anim-leg").hidden`)));
   await shot("fiche-donnees-techniques");
+  const lv = await evalJs(`[...document.querySelectorAll("#anim-leg li[data-view]")].map(l => l.dataset.view).find(v => document.querySelector('#anim-3d .v3v button[data-view="' + v + '"][aria-pressed="false"]')) || ""`);
+  if (lv) await click(`#anim-leg li[data-view="${lv}"]`); await sleep(700);
+  check(`légende : un appui tourne la vue vers l'angle de la mesure (${lv})`, !!lv && await evalJs(`document.querySelector('#anim-3d .v3v button[data-view="${lv}"]').getAttribute("aria-pressed") === "true"`));
   await click("#aplay"); await sleep(100);
   check("fiche : pause de l'animation", (await evalJs(`document.querySelector("#aplay").getAttribute("aria-label")`)).includes("Lancer"));
+  await click('[data-a="fav"]').catch(() => null); await sleep(200);
+  check("vue 3D gardée quand la fiche se redessine (angle, pause)", (await evalJs(`document.querySelector('#anim-3d .v3v button[data-view="${lv}"]').getAttribute("aria-pressed") === "true" && !!document.querySelector("#anim-3d canvas")`)) && (await evalJs(`document.querySelector("#aplay").getAttribute("aria-label")`)).includes("Lancer"));
+  await click('[data-a="fav"]').catch(() => null); await sleep(100);
   await click("#aplay"); await sleep(100);
   await flush();
   check("choix des données techniques mémorisé", (await data()).ui.tech === true);
   await click('[data-a="back"]'); await sleep(150);
   await click('[data-a="fiche"][data-id="squat"]'); await sleep(300);
-  check("données techniques restées affichées sur une autre fiche", !(await evalJs(`document.querySelector("#anim-leg").hidden`)) && (await text("#anim-leg")).includes("°"));
+  check("données techniques restées affichées sur une autre fiche", (await ready3d()) && !(await evalJs(`document.querySelector("#anim-leg").hidden`)) && (await sleep(600), await text("#anim-leg")).includes("°"));
   await click("#atech"); await sleep(200);
   check("un clic masque les données techniques", await evalJs(`document.querySelector("#anim-leg").hidden`));
   await click('[data-a="back"]'); await sleep(150);
+  const id2d = await evalJs(`(typeof EXERCISES !== "undefined" ? EXERCISES : []).map(e => e.id).find(id => !View3D.has(id) && window.Anim && Anim.has(id)) || ""`);
+  if (id2d) {
+    await click('#tabs [data-id="lib"]').catch(() => null); await sleep(150);
+    await evalJs(`(() => { const b = document.querySelector('[data-a="fiche"][data-id="${id2d}"]'); if (b) b.click(); return true; })()`); await sleep(300);
+    check(`exercice pas encore en 3D (${id2d}) : animation 2D`, (await evalJs(`(document.querySelector("#anim-svg") || { children: [] }).children.length`)) > 10 && !(await has("#anim-3d")));
+    await click('[data-a="back"]'); await sleep(150);
+  } else check("tous les exercices animés sont en 3D", true);
 
   // ---------- séance libre : poids, durée (gainage), machine d'assistance ----------
   await click('#tabs [data-id="home"]'); await sleep(150);
@@ -293,6 +306,10 @@ try {
   await load();
   check("hors ligne (serveur arrêté) : l'appli s'ouvre avec ses données", (await evalJs(`document.querySelectorAll("#tabs button").length`)) === 4 && (await text("#main")).includes("Haut du corps"));
   check("hors ligne : polices chargées", await evalJs(`document.fonts.ready.then(() => document.fonts.check("700 20px 'Barlow Condensed'"))`));
+  await click('#tabs [data-id="lib"]'); await sleep(150);
+  await click('[data-a="fiche"][data-id="squat"]'); await sleep(300);
+  check("hors ligne : personnage 3D chargé", await ready3d());
+  await click('[data-a="back"]'); await sleep(150);
 
   // ---------- largeur : pas de défilement horizontal ----------
   for (const v of ["home", "lib", "tpls", "hist"]) {

@@ -4,7 +4,7 @@
 {
 "use strict";
 
-const VERSION = "3.1";
+const VERSION = "4.0";
 const KEY = "appli-sport-v3";
 const OLD_KEY = "appli-sport-proto-v1"; // prototype (V1, V2) : seuls la salle et les réglages personnels sont repris
 const DAY = 864e5;
@@ -339,11 +339,14 @@ function vFiche() {
   const e = ex(U.id), g = grp(e.g), L = S.live, rs = rgText(e.id), miss = missing(e), ps = byPos(e.id), mine = [];
   for (const h of S.hist) for (const it of h.items) if (it.ex === e.id && mine.length < 4) mine.push({ ...it, at: h.at });
   const pp = U.pick ? pickPos(e) : L && L.items[L.i] && L.items[L.i].ex === e.id ? posOf(L.i) : 0;
-  const on = window.Anim && Anim.playing();
-  const tech = window.Anim && Anim.hasTech(e.id) ? `<button class="techb" id="atech" data-a="atech" aria-pressed="${!!S.ui.tech}" aria-controls="anim-leg">${IC.angle}Données techniques</button>` : "";
-  const anim = window.Anim && Anim.has(e.id) ? `<figure class="anim"><svg id="anim-svg" viewBox="0 0 200 160" data-a="aplay" role="img" aria-label="${esc("Animation du mouvement : " + e.n)}"></svg>
-    <figcaption><span>${Anim.cap(e.id)}</span>${tech}<button class="ico" id="aplay" data-a="aplay" aria-label="${on ? "Mettre l'animation en pause" : "Lancer l'animation"}">${on ? IC.pause : IC.play}</button></figcaption>
-    ${tech ? '<ol class="tech" id="anim-leg" aria-label="Données techniques du mouvement" hidden></ol>' : ""}</figure>` : "";
+  const d3 = has3D(e.id), on = d3 ? View3D.playing() : window.Anim && Anim.playing();
+  const tech = (d3 ? View3D.legendItems(e.id).length : window.Anim && Anim.hasTech(e.id)) ? `<button class="techb" id="atech" data-a="atech" aria-pressed="${!!S.ui.tech}" aria-controls="anim-leg">${IC.angle}Données techniques</button>` : "";
+  const playB = `<button class="ico" id="aplay" data-a="aplay" aria-label="${on ? "Mettre l'animation en pause" : "Lancer l'animation"}">${on ? IC.pause : IC.play}</button>`;
+  const leg = tech ? '<ol class="tech" id="anim-leg" aria-label="Données techniques du mouvement" hidden></ol>' : "";
+  const anim = d3 ? `<figure class="anim a3d"><div id="anim-3d" role="img" aria-label="${esc("Personnage en 3D : " + e.n + ". Glissez pour tourner autour.")}"></div>
+    <figcaption><span>Glissez pour tourner</span>${tech}${playB}</figcaption>${leg}</figure>`
+    : window.Anim && Anim.has(e.id) ? `<figure class="anim"><svg id="anim-svg" viewBox="0 0 200 160" data-a="aplay" role="img" aria-label="${esc("Animation du mouvement : " + e.n)}"></svg>
+    <figcaption><span>${Anim.cap(e.id)}</span>${tech}${playB}</figcaption>${leg}</figure>` : "";
   const eq = e.need.map(n => `<span${needOk(n) ? "" : ' class="off"'}>${esc(needName(n))}${needOk(n) ? "" : " : absent de ma salle"}</span>`).join("")
     + (e.bw ? `<span>${e.need.length ? "Poids du corps" : "Aucun : poids du corps"}</span>` : "");
   const rg = (rs ? `<span>${esc(rs)}</span>` : `<span class="mut">${e.rg.length ? "À noter : " + esc(e.rg.map(f => REGLAGES[f][1].toLowerCase()).join(", ")) : "Rien de noté"}</span>`)
@@ -598,7 +601,12 @@ function render() {
   if (fid) { const el = document.getElementById(fid); if (el) el.focus({ preventScroll: true }); }
   if (U.v === "lib") fillLib();
   if (U.v === "tpls") fillTpls();
-  if (U.v === "fiche" && window.Anim) { const s = $("#anim-svg"); if (s) { Anim.tech(!!S.ui.tech); Anim.mount(s, U.id, $("#anim-leg")); } }
+  if (U.v === "fiche") {
+    const h = $("#anim-3d"), s = $("#anim-svg");
+    if (h) mount3D(h, U.id);
+    else if (s && window.Anim) { Anim.tech(!!S.ui.tech); Anim.mount(s, U.id, $("#anim-leg")); }
+  }
+  if (!v3state) (window.requestIdleCallback || setTimeout)(load3D);
   for (const c of m.querySelectorAll(".chips")) {
     const a = c.querySelector('[aria-pressed="true"]');
     if (a && a.offsetLeft + a.offsetWidth > c.clientWidth) c.scrollLeft = a.offsetLeft - 24;
@@ -741,14 +749,15 @@ const ACT = {
   fiche: id => { U.id = id; nav("fiche"); },
   settings: () => nav("set"),
   atech: () => {
-    if (!window.Anim) return;
     S.ui.tech = !S.ui.tech; save();
-    Anim.tech(S.ui.tech);
+    if ($("#anim-3d")) { View3D.tech(S.ui.tech); const l = $("#anim-leg"); if (l) l.hidden = !S.ui.tech; }
+    else if (window.Anim) Anim.tech(S.ui.tech);
     const b = $("#atech"); if (b) b.setAttribute("aria-pressed", S.ui.tech);
   },
   aplay: () => {
-    if (!window.Anim) return;
-    const on = Anim.toggle(), b = $("#aplay");
+    const d3 = !!$("#anim-3d");
+    if (!d3 && !window.Anim) return;
+    const on = d3 ? View3D.toggle() : Anim.toggle(), b = $("#aplay");
     if (b) { b.innerHTML = on ? IC.pause : IC.play; b.setAttribute("aria-label", on ? "Mettre l'animation en pause" : "Lancer l'animation"); }
   },
   fg: id => { U.f.g = U.f.g === id ? "" : id; U.f.z = ""; render(); },
@@ -957,6 +966,37 @@ function pwa() {
   navigator.serviceWorker.register("sw.js").then(reg => {
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   }).catch(() => { /* hors ligne indisponible : l'appli marche quand même */ });
+}
+
+// ---------- personnage 3D : chargé après le premier affichage ; l'animation 2D reste là où la 3D n'existe pas ----------
+const V3FILES = ["lib/three-lite.js", "anim3d.js", "anims3d.js", "view3d.js"];
+let v3state = 0, v3host = null, v3id = ""; // 0 : pas chargée, 1 : en cours, 2 : prête, 3 : impossible sur cet appareil
+function load3D() {
+  if (v3state) return;
+  v3state = 1;
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "view3d.css"; document.head.append(css);
+  let n = 0;
+  for (const f of V3FILES) {
+    const sc = document.createElement("script"); sc.src = f; sc.async = false;
+    sc.onload = () => { if (++n < V3FILES.length) return; v3state = window.View3D && View3D.supported() ? 2 : 3; if (v3state === 2 && U.v === "fiche" && View3D.has(U.id)) render(); };
+    sc.onerror = () => { v3state = 3; };
+    document.body.append(sc);
+  }
+}
+function has3D(id) { return v3state === 2 && View3D.has(id); }
+// la vue déjà montée pour cet exercice est reprise telle quelle (angle, pause) quand la fiche se redessine
+function mount3D(h, id) {
+  if (v3host && v3id === id && View3D.host() === v3host) h.replaceWith(v3host);
+  else { v3host = h; v3id = id; View3D.mount(h, id, { onTap: () => ACT.aplay() }); }
+  const l = $("#anim-leg");
+  if (l) {
+    l.innerHTML = View3D.legendItems(id).map(it => `<li${it.view ? ` class="tvw" tabindex="0" role="button" data-view="${it.view}"` : ""}><span class="tn">${esc(it.lab)}</span><b class="tv" data-k="${it.k}"></b><span class="tr">${esc(it.note)}</span></li>`).join("");
+    l.onclick = ev => { const li = ev.target.closest("[data-view]"); if (li) View3D.setView(li.dataset.view); };
+    l.onkeydown = ev => { const li = ev.target.closest("[data-view]"); if (li && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); View3D.setView(li.dataset.view); } };
+    l.hidden = !S.ui.tech;
+  }
+  View3D.legend(l);
+  View3D.tech(!!S.ui.tech);
 }
 
 // ---------- démarrage (garde l'état si la page est republiée) ----------

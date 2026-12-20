@@ -30,7 +30,7 @@
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.NeutralToneMapping;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.type = T.PCFShadowMap;
     renderer.setClearColor(0x000000, 0);
     return renderer;
   }
@@ -397,5 +397,9 @@
     });
   }
 
-  window.View3D = { supported, has: id => A3.has(id), mount, unmount, toggle, playing: () => !paused, tech, seek, setView, legendItems, measure, setBase: b => { base = b; } };
+  window.View3D = {
+    supported, has: id => A3.has(id), mount, unmount, toggle, playing: () => !paused, tech, seek, setView, legendItems, measure, setBase: b => { base = b; },
+    host: () => (cur ? cur.host : null), // élément où la vue est montée
+    legend: el => { if (cur) { cur.legend = el || null; kick(); } } // liste où écrire les valeurs des données techniques
+  };
 })();

@@ -1,5 +1,5 @@
-/* Personnage 3D (aperçu) : vue orientable, boutons d'angle de vue, données techniques projetées.
-   Feuille séparée tant que la 3D n'est pas intégrée à l'appli (style.css reste celui de la version en cache). */
+/* Personnage 3D : vue orientable, boutons d'angle de vue, données techniques projetées.
+   Feuille chargée avec les scripts 3D (dans l'appli, après le premier affichage). */
 .v3{display:grid;gap:8px;padding-bottom:4px}
 .v3w{position:relative;height:min(58vh,430px);border-radius:14px;overflow:hidden}
 .v3w.lie{height:min(46vh,330px)}
@@ -19,3 +19,9 @@
 .v3v button{min-height:36px;min-width:58px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font:600 14px var(--sans);color:var(--ink)}
 .v3v button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .v3hint{font-size:13px;color:var(--mut);text-align:center}
+.tech li.tvw{cursor:pointer}
+.tech li.tvw .tr::after{content:"\00a0›";font-weight:700;color:var(--blue)}
+.anim.a3d{padding:6px 6px 0}
+.a3d figcaption>span{font-size:13px;line-height:1.25}
+.a3d .v3w{height:min(52vh,400px)}
+.a3d .v3w.lie{height:min(42vh,310px)}
