@@ -24,10 +24,10 @@ const srv = http.createServer((req, res) => {
   await p.waitForFunction(() => !document.querySelector(".v3m"), null, { timeout: 120000 });
   await p.waitForTimeout(800);
   await (await p.$("#fig")).screenshot({ path: path.join(out, "0-depart.png") });
-  const ids = only || await p.$$eval(".chip", l => l.map(b => b.dataset.id));
+  const ids = only || await p.$$eval("#list option", l => l.map(o => o.value));
   let first = true;
   for (const id of ids) {
-    await p.click(`.chip[data-id="${id}"]`);
+    await p.selectOption("#list", id);
     await p.waitForFunction(() => !document.querySelector(".v3m"), null, { timeout: 60000 });
     await p.evaluate(ph => View3D.seek(ph), phase);
     if (first && process.env.TECH !== "0") await p.click("#atech");

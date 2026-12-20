@@ -58,7 +58,7 @@
       if (spec.mark) this.items.push(this.mark(spec.mark, spec.flare === "R" ? "L" : "R"));
       if (spec.flare) this.items.push(this.flare(spec.flare === "R" ? "R" : "L", spec.flareK));
       if (spec.push) this.items.push(this.push(spec.push, !!spec.pull));
-      if (spec.knee) this.items.push(this.knee());
+      if (spec.knee) this.items.push(this.knee(spec.knee === "L" ? "L" : "R"));
       if (spec.torso) this.items.push(this.torso(spec.torso));
       if (!svg) return;
       for (const it of this.items) {
@@ -143,12 +143,12 @@
         }
       };
     }
-    knee() {
+    knee(S) { // genou droit (côté du profil par défaut), ou gauche (jambe avant des fentes)
       const st = this.st;
       return {
         key: "knee", plane: () => st.lateral(),
         draw: () => {
-          const F = st.F, S = "R", h = F.P("thigh." + S), k = F.P("shin." + S), a = F.P("foot." + S);
+          const F = st.F, h = F.P("thigh." + S), k = F.P("shin." + S), a = F.P("foot." + S);
           const u = h.clone().sub(k).normalize(), w0 = a.clone().sub(k).normalize();
           const ang = u.angleTo(w0), w = perp(w0, u);
           return { v: Math.round(ang / R), txt: v => `${v}°`, arcs: [arcPts(k, u, w, ang, 0.1)], at: k.clone().add(u.clone().add(w0).normalize().multiplyScalar(-0.16)) };
@@ -383,7 +383,7 @@
     if (s.mark) out.push({ k: "mark", lab: "Repère", note: s.mark.txt, view: null });
     if (s.flare) out.push({ k: "flare", lab: "Écartement des coudes", note: "angle bras / buste" + (s.flareK != null ? " au départ" : "") + ", " + front, view: viewFor("flare", spec) });
     if (s.push) out.push({ k: "push", lab: pull ? "Angle de tirage" : "Angle de poussée", note: s.push === "b" ? "par rapport au buste, vu de profil" : "par rapport à l'horizontale, vu de profil", view: "profil" });
-    if (s.knee) out.push({ k: "knee", lab: "Angle des genoux", note: "vu de profil", view: "profil" });
+    if (s.knee) out.push({ k: "knee", lab: s.knee === "L" ? "Angle du genou avant" : "Angle des genoux", note: "vu de profil", view: "profil" });
     if (s.torso) out.push({ k: "torso", lab: "Inclinaison du buste", note: (s.torso === "h" ? "par rapport à l'horizontale" : "par rapport à la verticale") + ", vu de profil", view: "profil" });
     return out;
   }

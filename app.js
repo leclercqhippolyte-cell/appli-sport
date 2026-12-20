@@ -4,7 +4,7 @@
 {
 "use strict";
 
-const VERSION = "4.0";
+const VERSION = "4.1";
 const KEY = "appli-sport-v3";
 const OLD_KEY = "appli-sport-proto-v1"; // prototype (V1, V2) : seuls la salle et les réglages personnels sont repris
 const DAY = 864e5;
@@ -969,7 +969,7 @@ function pwa() {
 }
 
 // ---------- personnage 3D : chargé après le premier affichage ; l'animation 2D reste là où la 3D n'existe pas ----------
-const V3FILES = ["lib/three-lite.js", "anim3d.js", "anims3d.js", "view3d.js"];
+const V3FILES = ["lib/three-lite.js", "anim3d.js", "anims3d.js", "exos3d.js", "view3d.js"];
 let v3state = 0, v3host = null, v3id = ""; // 0 : pas chargée, 1 : en cours, 2 : prête, 3 : impossible sur cet appareil
 function load3D() {
   if (v3state) return;

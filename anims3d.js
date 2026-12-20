@@ -10,7 +10,7 @@
 
   // ---------- interpolation de paramètres (nombres, tableaux, objets) ----------
   // valeurs par défaut des paramètres absents d'une des deux positions
-  const DEF = { sq: 0, bk: 0, lean: 0, ptilt: 0, proll: 0, ptwist: 0, roll: 0, twist: 0, nod: 0, hturn: 0, yaw: 0, shrug: 1, prot: 1, z: 0, y: 0, fp: 0, toe2: 0 };
+  const DEF = { sq: 0, bk: 0, lean: 0, ptilt: 0, proll: 0, ptwist: 0, roll: 0, twist: 0, nod: 0, hturn: 0, yaw: 0, shrug: 1, prot: 1, lift: 0, z: 0, y: 0, fp: 0, toe2: 0 };
   function mix(a, b, t, key) {
     if (b === undefined) return a;
     if (a === undefined) return key in DEF && typeof b === "number" ? lerp(DEF[key], b, t) : b;
@@ -31,6 +31,21 @@
   const side = S => (S === "L" ? 1 : -1);
   // vecteur [dehors, haut, avant] exprimé dans un repère, côté S
   const inFrame = (a, S, fr) => fr.x.clone().multiplyScalar(a[0] * side(S)).add(fr.up.clone().multiplyScalar(a[1])).add(fr.fwd.clone().multiplyScalar(a[2]));
+  // point ou vecteur de la scène donné pour le côté gauche (x vers la gauche du sujet), symétrisé pour le droit
+  const mir = (a, S) => v3(a[0] * side(S), a[1], a[2]);
+  // jambe placée directement : cheville A (ou point d'appui G sous le pied), orientation du pied fq = [tangage, roulis,
+  // lacet] (tangage + : pointe vers le bas), direction du genou kp ; tout en coordonnées de la scène, côté gauche
+  function legAt(F, l, S) {
+    const fq = l.fq || [0, 0, 0], ff = frameFrom(fq[0], fq[1] * side(S), fq[2] * side(S));
+    let a;
+    if (l.A) a = mir(l.A, S);
+    else if (l.B) { // point d'appui sous la base des orteils (pied sur la pointe, talon levé)
+      const ib = F.ix["toes." + S], ia = F.ix["foot." + S];
+      a = mir(l.B, S).add(v3(0, 0.035, 0)).sub(F.h0[ib].clone().sub(F.h0[ia]).applyQuaternion(ff.q));
+    } else a = F.ankleFor(S, mir(l.G, S), ff.up, ff.fwd);
+    const pole = l.kp ? mir(l.kp, S) : v3(0.18 * side(S), 0.1, 1).applyQuaternion(ff.q);
+    return { a, pole, up: ff.up, fwd: ff.fwd, toe: l.toe2 || 0 };
+  }
 
   // ---------- construction d'une pose à partir des paramètres ----------
   // p : paramètres interpolés ; F : Figure ; base : orientation du corps (allongé, etc.)
@@ -53,23 +68,29 @@
       const a = p["a" + S] || p.a || {};
       let w;
       if (a.world) w = v3(...a.world);
-      else if (a.r) { // [angle depuis la verticale basse, angle depuis le côté vers l'avant, distance épaule-poignet] : trajet en arc
-        const [el, az, rr] = a.r;
-        w = shW.clone().add(inFrame([Math.sin(el * R) * Math.cos(az * R) * rr, -Math.cos(el * R) * rr, Math.sin(el * R) * Math.sin(az * R) * rr], S, chFr));
+      else if (a.W) w = mir(a.W, S);
+      else if (a.hw) w = shW.clone().add(mir(a.hw, S)); // depuis l'épaule, axes de la scène (bras pendants buste penché…)
+      else if (a.r || a.rw) { // [angle depuis la verticale basse, angle depuis le côté vers l'avant, distance épaule-poignet,
+        // décalage latéral] : trajet en arc, dans le repère du buste (r) ou de la scène (rw)
+        const [el, az, rr, lat = 0] = a.r || a.rw;
+        const o = [Math.sin(el * R) * Math.cos(az * R) * rr + lat, -Math.cos(el * R) * rr, Math.sin(el * R) * Math.sin(az * R) * rr];
+        w = shW.clone().add(a.r ? inFrame(o, S, chFr) : mir(o, S));
       } else if (a.c) { // [flexion du coude, direction du bras dehors / haut / avant] : l'avant-bras tourne autour du coude
         const [fl, ...ud] = a.c, A0 = F.arm[S];
         const u = inFrame(ud, S, chFr).normalize(), f = chFr.fwd.clone().sub(u.clone().multiplyScalar(chFr.fwd.dot(u))).normalize();
         w = shW.clone().add(u.clone().multiplyScalar(A0.a)).add(u.clone().multiplyScalar(Math.cos(fl * R)).add(f.multiplyScalar(Math.sin(fl * R))).multiplyScalar(A0.b * 0.995));
       } else w = shW.clone().add(inFrame(a.h || [0.02, -0.52, 0.06], S, chFr));
-      const pole = inFrame(a.e || (a.c ? [0.15, -0.1, -1] : [0.3, -0.2, -1]), S, chFr);
+      // e, p, d : dans le repère du buste, ou de la scène si wf (corps suspendu, en appui…)
+      const vec = x => (a.wf ? mir(x, S) : inFrame(x, S, chFr));
+      const pole = vec(a.e || (a.c ? [0.15, -0.1, -1] : [0.3, -0.2, -1]));
       const palmMode = typeof a.p === "string" ? a.p : null;
-      const palm = a.p && !palmMode ? inFrame(a.p, S, chFr) : null;
-      const dir = a.d ? inFrame(a.d, S, chFr) : null;
-      P.arms[S] = { w, pole, palm, palmMode, dir, grip: a.grip || p.grip || "relax", shrug: a.shrug ?? 1, prot: a.prot ?? 1 };
+      const palm = a.p && !palmMode ? vec(a.p) : null;
+      const dir = a.d ? vec(a.d) : null;
+      P.arms[S] = { w, pole, palm, palmMode, dir, grip: a.grip || p.grip || "relax", shrug: a.shrug ?? 1, prot: a.prot ?? 1, lift: a.lift || 0 };
     }
     for (const S of ["L", "R"]) {
       const l = p["l" + S] || p.l || {};
-      const leg = fam.leg(F, p, l, S, g, pel, pelFr);
+      const leg = l.A || l.G || l.B ? legAt(F, l, S) : fam.leg(F, p, l, S, g, pel, pelFr);
       P.legs[S] = leg;
     }
     return P;
@@ -388,7 +409,9 @@
     const spec = X[id] || X.repos;
     const fam = FAM[spec.fam];
     const F = new BD.Figure(B);
-    F.highlight(spec.zt, spec.zs);
+    // muscles en rouge (ciblé) et rose (secondaires) : ceux de la fiche de l'exercice, sauf indication contraire
+    const exo = typeof EXERCISES !== "undefined" ? EXERCISES.find(e => e.id === id) : null; // eslint-disable-line no-undef
+    F.highlight(spec.zt || (exo ? [exo.z] : []), spec.zs || (exo ? exo.s : []));
     const scene = new T.Scene();
     scene.background = null;
     scene.add(new T.HemisphereLight(0xf4f6ff, 0x9a948c, 1.25));
@@ -743,5 +766,7 @@
     }
   };
 
-  window.Anim3D = { stage, has: id => !!X[id], X, PROPS, FAM, VIEWSETS, viewsOf, mix, load: base => BD.loadBody(base) };
+  // outils de construction du matériel, pour les autres fichiers d'exercices (exos3d.js)
+  const K = { v3, R, MAT, UP, shadow, rod, Rod, Tube, box, Oval, oval, knob, arch, tower, Arm, ball, disc, cushion, dumbbell, barbell, grip, wristFor, frameFrom, mir, side };
+  window.Anim3D = { stage, has: id => !!X[id], X, PROPS, FAM, VIEWSETS, viewsOf, mix, K, load: base => BD.loadBody(base) };
 })();

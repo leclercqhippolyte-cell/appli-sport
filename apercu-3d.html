@@ -7,26 +7,25 @@
 <meta name="theme-color" content="#d62230">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="view3d.css?v=6">
+<link rel="stylesheet" href="view3d.css?v=8">
 <style>
   body{overflow:auto}
   #app{height:auto;min-height:100%}
   main{overflow:visible}
   .top{position:static}
   .lead{margin:0 0 12px;font-size:15px;color:var(--mut)}
-  .chips{flex-wrap:wrap;overflow:visible;margin-bottom:12px}
-  .chip{min-height:40px;background:var(--bg);color:var(--ink)}
+  .pick{display:grid;gap:4px;margin:0 0 12px;font-size:14px;color:var(--mut)}
+  .pick select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px var(--sans)}
   .tipx{margin:10px 2px 0;font-size:15px}
   .tech[hidden]{display:none}
   .tech li.tvw{cursor:pointer}
   .credit{margin:18px 2px 8px;font-size:12px;color:var(--mut)}
-  .tech li.tvw .tr::after{content:" ›";font-weight:700;color:var(--blue)}
 </style>
 </head>
 <body>
 <div id="app"><main>
-  <header class="top"><h1>Personnage 3D</h1><p class="lead">Aperçu à valider avant de passer toute la bibliothèque en 3D. Glissez sur le personnage pour tourner autour, ou choisissez un angle de vue. « Données techniques » montre l'écartement des coudes de face, l'angle de poussée de profil et le repère sur le corps ; touchez une ligne de la légende pour tourner la vue.</p></header>
-  <div class="chips" id="list" role="group" aria-label="Exercice"></div>
+  <header class="top"><h1>Personnage 3D</h1><p class="lead">Tous les exercices déjà en 3D, tels qu'ils apparaissent dans les fiches de l'appli. Glissez sur le personnage pour tourner autour, ou choisissez un angle de vue. « Données techniques » montre l'écartement des coudes de face, l'angle de poussée de profil et le repère sur le corps ; touchez une ligne de la légende pour tourner la vue.</p></header>
+  <label class="pick"><span>Exercice</span><select id="list"></select></label>
   <figure class="anim" id="fig">
     <div id="host"></div>
     <figcaption><span id="cap"></span><button class="techb" id="atech" aria-pressed="false">Données techniques</button><button class="ico" id="aplay" aria-label="Mettre en pause">❚❚</button></figcaption>
@@ -38,21 +37,26 @@
 <script src="data.js"></script>
 <script src="exos.js"></script>
 <script src="lib/three-lite.js"></script>
-<script src="anim3d.js?v=6"></script>
-<script src="anims3d.js?v=6"></script>
-<script src="view3d.js?v=6"></script>
+<script src="anim3d.js?v=8"></script>
+<script src="anims3d.js?v=8"></script>
+<script src="exos3d.js?v=8"></script>
+<script src="view3d.js?v=8"></script>
 <script>
 (function () {
-  const IDS = ["dc-convergent", "di-machine", "dc-barre", "curl-halteres", "elev-lat", "tirage-vertical", "squat"];
+  // exercices en 3D, par groupe musculaire, dans l'ordre de la bibliothèque
   const $ = s => document.querySelector(s);
+  const has = id => window.Anim3D && Anim3D.has(id);
   const name = id => (EXERCISES.find(e => e.id === id) || { n: id }).n;
   const list = $("#list");
-  let cur = IDS[0], tech = false;
-  for (const id of IDS) {
-    const b = document.createElement("button"); b.className = "chip"; b.textContent = name(id); b.dataset.id = id;
-    b.addEventListener("click", () => show(id));
-    list.append(b);
+  for (const g of GROUPS) {
+    const og = document.createElement("optgroup"); og.label = g.n;
+    for (const e of EXERCISES) if (e.g === g.id && has(e.id)) { const o = document.createElement("option"); o.value = e.id; o.textContent = e.n; og.append(o); }
+    if (og.children.length) list.append(og);
   }
+  const want = decodeURIComponent(location.hash.slice(1));
+  let cur = has(want) ? want : "dc-convergent", tech = false;
+  list.value = cur;
+  list.addEventListener("change", () => { history.replaceState(null, "", "#" + list.value); show(list.value); });
   function legend() {
     const ol = $("#leg");
     const items = window.View3D ? View3D.legendItems(cur) : [];
@@ -70,7 +74,6 @@
   }
   function show(id) {
     cur = id;
-    for (const b of list.children) b.setAttribute("aria-pressed", b.dataset.id === id);
     $("#cap").textContent = name(id);
     if (!window.View3D || !View3D.supported()) { $("#host").textContent = "Ce téléphone n'affiche pas la 3D (WebGL 2 indisponible)."; return; }
     View3D.mount($("#host"), id, { legend: $("#leg"), onTap: () => play() });

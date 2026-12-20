@@ -239,7 +239,7 @@ vec3 zonePal(int id) {
       const S0 = this._girdle(S, qc, 0, 0, pr);
       const hu = this._ik2(R0, S0, A.w, A.pole).E.sub(S0).applyQuaternion(qci).normalize();
       const elevH = Math.acos(clamp(-hu.y, -1, 1)) / R;
-      const tot = clamp((elevH - 25) * 0.42, -3, 32) * (A.shrug ?? 1);
+      const tot = clamp((elevH - 25) * 0.42, -3, 32) * (A.shrug ?? 1) + (A.lift || 0); // lift : haussement d'épaules voulu
       const Sw = this._girdle(S, qc, tot * 0.4, tot * 0.6, pr);
       // IK à deux segments
       const { E, W, pole, u } = this._ik2(R0, Sw, A.w, A.pole);
