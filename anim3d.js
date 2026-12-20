@@ -206,31 +206,43 @@ vec3 zonePal(int id) {
       this._apply();
       this.root.updateMatrixWorld(true);
     }
-    _arm(S, A, qc) {
-      const ix = this.ix, R0 = this.arm[S];
-      // clavicule : élévation et avancée selon la position de la main par rapport à l'épaule
-      const sh0 = this.h0[ix["upperarm." + S]].clone().sub(this.h0[ix["spine01"]]).applyQuaternion(qc).add(this.Pw[ix.spine01]);
-      const rel = A.w.clone().sub(sh0).applyQuaternion(qc.clone().invert());
-      const len = rel.length() || 1;
-      const elev = clamp(Math.asin(clamp(rel.y / len, -1, 1)) / R, -30, 90);
-      const e = clamp((elev - 10) * 0.32, -4, 24) * (A.shrug ?? 1);
-      const pr = clamp(rel.z / len * 14, -12, 14) * (A.prot ?? 1);
+    // ceinture scapulaire : clavicule élevée de e et avancée de pr, omoplate (os « shoulder ») élevée en plus de es ;
+    // renvoie la position de la tête de l'humérus
+    _girdle(S, qc, e, es, pr) {
+      const R0 = this.arm[S], iu = this.ix["upperarm." + S];
       const dq = new T.Quaternion().setFromAxisAngle(Z0, e * R * R0.side).multiply(new T.Quaternion().setFromAxisAngle(Y0, -pr * R * R0.side));
       const qcl = qc.clone().multiply(dq);
       this._set("clavicle." + S, qcl);
-      this._set("shoulder." + S, qcl);
-      const iu = ix["upperarm." + S];
-      this.Qw[iu].copy(qcl); this._place(iu);
-      const Sw = this.Pw[iu].clone();
-      // IK à deux segments
-      const tw = A.w.clone().sub(Sw);
+      const qsh = qcl.clone().multiply(new T.Quaternion().setFromAxisAngle(Z0, es * R * R0.side));
+      this._set("shoulder." + S, qsh);
+      this.Qw[iu].copy(qsh); this._place(iu);
+      return this.Pw[iu].clone();
+    }
+    // coude d'un bras à deux segments (épaule Sw, poignet visé Wt, côté vers lequel pointe le coude : pole)
+    _ik2(R0, Sw, Wt, pole0) {
+      const tw = Wt.clone().sub(Sw);
       const d = clamp(tw.length(), Math.abs(R0.a - R0.b) + 1e-3, R0.a + R0.b - 1e-4), u = tw.normalize();
       const x = (R0.a * R0.a - R0.b * R0.b + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, R0.a * R0.a - x * x));
-      const pole = A.pole.clone().sub(u.clone().multiplyScalar(A.pole.dot(u)));
+      const pole = pole0.clone().sub(u.clone().multiplyScalar(pole0.dot(u)));
       if (pole.lengthSq() < 1e-8) pole.copy(Y0).negate();
       pole.normalize();
-      const E = Sw.clone().add(u.clone().multiplyScalar(x)).add(pole.clone().multiplyScalar(hh));
-      const W = Sw.clone().add(u.clone().multiplyScalar(d));
+      return { E: Sw.clone().add(u.clone().multiplyScalar(x)).add(pole.clone().multiplyScalar(hh)), W: Sw.clone().add(u.clone().multiplyScalar(d)), pole, u };
+    }
+    _arm(S, A, qc) {
+      const ix = this.ix, R0 = this.arm[S], qci = qc.clone().invert();
+      // avancée de l'épaule selon la position de la main ; élévation selon celle de l'humérus (rythme scapulo-huméral :
+      // la clavicule et l'omoplate montent avec le bras, d'environ un tiers de son élévation au-delà de 25°)
+      const sh0 = this.h0[ix["upperarm." + S]].clone().sub(this.h0[ix["spine01"]]).applyQuaternion(qc).add(this.Pw[ix.spine01]);
+      const rel = A.w.clone().sub(sh0).applyQuaternion(qci);
+      const len = rel.length() || 1;
+      const pr = clamp(rel.z / len * 14, -12, 14) * (A.prot ?? 1);
+      const S0 = this._girdle(S, qc, 0, 0, pr);
+      const hu = this._ik2(R0, S0, A.w, A.pole).E.sub(S0).applyQuaternion(qci).normalize();
+      const elevH = Math.acos(clamp(-hu.y, -1, 1)) / R;
+      const tot = clamp((elevH - 25) * 0.42, -3, 32) * (A.shrug ?? 1);
+      const Sw = this._girdle(S, qc, tot * 0.4, tot * 0.6, pr);
+      // IK à deux segments
+      const { E, W, pole, u } = this._ik2(R0, Sw, A.w, A.pole);
       let n = E.clone().sub(Sw).cross(W.clone().sub(E));
       if (n.lengthSq() < 1e-6) n = pole.clone().cross(u);
       n.normalize();
@@ -241,7 +253,10 @@ vec3 zonePal(int id) {
       this._set("forearm." + S, qf);
       // main : direction (poignet neutre par défaut) et paume
       const hdir = (A.dir ? A.dir.clone() : fdir.clone()).normalize();
-      const palm = (A.palm || n.clone()).clone();
+      // paume : direction donnée, ou tournée vers le pli du coude (« sup », supination), à l'opposé (« pro »), ou neutre
+      let inner = Sw.clone().sub(E); inner.sub(fdir.clone().multiplyScalar(inner.dot(fdir)));
+      if (inner.lengthSq() < 1e-8) inner = pole.clone().negate().sub(fdir.clone().multiplyScalar(-pole.dot(fdir)));
+      const palm = A.palmMode === "sup" && inner.lengthSq() > 1e-6 ? inner.normalize() : A.palmMode === "pro" && inner.lengthSq() > 1e-6 ? inner.normalize().negate() : (A.palm || n.clone()).clone();
       const qhd = frameQuat(R0.hd, R0.palm, hdir, palm);
       // torsion de l'avant-bras : la moitié de la rotation de la main autour de l'axe de l'avant-bras
       const qrel = qf.clone().invert().multiply(qhd);

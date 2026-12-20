@@ -344,8 +344,8 @@
     renderer.render(c.st.scene, c.st.camera);
     if (!paused || moving) raf = requestAnimationFrame(frame);
   }
-  // bras alternés : k de 0 à 2 (gauche puis droite)
-  function altK(p) { return p < 0.5 ? mixAt(p * 2) : 1 + mixAt(p * 2 - 1); }
+  // bras alternés : k de 0 à 1 pour le gauche, puis de 2 à 3 pour le droit
+  function altK(p) { return p < 0.5 ? mixAt(p * 2) : 2 + mixAt(p * 2 - 1); }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function unmount() {
     if (!cur) return;

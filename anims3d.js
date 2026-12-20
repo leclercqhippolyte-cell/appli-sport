@@ -53,11 +53,19 @@
       const a = p["a" + S] || p.a || {};
       let w;
       if (a.world) w = v3(...a.world);
-      else w = shW.clone().add(inFrame(a.h || [0.02, -0.52, 0.06], S, chFr));
-      const pole = inFrame(a.e || [0.3, -0.2, -1], S, chFr);
-      const palm = a.p ? inFrame(a.p, S, chFr) : null;
+      else if (a.r) { // [angle depuis la verticale basse, angle depuis le côté vers l'avant, distance épaule-poignet] : trajet en arc
+        const [el, az, rr] = a.r;
+        w = shW.clone().add(inFrame([Math.sin(el * R) * Math.cos(az * R) * rr, -Math.cos(el * R) * rr, Math.sin(el * R) * Math.sin(az * R) * rr], S, chFr));
+      } else if (a.c) { // [flexion du coude, direction du bras dehors / haut / avant] : l'avant-bras tourne autour du coude
+        const [fl, ...ud] = a.c, A0 = F.arm[S];
+        const u = inFrame(ud, S, chFr).normalize(), f = chFr.fwd.clone().sub(u.clone().multiplyScalar(chFr.fwd.dot(u))).normalize();
+        w = shW.clone().add(u.clone().multiplyScalar(A0.a)).add(u.clone().multiplyScalar(Math.cos(fl * R)).add(f.multiplyScalar(Math.sin(fl * R))).multiplyScalar(A0.b * 0.995));
+      } else w = shW.clone().add(inFrame(a.h || [0.02, -0.52, 0.06], S, chFr));
+      const pole = inFrame(a.e || (a.c ? [0.15, -0.1, -1] : [0.3, -0.2, -1]), S, chFr);
+      const palmMode = typeof a.p === "string" ? a.p : null;
+      const palm = a.p && !palmMode ? inFrame(a.p, S, chFr) : null;
       const dir = a.d ? inFrame(a.d, S, chFr) : null;
-      P.arms[S] = { w, pole, palm, dir, grip: a.grip || p.grip || "relax", shrug: a.shrug ?? 1, prot: a.prot ?? 1 };
+      P.arms[S] = { w, pole, palm, palmMode, dir, grip: a.grip || p.grip || "relax", shrug: a.shrug ?? 1, prot: a.prot ?? 1 };
     }
     for (const S of ["L", "R"]) {
       const l = p["l" + S] || p.l || {};
@@ -313,15 +321,15 @@
 
   X["curl-halteres"] = {
     fam: "stand", alt: true,
-    A: { a: { h: [0.04, -0.52, 0.06], e: [0.1, -0.3, -1], p: [-0.2, 0, 1], grip: "handle" } },
-    B: { a: { h: [0.02, -0.06, 0.25], e: [0.05, -1, -0.15], p: [-0.3, 0.6, 0.6], grip: "handle", shrug: 0 } },
+    A: { a: { c: [12, 0.08, -1, 0.04], e: [0.05, -0.1, -1], p: "sup", grip: "handle" } },
+    B: { a: { c: [128, 0.06, -1, 0.18], e: [0.05, -0.1, -1], p: "sup", grip: "handle", shrug: 0 } },
     props: [["db", "L"], ["db", "R"]], zt: ["biceps"], zs: ["avbras"], view: "34",
     tech: { flare: "L" }
   };
   X["elev-lat"] = {
     fam: "stand",
-    A: { lean: 6, a: { h: [0.07, -0.5, 0.1], e: [0.5, 0, -0.6], p: [-1, 0, 0.1], grip: "handle" }, sq: 0.02 },
-    B: { lean: 6, a: { h: [0.5, -0.115, 0.12], e: [0.2, 0.5, -0.4], p: [0, -1, 0.15], grip: "handle", shrug: 0.4 }, sq: 0.02 },
+    A: { lean: 6, a: { r: [10, 60, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle" }, sq: 0.02 },
+    B: { lean: 6, a: { r: [88, 20, 0.54], e: [0, 0.35, -1], p: [0, -1, 0.15], grip: "handle", shrug: 0.8 }, sq: 0.02 },
     props: [["db", "L"], ["db", "R"]], zt: ["delt-lat"], zs: ["delt-ant", "traps"], view: "face",
     tech: { flare: "L", mark: { at: "epaules", txt: "Montez les mains jusqu'à la hauteur des épaules, pas plus haut", short: "Hauteur des épaules", span: 0.8 } }
   };
@@ -419,8 +427,8 @@
     function poseAt(k) {
       const A = spec.A, Bk = spec.B || spec.A;
       const at = t => (spec.M ? (t < 0.5 ? mix(A, spec.M, ease(t * 2)) : mix(spec.M, Bk, ease(t * 2 - 1))) : mix(A, Bk, ease(t)));
-      if (spec.alt) { // bras alternés : k de 0 à 1 pour le bras gauche, de 1 à 2 pour le droit
-        const kl = k <= 1 ? k : 0, kr = k > 1 ? k - 1 : 0;
+      if (spec.alt) { // bras alternés : k de 0 à 1 pour le bras gauche, de 2 à 3 pour le droit (sans ambiguïté en k = 1)
+        const kl = k <= 1 ? k : 0, kr = k >= 2 ? k - 2 : 0;
         const pl = at(kl), pr = at(kr);
         return { ...pl, aL: pl.a, aR: pr.a };
       }
@@ -455,14 +463,15 @@
           for (let i = 0; i < 8; i++) pts.push(v3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m.matrixWorld));
         });
       };
-      for (const k of spec.alt ? [0, 0.5, 1, 1.5] : [0, 0.5, 1]) {
+      const k0 = curK;
+      for (const k of spec.alt ? [0, 0.5, 1, 2.5, 3] : [0, 0.5, 1]) {
         set(k);
         for (const n of KEYB) pts.push(F.P(n).clone(), F.tail(n));
         pts.push(F.P("head").clone().add(v3(0, 0.24, 0.02).applyQuaternion(F.Qw[F.ix.head])));
         add(dyn);
       }
       add(stat);
-      const k0 = curK; curK = -1; set(k0 >= 0 ? k0 : 0);
+      curK = -1; set(k0 >= 0 ? k0 : 0);
       bodyFwd = v3(0, 0, 1).applyQuaternion(F.Qw[F.ix.spine02]);
       return pts;
     }
