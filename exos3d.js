@@ -1062,4 +1062,887 @@
     props: [["assist"]], view: "profil", views: "up",
     tech: { torso: "v", flare: "L" }
   };
+
+  // =====================================================================================================
+  // ---------- machines guidées (salles Basic-Fit) : tours de charge orange, cadres et bras noirs ----------
+  const fadeSet = (c, mode, axis, lim) => ({ o: c.fade(MAT.orange, mode, axis, lim), k: c.fade(MAT.black, mode, axis, lim), s: c.fade(MAT.stack, mode, axis, lim), g: c.fade(MAT.panel, mode, axis, lim), y: c.fade(MAT.knob, mode, axis, lim) });
+  const chestAxes = F => { const q = F.Qw[F.ix.spine02], up = v3(0, 1, 0).applyQuaternion(q), fw = v3(0, 0, 1).applyQuaternion(q); return { ax: v3(0, up.y, up.z).normalize(), nrm: v3(0, fw.y, fw.z).normalize() }; };
+  // coussin orienté : centre, axe de la longueur (L), normale de l'épaisseur (th)
+  function padAt(w, L, th, center, along, normal, mat = MAT.pad, r = 0.035) {
+    const m = cushion(w, L, th, center, 0, mat, r), y = along.clone().normalize(), z = normal.clone().sub(y.clone().multiplyScalar(normal.dot(y))).normalize();
+    m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z), y, z));
+    return m;
+  }
+  const hub = (pos, axis, r = 0.06, t = 0.09, mat = MAT.black) => { const m = shadow(new T.Mesh(new T.CylinderGeometry(r, r, t, 24), mat)); m.position.copy(pos); m.quaternion.setFromUnitVectors(UP, axis.clone().normalize()); return m; };
+  const roller = (len = 0.24, r = 0.06) => { const m = shadow(new T.Mesh(new T.CylinderGeometry(r, r, len, 24), MAT.pad)); return m; };
+  const setRoller = (m, pos, axis) => { m.position.copy(pos); m.quaternion.setFromUnitVectors(UP, axis.clone().normalize()); };
+  // siège de machine sous le bassin (pose de départ) : coussin, colonne noire à molette jaune, pied ; dossier (back)
+  // ou appui de poitrine (chest) le long du buste
+  function mseat(c, o = {}) {
+    c.solve(o.k ?? 0);
+    const F = c.F, st = c.stat, pel = F.P("pelvis").clone(), ys = o.ys ?? pel.y - 0.1, zs = pel.z + (o.dz ?? 0.05), sl = o.sl ?? 0.4;
+    const { ax, nrm } = chestAxes(F), out = { ys, zs, ax, nrm }, fr = o.frame || MAT.black;
+    if (!o.noSeat) {
+      st.add(cushion(0.42, 0.09, sl, v3(0, ys - 0.045, zs)));
+      st.add(box(0.16, 0.06, 0.26, MAT.black, v3(0, ys - 0.12, zs)));
+      st.add(oval(v3(0, 0.05, zs - 0.03), v3(0, ys - 0.15, zs - 0.03), 0.08, 0.12, fr));
+      st.add(knob(v3(0, Math.max(0.2, ys * 0.55), zs + 0.03), v3(0, 0, 1)));
+      st.add(oval(v3(-0.27, 0.035, zs - 0.03), v3(0.27, 0.035, zs - 0.03), 0.1, 0.06, fr, v3(0, 0, 1)));
+      st.add(oval(v3(0, 0.035, zs - 0.4), v3(0, 0.035, zs + (o.railF ?? 0.45)), 0.11, 0.07, fr, v3(1, 0, 0)));
+    }
+    if (o.back) { // dossier du bas des reins au-dessus des épaules (ou de la tête), sur une poutre jusqu'au longeron
+      const th = 0.09, b0 = F.P("spine02").clone().sub(nrm.clone().multiplyScalar(o.gap ?? 0.115)); b0.x = 0;
+      const t0 = (ys + 0.05 - b0.y) / Math.max(ax.y, 0.3), t1 = t0 + (o.backL ?? 0.8);
+      const pt = t => b0.clone().add(ax.clone().multiplyScalar(t)).sub(nrm.clone().multiplyScalar(th / 2));
+      st.add(padAt(0.4, t1 - t0, th, pt((t0 + t1) / 2), ax, nrm, c.fade(MAT.pad, "dos")));
+      const kB = c.fade(MAT.black, "dos"), lo = pt(t0 + 0.1).sub(nrm.clone().multiplyScalar(0.08)), hi = pt(t1 - 0.12).sub(nrm.clone().multiplyScalar(0.08));
+      st.add(oval(lo, hi, 0.07, 0.05, kB, v3(1, 0, 0)));
+      st.add(oval(v3(0, 0.035, lo.z - 0.12), lo, 0.08, 0.06, kB, v3(1, 0, 0)));
+      st.add(oval(v3(0, ys - 0.12, zs - 0.12), lo, 0.07, 0.05, kB, v3(1, 0, 0)));
+      out.back = { lo, hi, top: pt(t1), z: Math.min(lo.z, hi.z) - 0.05 };
+    }
+    if (o.chest) { // appui de poitrine devant le sternum, porté par une colonne vers l'avant
+      const th = 0.09, c0 = F.P("spine02").clone().add(nrm.clone().multiplyScalar(0.125 + th / 2)).add(ax.clone().multiplyScalar(o.chestUp ?? 0.03)); c0.x = 0;
+      st.add(padAt(0.34, o.chestL ?? 0.4, th, c0, ax, nrm.clone().negate(), c.fade(MAT.pad, "face")));
+      const kF = c.fade(fr, "face"), b = c0.clone().add(nrm.clone().multiplyScalar(th / 2 + 0.04));
+      const foot = v3(0, 0.035, b.z + 0.25);
+      st.add(oval(b, v3(0, b.y - 0.25, b.z + 0.12), 0.07, 0.06, kF, v3(1, 0, 0)));
+      st.add(oval(v3(0, b.y - 0.25, b.z + 0.12), foot, 0.08, 0.06, kF, v3(1, 0, 0)));
+      st.add(knob(v3(0.04, b.y - 0.3, b.z + 0.14), v3(1, 0, 0)));
+      out.chest = { c: c0, z: b.z + 0.04 };
+    }
+    return out;
+  }
+  // tour de charge : x, z, orientation du panneau (0 = vers -z), mode d'estompage
+  const stackT = (c, x, z, rot, mode, axis, h = 1.95) => c.stat.add(tower(x, z, h, rot, mode ? fadeSet(c, mode, axis) : {}));
+
+  // développé épaules : pivots derrière le dossier, bras cintrés qui viennent tenir des poignées horizontales
+  PROPS.spress = (c, o = {}) => {
+    const s0 = mseat(c, { back: true, backL: 0.98 }), F = c.F, st = c.stat;
+    const zP = s0.back.z - 0.16, yP = F.P("upperarm.L").y + (o.dy ?? 0.12), xP = 0.38, kB = c.fade(MAT.black, "dos");
+    for (const sx of [-1, 1]) {
+      st.add(oval(v3(sx * xP, 0.04, zP - 0.05), v3(sx * xP, yP + 0.1, zP - 0.05), 0.08, 0.1, kB));
+      st.add(oval(v3(sx * (xP + 0.14), 0.035, zP - 0.05), v3(sx * (xP - 0.14), 0.035, zP - 0.05), 0.1, 0.06, kB, v3(0, 1, 0)));
+      st.add(hub(v3(sx * (xP + 0.06), yP, zP), v3(1, 0, 0), 0.07, 0.1, kB));
+      st.add(disc(0.04, 0.02, MAT.knob, v3(sx * (xP + 0.12), yP, zP)));
+    }
+    st.add(oval(v3(-xP, yP + 0.08, zP - 0.05), v3(xP, yP + 0.08, zP - 0.05), 0.07, 0.07, kB, v3(0, 1, 0)));
+    stackT(c, 0, zP - 0.55, Math.PI, "dos");
+    st.add(oval(v3(0, 1.0, zP - 0.05), v3(0, 1.0, zP - 0.4), 0.08, 0.06, kB, v3(0, 1, 0)));
+    const arms = {};
+    for (const S of ["L", "R"]) {
+      const m = c.fade(MAT.black, "cote", v3(S === "L" ? 1 : -1, 0, 0), [0.9, 0.98]);
+      arms[S] = { a: Arm(0.7, 0.03, 0, 0.1, m), g: Rod(0.02, MAT.rubber), e: Rod(0.023, MAT.white), j: Rod(0.026, m) };
+      c.dyn.add(...Object.values(arms[S]));
+    }
+    return () => {
+      for (const S of ["L", "R"]) {
+        const g = grip(F, S), sx = S === "L" ? 1 : -1, A = arms[S];
+        const out = g.ac.clone().multiplyScalar(g.ac.x * sx >= 0 ? 1 : -1).normalize(), at = d => g.c.clone().add(out.clone().multiplyScalar(d));
+        A.g.set(at(-0.065), at(0.06)); A.e.set(at(-0.065), at(-0.085));
+        const J = at(0.1); A.j.set(at(0.055), J);
+        A.a.set(v3(sx * (xP + 0.1), yP, zP), J);
+      }
+    };
+  };
+  // pec deck / oiseau : pivots verticaux au-dessus des épaules, bras noirs qui descendent jusqu'aux poignées verticales ;
+  // rev : assis face à l'appui de poitrine (oiseau), la tour est alors devant
+  PROPS.fly = (c, o = {}) => {
+    const rev = !!o.rev, s0 = mseat(c, rev ? { chest: true, chestL: 0.42 } : { back: true, backL: 0.9 }), F = c.F, st = c.stat;
+    const sh = F.P("upperarm.L"), yT = sh.y + (o.dy ?? 0.5), xP = Math.abs(sh.x) * (o.kx ?? 0.95), zP = sh.z;
+    const mode = rev ? "face" : "dos", kM = c.fade(MAT.black, mode);
+    const zT = rev ? s0.chest.z + 0.5 : s0.back.z - 0.42;
+    stackT(c, 0, zT, rev ? 0 : Math.PI, mode, null, 2.1);
+    // potence : poutre de la tour aux pivots, traverse portant les deux moyeux
+    st.add(oval(v3(0, yT + 0.1, zT + (rev ? -0.1 : 0.1)), v3(0, yT + 0.1, zP), 0.09, 0.07, kM, v3(0, 1, 0)));
+    st.add(oval(v3(-xP - 0.05, yT + 0.1, zP), v3(xP + 0.05, yT + 0.1, zP), 0.08, 0.07, kM, v3(0, 1, 0)));
+    for (const sx of [-1, 1]) st.add(hub(v3(sx * xP, yT + 0.03, zP), UP, 0.06, 0.16, kM), hub(v3(sx * xP, yT + 0.12, zP), UP, 0.035, 0.04, MAT.knob));
+    const arms = {};
+    for (const S of ["L", "R"]) {
+      arms[S] = { h: Rod(0.032, MAT.black), v: Rod(0.03, MAT.black), k: ball(0.032, MAT.black), g: Rod(0.02, MAT.rubber), e: Rod(0.023, MAT.white) };
+      c.dyn.add(...Object.values(arms[S]));
+    }
+    return () => {
+      for (const S of ["L", "R"]) {
+        const g = grip(F, S), sx = S === "L" ? 1 : -1, A = arms[S], P = v3(sx * xP, yT - 0.02, zP);
+        const ax = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1).normalize();
+        const top = g.c.clone().add(ax.clone().multiplyScalar(0.085)), bot = g.c.clone().sub(ax.clone().multiplyScalar(0.075));
+        A.g.set(bot, top); A.e.set(bot, bot.clone().sub(ax.clone().multiplyScalar(0.025)));
+        const H = v3(top.x, P.y, top.z);
+        A.v.set(top, H); A.k.position.copy(H); A.h.set(P, H);
+      }
+    };
+  };
+  // élévations latérales : appui de poitrine, pivots devant les épaules (axe avant-arrière), coussins sur le côté des coudes
+  PROPS.latM = (c, o = {}) => {
+    const s0 = mseat(c, { chest: true, chestL: 0.36, chestUp: -0.02 }), F = c.F, st = c.stat;
+    const sh = F.P("upperarm.L"), xP = Math.abs(sh.x), yP = sh.y, zP = s0.chest.z + 0.16, kF = c.fade(MAT.black, "face");
+    stackT(c, 0, zP + 0.5, 0, "face");
+    st.add(oval(v3(-xP, yP, zP + 0.05), v3(xP, yP, zP + 0.05), 0.08, 0.08, kF, v3(0, 1, 0)));
+    st.add(oval(v3(0, yP, zP + 0.05), v3(0, yP, zP + 0.4), 0.08, 0.07, kF, v3(0, 1, 0)));
+    for (const sx of [-1, 1]) st.add(hub(v3(sx * xP, yP, zP), v3(0, 0, 1), 0.065, 0.1, kF), hub(v3(sx * xP, yP, zP - 0.055), v3(0, 0, 1), 0.035, 0.02, MAT.knob));
+    const arms = {};
+    for (const S of ["L", "R"]) {
+      arms[S] = { pad: cushion(0.09, 0.09, 0.22, v3(), 0, MAT.pad, 0.03), r1: Rod(0.025, MAT.black), r2: Rod(0.03, MAT.black), g: Rod(0.02, MAT.rubber) };
+      c.dyn.add(...Object.values(arms[S]));
+    }
+    return () => {
+      for (const S of ["L", "R"]) {
+        const sx = S === "L" ? 1 : -1, A = arms[S], s = F.P("upperarm." + S), e = F.P("forearm." + S);
+        const u = e.clone().sub(s); u.z = 0; u.normalize();
+        const n = v3(-u.y * sx, u.x * sx, 0); if (n.x * sx < 0) n.negate();
+        const pc = e.clone().sub(u.clone().multiplyScalar(0.05)).add(n.clone().multiplyScalar(0.085));
+        A.pad.position.copy(pc); A.pad.rotation.set(0, 0, Math.atan2(n.y, n.x) - Math.PI / 2);
+        const f = pc.clone().add(v3(0, 0, 0.1)), Q = v3(pc.x, pc.y, zP);
+        A.r1.set(f, Q); A.r2.set(Q, v3(sx * xP, yP, zP));
+        const g = grip(F, S), ax = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1);
+        A.g.set(g.c.clone().sub(ax.clone().multiplyScalar(0.07)), g.c.clone().add(ax.clone().multiplyScalar(0.07)));
+      }
+    };
+  };
+
+  // développés à la machine : même machine que le développé convergent (bras qui pivotent en bas)
+  X["chest-press"] = {
+    fam: "seat",
+    A: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.15, -0.2, 0.08], e: [0.72, -0.58, -0.42], p: [0, -0.1, 1], d: [0, 1, 0.15], grip: "handle", shrug: 0.2, prot: 0.3 } },
+    B: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.11, -0.17, 0.47], e: [1, -0.7, -0.1], p: [0, -0.3, 1], d: [0, 1, 0.3], grip: "handle", shrug: 0.2, prot: 1 } },
+    props: [["press"]], view: "34", views: "gauche",
+    tech: { mark: { at: "pec-mil", to: "L", txt: "Réglez le siège : poignées à hauteur du milieu de la poitrine", short: "Milieu de la poitrine" }, flare: "L", flareK: 0.35, push: "h" }
+  };
+  X["dd-machine"] = {
+    fam: "seat",
+    A: { sh: 0.5, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.15, -0.3, 0.07], e: [0.6, -0.75, -0.4], p: [0, -0.3, 1], d: [0, 1, 0.3], grip: "handle", shrug: 0.1, prot: 0.3 } },
+    B: { sh: 0.5, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.09, -0.44, 0.38], e: [1, -0.9, -0.1], p: [0, -0.6, 0.8], d: [0, 0.8, 0.6], grip: "handle", shrug: 0.1, prot: 1 } },
+    props: [["press"]], view: "34", views: "gauche",
+    tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas de la poitrine", short: "Bas de la poitrine" }, flare: "L", flareK: 0.35, push: "h" }
+  };
+  X["presse-epaules"] = {
+    fam: "seat",
+    A: { sh: 0.46, lean: -6, fz: 0.4, st: 0.18, nod: -4, a: { h: [0.12, 0.08, 0.1], e: [0.8, -0.6, 0.1], p: [0, 0.1, 1], d: [0, 1, -0.05], grip: "handle", shrug: 0.4 } },
+    B: { sh: 0.46, lean: -6, fz: 0.4, st: 0.18, nod: -4, a: { h: [0.08, 0.5, 0.13], e: [1, -0.2, 0.1], p: [0, 0.1, 1], d: [0, 1, -0.05], grip: "handle", shrug: 1 } },
+    props: [["spress"]], view: "34",
+    tech: { mark: { at: "yeux", txt: "Réglez le siège : poignées à hauteur des épaules, on redescend jusqu'aux oreilles", short: "Hauteur des oreilles" }, flare: "L", flareK: 0.35, push: "h" }
+  };
+  // pec deck : bras presque tendus qui décrivent un arc autour des épaules
+  X["pec-deck"] = {
+    fam: "seat",
+    A: { sh: 0.5, lean: -2, fz: 0.4, st: 0.17, a: { r: [78, -8, 0.53], e: [0.2, -1, -0.5], p: [0.15, 0, 1], d: [0, 1, 0], grip: "handle", shrug: 0.4, prot: 0 } },
+    B: { sh: 0.5, lean: -2, fz: 0.4, st: 0.17, a: { r: [80, 108, 0.53], e: [0.6, -1, -0.2], p: [-0.95, 0, -0.3], d: [0, 1, 0], grip: "handle", shrug: 0.4, prot: 1 } },
+    props: [["fly"]], view: "34",
+    tech: { mark: { at: "pec-mil", txt: "Réglez le siège : poignées à hauteur de la poitrine", short: "Hauteur de la poitrine" }, flare: "L" }
+  };
+  X["oiseau-machine"] = {
+    fam: "seat",
+    A: { sh: 0.46, lean: 6, fz: 0.3, st: 0.2, nod: 4, a: { r: [82, 100, 0.54], e: [0.5, 0.2, -1], p: [-0.98, 0, -0.17], d: [0, 1, 0], grip: "handle", shrug: 0.5, prot: 1 } },
+    B: { sh: 0.46, lean: 6, fz: 0.3, st: 0.2, nod: 4, a: { r: [84, -6, 0.54], e: [0.2, 0.2, -1], p: [0.09, 0, 1], d: [0, 1, 0], grip: "handle", shrug: 0.5, prot: 0 } },
+    props: [["fly", { rev: true }]], view: "34", views: "dos34",
+    tech: { mark: { at: "epaules", txt: "Réglez le siège : poignées à hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
+  };
+  X["elev-lat-machine"] = {
+    fam: "seat",
+    A: { sh: 0.5, lean: 4, fz: 0.32, st: 0.2, a: { h: [0.07, -0.263, 0.27], e: [0.3, -1, -0.3], wf: false, p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
+    B: { sh: 0.5, lean: 4, fz: 0.32, st: 0.2, a: { h: [0.27, -0.01, 0.27], e: [1, 0, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.8 } },
+    props: [["latM"]], view: "34", views: "dos34",
+    tech: { flare: "L", mark: { at: "epaules", txt: "Montez les coudes jusqu'à la hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
+  };
+
+  // centre de prise des deux mains (ou d'une main) à l'instant k
+  const gripsAt = (c, k) => { c.solve(k); return { L: grip(c.F, "L").c.clone(), R: grip(c.F, "R").c.clone() }; };
+  // pivot d'un bras de machine équidistant des prises de départ et d'arrivée : hauteur y donnée (on cherche z) ou z donné
+  function pivotFor(a, b, o) {
+    if (o.y != null) { const yp = o.y, zp = ((b.y - yp) ** 2 - (a.y - yp) ** 2 + b.z ** 2 - a.z ** 2) / (2 * (b.z - a.z || 1e-6)); return v3(a.x, yp, zp); }
+    const zp = o.z, yp = ((b.z - zp) ** 2 - (a.z - zp) ** 2 + b.y ** 2 - a.y ** 2) / (2 * (b.y - a.y || 1e-6));
+    return v3(a.x, yp, zp);
+  }
+  // boudins de cuisses sur colonne (tirages, rowing haut)
+  function thighRollers(c) {
+    const F = c.F, st = c.stat, h = F.P("thigh.L"), k = F.P("shin.L"), p = h.clone().lerp(k, 0.72), y = p.y + 0.14, z = p.z, zc = z + 0.28;
+    st.add(oval(v3(0, 0.05, zc), v3(0, y + 0.07, zc), 0.07, 0.1, MAT.black));
+    st.add(knob(v3(0.035, y * 0.62, zc), v3(1, 0, 0)));
+    st.add(oval(v3(0, y + 0.07, zc + 0.03), v3(0, y + 0.07, z), 0.055, 0.06, MAT.black, v3(1, 0, 0)));
+    st.add(rod(v3(-0.06, y + 0.02, z), v3(0.06, y + 0.02, z), 0.02, MAT.black));
+    for (const s of [-1, 1]) { const r = roller(0.22, 0.065); setRoller(r, v3(s * 0.16, y, z), v3(1, 0, 0)); st.add(r); }
+    return zc;
+  }
+  // rowings et tirages à bras pivotants : siège (appui de poitrine ou boudins de cuisses), tour devant, bras unique
+  // (orange, d'après la machine Basic-Fit : il descend du haut de la tour et porte deux poignées) ou un bras par main
+  PROPS.rowM = (c, o = {}) => {
+    const s0 = mseat(c, { chest: o.chest, chestL: 0.38, frame: o.orange ? MAT.orange : null, railF: o.railF }), F = c.F, st = c.stat;
+    if (o.thigh) { c.solve(0); thighRollers(c); }
+    const g0 = gripsAt(c, 0), g1 = gripsAt(c, 1);
+    const armM = o.orange ? MAT.orange : MAT.black, piv = {};
+    if (o.single) {
+      const a = g0.L.clone().add(g0.R).multiplyScalar(0.5), b = g1.L.clone().add(g1.R).multiplyScalar(0.5);
+      a.y += 0.14; b.y += 0.14;
+      piv.L = piv.R = pivotFor(a, b, o.pz != null ? { z: o.pz } : { y: o.py ?? 1.95 }); piv.L.x = 0;
+    } else for (const S of ["L", "R"]) {
+      const sx = S === "L" ? 1 : -1, P = pivotFor(g0[S], g1[S], o.pz != null ? { z: o.pz } : { y: o.py ?? 1.95 });
+      P.x = sx * (o.px ?? Math.abs(g0[S].x) + 0.06); piv[S] = P;
+    }
+    const zT = Math.max(piv.L.z, piv.R.z) + (o.dT ?? 0.32), kF = c.fade(MAT.black, "face"), oF = c.fade(MAT.orange, "face");
+    stackT(c, 0, zT, 0, "face", null, Math.max(1.95, piv.L.y + 0.2));
+    // potence de la tour jusqu'aux pivots
+    const P0 = o.single ? piv.L : v3(0, piv.L.y, piv.L.z), frM = o.orange ? oF : kF;
+    st.add(oval(v3(0, P0.y + 0.06, zT - 0.12), v3(0, P0.y + 0.06, P0.z), 0.09, 0.08, frM, v3(0, 1, 0)));
+    if (o.single) st.add(hub(P0, v3(1, 0, 0), 0.075, 0.16, frM), hub(P0.clone().add(v3(0.09, 0, 0)), v3(1, 0, 0), 0.04, 0.02, MAT.knob));
+    else {
+      st.add(oval(v3(piv.R.x, P0.y + 0.06, P0.z), v3(piv.L.x, P0.y + 0.06, P0.z), 0.08, 0.08, frM, v3(0, 1, 0)));
+      for (const S of ["L", "R"]) st.add(hub(piv[S], v3(1, 0, 0), 0.06, 0.1, frM));
+    }
+    if (o.chest) st.add(oval(v3(0, 0.035, s0.chest.z + 0.25), v3(0, 0.035, zT - 0.1), 0.11, 0.07, o.orange ? MAT.orange : MAT.black, v3(1, 0, 0)));
+    const parts = { arm: Arm(0.9, 0.034, 0, o.single ? -0.12 : 0.1, armM) };
+    for (const S of ["L", "R"]) parts[S] = { g: Rod(0.02, MAT.rubber), e: Rod(0.023, MAT.white), j: Rod(0.025, armM), a: o.single ? null : Arm(0.9, 0.032, 0, 0.12, armM) };
+    if (o.single) c.dyn.add(parts.arm, ball(0.001, armM));
+    for (const S of ["L", "R"]) c.dyn.add(parts[S].g, parts[S].e, parts[S].j, ...(parts[S].a ? [parts[S].a] : []));
+    const cross = Rod(0.028, armM); if (o.single) c.dyn.add(cross);
+    return () => {
+      const J = {};
+      for (const S of ["L", "R"]) {
+        const g = grip(F, S), sx = S === "L" ? 1 : -1, A = parts[S];
+        const vert = Math.abs(g.ac.y) > 0.5, ax = g.ac.clone().multiplyScalar(vert ? (g.ac.y >= 0 ? 1 : -1) : (g.ac.x * sx >= 0 ? 1 : -1)).normalize();
+        A.g.set(g.c.clone().sub(ax.clone().multiplyScalar(0.065)), g.c.clone().add(ax.clone().multiplyScalar(0.065)));
+        A.e.set(g.c.clone().sub(ax.clone().multiplyScalar(0.065)), g.c.clone().sub(ax.clone().multiplyScalar(0.088)));
+        J[S] = g.c.clone().add(ax.clone().multiplyScalar(0.12));
+        A.j.set(g.c.clone().add(ax.clone().multiplyScalar(0.06)), J[S]);
+        if (A.a) A.a.set(piv[S], J[S]);
+      }
+      if (o.single) {
+        const M = J.L.clone().add(J.R).multiplyScalar(0.5).add(v3(0, 0.02, 0));
+        cross.set(J.L, J.R);
+        parts.arm.set(piv.L, M);
+      }
+    };
+  };
+  // pull-over : came alignée sur les épaules, coussins devant les coudes, barre tenue par les mains
+  PROPS.pullM = c => {
+    const s0 = mseat(c, { back: true, backL: 0.92 }), F = c.F, st = c.stat;
+    const sh = F.P("upperarm.L"), xH = Math.abs(sh.x) + 0.12, yH = sh.y, zH = sh.z, kB = c.fade(MAT.black, "dos");
+    for (const sx of [-1, 1]) {
+      st.add(oval(v3(sx * (xH + 0.06), 0.04, zH - 0.1), v3(sx * (xH + 0.06), yH + 0.12, zH - 0.1), 0.07, 0.09, kB));
+      st.add(oval(v3(sx * (xH + 0.06), 0.035, zH - 0.4), v3(sx * (xH + 0.06), 0.035, zH + 0.3), 0.1, 0.06, kB, v3(1, 0, 0)));
+      st.add(hub(v3(sx * (xH + 0.03), yH, zH), v3(1, 0, 0), 0.1, 0.06, MAT.black), hub(v3(sx * (xH + 0.065), yH, zH), v3(1, 0, 0), 0.04, 0.02, MAT.knob));
+    }
+    st.add(oval(v3(-xH - 0.06, yH + 0.1, zH - 0.1), v3(xH + 0.06, yH + 0.1, zH - 0.1), 0.07, 0.07, kB, v3(0, 1, 0)));
+    stackT(c, 0.0, s0.back.z - 0.5, Math.PI, "dos");
+    const parts = {};
+    for (const S of ["L", "R"]) { parts[S] = { pad: cushion(0.1, 0.09, 0.2, v3(), 0, MAT.pad, 0.03), r1: Rod(0.028, MAT.black), r2: Rod(0.028, MAT.black) }; c.dyn.add(...Object.values(parts[S])); }
+    const bar = Rod(0.014, MAT.steel), gl = Rod(0.019, MAT.rubber), gr = Rod(0.019, MAT.rubber); c.dyn.add(bar, gl, gr);
+    return () => {
+      for (const S of ["L", "R"]) {
+        const sx = S === "L" ? 1 : -1, A = parts[S], s = F.P("upperarm." + S), e = F.P("forearm." + S);
+        const u = e.clone().sub(s); u.x = 0; u.normalize();
+        const m = v3(1, 0, 0).cross(u);
+        const pc = e.clone().sub(u.clone().multiplyScalar(0.06)).add(m.clone().multiplyScalar(0.075));
+        A.pad.position.copy(pc); A.pad.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(v3(1, 0, 0), m, v3(1, 0, 0).cross(m)));
+        const Q = v3(sx * (xH + 0.03), pc.y, pc.z);
+        A.r1.set(pc.clone().add(v3(sx * 0.05, 0, 0)), Q); A.r2.set(Q, v3(sx * (xH + 0.03), yH, zH));
+      }
+      const a = grip(F, "L").c, b = grip(F, "R").c, d = a.clone().sub(b).normalize();
+      bar.set(a.clone().add(d.clone().multiplyScalar(0.08)), b.clone().sub(d.clone().multiplyScalar(0.08)));
+      gl.set(a.clone().sub(d.clone().multiplyScalar(0.05)), a.clone().add(d.clone().multiplyScalar(0.05)));
+      gr.set(b.clone().sub(d.clone().multiplyScalar(0.05)), b.clone().add(d.clone().multiplyScalar(0.05)));
+    };
+  };
+  // barre en T (landmine) : pivot au sol derrière le pratiquant, poignée en V sous la barre, disques au bout
+  PROPS.tbar = (c, o = {}) => {
+    const F = c.F, st = c.stat, P = v3(0, 0.05, o.z ?? -1.6);
+    st.add(box(0.2, 0.06, 0.2, MAT.black, v3(0, 0.03, P.z)));
+    st.add(hub(P, v3(1, 0, 0), 0.04, 0.12, MAT.steel));
+    const bar = Rod(0.016, MAT.steel), sleeve = Rod(0.026, MAT.steel), h = new T.Group();
+    for (const s of [-1, 1]) h.add(rod(v3(s * 0.045, -0.09, -0.07), v3(s * 0.045, -0.09, 0.07), 0.017, MAT.rubber), rod(v3(s * 0.045, -0.09, 0.07), v3(0, 0, 0.03), 0.01, MAT.steel), rod(v3(s * 0.045, -0.09, -0.07), v3(0, 0, -0.03), 0.01, MAT.steel));
+    const pl = [0, 1].map(() => { const m = shadow(new T.Mesh(new T.CylinderGeometry(0.17, 0.17, 0.035, 28), MAT.plate)); return m; });
+    c.dyn.add(bar, sleeve, h, ...pl);
+    return () => {
+      const a = grip(F, "L").c, b = grip(F, "R").c, m = a.clone().add(b).multiplyScalar(0.5).add(v3(0, 0.09, 0)), d = m.clone().sub(P).normalize();
+      const end = m.clone().add(d.clone().multiplyScalar(0.12)), tip = end.clone().add(d.clone().multiplyScalar(0.3));
+      bar.set(P, end); sleeve.set(end, tip);
+      h.position.copy(m); h.quaternion.setFromUnitVectors(v3(0, 0, 1), v3(0, d.y, d.z).normalize());
+      pl.forEach((p, i) => { p.position.copy(end).add(d.clone().multiplyScalar(0.06 + i * 0.04)); p.quaternion.setFromUnitVectors(UP, d); });
+    };
+  };
+
+  X["rowing-machine"] = {
+    fam: "seat",
+    A: { sh: 0.47, lean: 8, fz: 0.42, st: 0.17, nod: -6, a: { h: [-0.04, -0.14, 0.5], e: [0.3, -1, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4, prot: 1 } },
+    B: { sh: 0.47, lean: 8, fz: 0.42, st: 0.17, nod: -6, a: { h: [0.0, -0.16, 0.13], e: [0.4, -0.5, -1], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.2, prot: 0 } },
+    props: [["rowM", { chest: true, single: true, orange: true, py: 1.95 }]], view: "34", views: "dos34",
+    tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas de la poitrine", short: "Bas de la poitrine" }, push: "h", pull: true }
+  };
+  X["rowing-bas"] = {
+    fam: "seat",
+    A: { sh: 0.45, lean: 6, fz: 0.42, st: 0.17, nod: -6, a: { h: [-0.02, -0.27, 0.46], e: [0.2, -1, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4, prot: 1 } },
+    B: { sh: 0.45, lean: 6, fz: 0.42, st: 0.17, nod: -6, a: { h: [0.02, -0.3, 0.06], e: [0.2, -0.6, -1], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.2, prot: 0 } },
+    props: [["rowM", { chest: true, py: 1.85 }]], view: "34", views: "dos34",
+    tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas des côtes", short: "Bas des côtes" }, push: "h", pull: true }
+  };
+  X["rowing-haut"] = {
+    fam: "seat",
+    A: { sh: 0.47, lean: -4, fz: 0.32, st: 0.16, nod: -10, a: { h: [0.1, 0.44, 0.26], e: [1, -0.2, 0], p: [-1, 0, 0], d: [0, 0.85, 0.5], grip: "handle", shrug: 1 } },
+    B: { sh: 0.47, lean: -8, fz: 0.32, st: 0.16, nod: -6, a: { h: [0.1, 0.0, 0.12], e: [0.4, -1, -0.6], p: [-1, 0, 0], d: [0, 0.5, 0.85], grip: "handle", shrug: 0.1, prot: 0 } },
+    props: [["rowM", { thigh: true, py: 1.45 }]], view: "34", views: "dos34",
+    tech: { push: "h", pull: true, flare: "L" }
+  };
+  X["tirage-convergent"] = {
+    fam: "seat",
+    A: { sh: 0.47, lean: -6, fz: 0.3, st: 0.16, nod: -12, a: { h: [0.3, 0.44, 0.05], e: [1, 0, -0.1], p: [0, 0.3, 1], d: [0, 1, -0.1], grip: "handle", shrug: 1 } },
+    B: { sh: 0.47, lean: -14, fz: 0.3, st: 0.16, nod: -6, a: { h: [0.3, 0.0, 0.05], e: [0.6, -1, -0.4], p: [0, 0.3, 1], d: [0, 1, -0.2], grip: "handle", shrug: 0, prot: 0 } },
+    props: [["rowM", { thigh: true, pz: 0.78 }]], view: "34", views: "dos34",
+    tech: { mark: { at: "epaules", txt: "Tirez jusqu'à ce que les mains arrivent près des épaules", short: "Hauteur des épaules", span: 0.8 }, flare: "L", push: "h", pull: true }
+  };
+  X["pullover-machine"] = {
+    fam: "seat",
+    A: { sh: 0.46, lean: -4, fz: 0.4, st: 0.17, nod: -2, a: { c: [90, 0.12, 0.996, 0.087, -0.3, 0, 1], e: [1, 0, -0.3], p: [0, -1, 0], d: [0, 0, 1], grip: "bar", shrug: 1 } },
+    M: { sh: 0.46, lean: -4, fz: 0.4, st: 0.17, nod: -2, a: { c: [85, 0.12, 0.174, 0.985, -0.3, 0, 1], e: [1, -0.3, 0], p: [0, -1, -0.2], d: [0, -0.2, 1], grip: "bar", shrug: 0.6 } },
+    B: { sh: 0.46, lean: -4, fz: 0.4, st: 0.17, nod: -2, a: { c: [70, 0.12, -0.906, 0.423, -0.3, 0, 1], e: [1, 0, -0.3], p: [0, -1, -0.3], d: [0, -0.3, 1], grip: "bar", shrug: 0.2 } },
+    props: [["pullM"]], view: "profil", views: "up", tech: { torso: "v" }
+  };
+  X["rowing-tbar"] = {
+    fam: "stand",
+    A: { st: 0.24, toe: 14, sq: 0.12, bk: 0.2, lean: 45, ptilt: 40, nod: -28, a: { G: [0.045, 0.6, 0.15], wf: true, e: [0.3, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.2], grip: "handle", shrug: 0.4, prot: 1 } },
+    B: { st: 0.24, toe: 14, sq: 0.12, bk: 0.2, lean: 42, ptilt: 38, nod: -26, a: { G: [0.045, 0.9, 0.03], wf: true, e: [0.4, 0.3, -1], p: [-1, 0, 0], d: [0, -0.8, 0.6], grip: "handle", shrug: 0.2, prot: 0 } },
+    props: [["tbar"]], view: "profil", views: "up",
+    tech: { torso: "v", knee: true }
+  };
+
+  // pupitre : coussin incliné sous les bras (pose de départ) ; lever : machine à came alignée sur les coudes, poignées
+  // au bout de leviers (curl, extension des triceps)
+  PROPS.preacher = (c, o = {}) => {
+    mseat(c, { sl: 0.36, railF: 0.6 });
+    const F = c.F, st = c.stat;
+    const sL = F.P("upperarm.L"), eL = F.P("forearm.L"), sR = F.P("upperarm.R"), eR = F.P("forearm.R");
+    const u = eL.clone().add(eR).sub(sL).sub(sR); u.x = 0; u.normalize();
+    let n = v3(1, 0, 0).cross(u); if (n.y < 0) n.negate();
+    const mid = sL.clone().add(eL).add(sR).add(eR).multiplyScalar(0.25); mid.x = 0;
+    const L = o.L ?? 0.36, cen = mid.clone().sub(n.clone().multiplyScalar(0.095)).add(u.clone().multiplyScalar(o.du ?? 0.04));
+    st.add(padAt(o.w ?? 0.56, L, 0.08, cen, u, n));
+    const under = cen.clone().sub(n.clone().multiplyScalar(0.08)), foot = v3(0, 0.035, under.z + 0.05);
+    st.add(oval(under, foot, 0.08, 0.11, MAT.black), oval(v3(-0.25, 0.035, foot.z), v3(0.25, 0.035, foot.z), 0.1, 0.06, MAT.black, v3(0, 0, 1)));
+    st.add(knob(under.clone().lerp(foot, 0.5).add(v3(0.04, 0, 0)), v3(1, 0, 0)));
+    if (!o.lever) return;
+    const E = eL.clone().add(eR).multiplyScalar(0.5), xH = Math.abs(eL.x) + 0.17;
+    stackT(c, 0, E.z + 0.7, 0, "face");
+    for (const sx of [-1, 1]) {
+      st.add(hub(v3(sx * xH, E.y, E.z), v3(1, 0, 0), 0.09, 0.05, MAT.black), hub(v3(sx * (xH + 0.03), E.y, E.z), v3(1, 0, 0), 0.035, 0.02, MAT.knob));
+      st.add(oval(v3(sx * (xH + 0.05), E.y, E.z), v3(sx * (xH + 0.05), E.y - 0.12, E.z + 0.25), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
+    }
+    st.add(oval(v3(-xH - 0.05, E.y - 0.12, E.z + 0.25), v3(xH + 0.05, E.y - 0.12, E.z + 0.25), 0.07, 0.07, MAT.black, v3(0, 1, 0)));
+    st.add(oval(v3(0, E.y - 0.12, E.z + 0.25), v3(0, E.y - 0.12, E.z + 0.6), 0.07, 0.07, MAT.black, v3(0, 1, 0)));
+    const parts = {};
+    for (const S of ["L", "R"]) { parts[S] = { r1: Rod(0.028, MAT.black), r2: Rod(0.022, MAT.black), g: Rod(0.02, MAT.rubber), e: Rod(0.023, MAT.white) }; c.dyn.add(...Object.values(parts[S])); }
+    return () => {
+      for (const S of ["L", "R"]) {
+        const sx = S === "L" ? 1 : -1, A = parts[S], g = grip(F, S);
+        const ax = g.ac.clone().multiplyScalar(g.ac.x * sx >= 0 ? 1 : -1).normalize();
+        const a = g.c.clone().sub(ax.clone().multiplyScalar(0.06)), b = g.c.clone().add(ax.clone().multiplyScalar(0.06));
+        A.g.set(a, b); A.e.set(a, a.clone().sub(ax.clone().multiplyScalar(0.022)));
+        const Q = v3(sx * xH, b.y, b.z);
+        A.r2.set(b, Q); A.r1.set(v3(sx * xH, E.y, E.z), Q);
+      }
+    };
+  };
+  // dips assis : leviers qui pivotent derrière le dossier, poignées le long du corps
+  PROPS.dipM = c => {
+    const s0 = mseat(c, { back: true, backL: 0.86 }), F = c.F, st = c.stat;
+    const g0 = gripsAt(c, 0), g1 = gripsAt(c, 1), kB = c.fade(MAT.black, "dos");
+    const P = {};
+    for (const S of ["L", "R"]) { P[S] = pivotFor(g0[S], g1[S], { z: s0.back.z - 0.02 }); P[S].x = (S === "L" ? 1 : -1) * (Math.abs(g0[S].x) + 0.12); }
+    stackT(c, 0, Math.min(P.L.z, s0.back.z) - 0.45, Math.PI, "dos");
+    for (const S of ["L", "R"]) {
+      const p = P[S], sx = S === "L" ? 1 : -1;
+      st.add(oval(v3(p.x + sx * 0.05, 0.04, p.z), v3(p.x + sx * 0.05, p.y + 0.05, p.z), 0.08, 0.1, kB));
+      st.add(oval(v3(p.x + sx * 0.05, 0.035, p.z - 0.25), v3(p.x + sx * 0.05, 0.035, p.z + 0.5), 0.1, 0.06, kB, v3(1, 0, 0)));
+      st.add(hub(p, v3(1, 0, 0), 0.065, 0.1, kB), hub(p.clone().add(v3(sx * 0.055, 0, 0)), v3(1, 0, 0), 0.035, 0.02, MAT.knob));
+    }
+    st.add(oval(v3(P.R.x - 0.05, P.L.y + 0.05, P.L.z), v3(P.L.x + 0.05, P.L.y + 0.05, P.L.z), 0.07, 0.07, kB, v3(0, 1, 0)));
+    const parts = {};
+    for (const S of ["L", "R"]) { parts[S] = { a: Arm(0.5, 0.032, 0, 0.06, MAT.black), j: Rod(0.025, MAT.black), g: Rod(0.02, MAT.rubber), e: Rod(0.023, MAT.white) }; c.dyn.add(...Object.values(parts[S])); }
+    return () => {
+      for (const S of ["L", "R"]) {
+        const g = grip(F, S), A = parts[S], ax = g.ac.clone().multiplyScalar(g.ac.z >= 0 ? 1 : -1).normalize();
+        const a = g.c.clone().sub(ax.clone().multiplyScalar(0.065)), b = g.c.clone().add(ax.clone().multiplyScalar(0.065));
+        A.g.set(a, b); A.e.set(b, b.clone().add(ax.clone().multiplyScalar(0.022)));
+        const J = a.clone().sub(ax.clone().multiplyScalar(0.05));
+        A.j.set(a, J); A.a.set(P[S], J);
+      }
+    };
+  };
+
+  X["curl-pupitre"] = {
+    fam: "seat",
+    A: { sh: 0.56, lean: 14, fz: 0.32, st: 0.18, nod: 10, a: { c: [22, 0.05, -0.72, 0.69], p: "sup", grip: "bar", shrug: 0.5 } },
+    B: { sh: 0.56, lean: 14, fz: 0.32, st: 0.18, nod: 10, a: { c: [122, 0.05, -0.72, 0.69], p: "sup", grip: "bar", shrug: 0.5 } },
+    props: [["preacher"], ["ez"]], view: "profil", views: "up"
+  };
+  X["curl-machine"] = {
+    fam: "seat",
+    A: { sh: 0.56, lean: 12, fz: 0.32, st: 0.18, nod: 8, a: { c: [18, 0.08, -0.6, 0.8], p: "sup", grip: "handle", shrug: 0.5 } },
+    B: { sh: 0.56, lean: 12, fz: 0.32, st: 0.18, nod: 8, a: { c: [125, 0.08, -0.6, 0.8], p: "sup", grip: "handle", shrug: 0.5 } },
+    props: [["preacher", { lever: true }]], view: "profil", views: "up"
+  };
+  X["ext-triceps-machine"] = {
+    fam: "seat",
+    A: { sh: 0.52, lean: 6, fz: 0.34, st: 0.18, nod: 4, a: { c: [128, 0.08, -0.35, 0.94, 0, 1, 0], p: [-1, 0, 0], grip: "handle", shrug: 0.5 } },
+    B: { sh: 0.52, lean: 6, fz: 0.34, st: 0.18, nod: 4, a: { c: [12, 0.08, -0.35, 0.94, 0, 1, 0], p: [-1, 0, 0], grip: "handle", shrug: 0.5 } },
+    props: [["preacher", { lever: true, du: 0.02 }]], view: "profil", views: "up"
+  };
+  X["dips-machine"] = {
+    fam: "seat",
+    A: { sh: 0.46, lean: -4, fz: 0.4, st: 0.17, a: { h: [0.07, -0.3, 0.06], e: [0.1, 0, -1], wf: false, p: [-1, 0, 0], d: [0, -1, 0.1], grip: "handle", shrug: 0.6, prot: 0.3 } },
+    B: { sh: 0.46, lean: -4, fz: 0.4, st: 0.17, a: { h: [0.07, -0.52, 0.04], e: [0.1, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.1], grip: "handle", shrug: 0, prot: 0 } },
+    props: [["dipM"]], view: "profil", views: "up", tech: { flare: "L" }
+  };
+
+  // ---------- machines pour les jambes ----------
+  // levier dont l'axe passe par le genou (côté droit), boudin devant (front) ou derrière le bas du tibia ; legs : jambes concernées
+  function kneeLever(c, o = {}) {
+    const F = c.F, st = c.stat, legs = o.legs || ["L", "R"];
+    c.solve(o.k ?? 0);
+    const K0 = legs.map(S => F.P("shin." + S)).reduce((a, b) => a.add(b), v3()).multiplyScalar(1 / legs.length);
+    const xH = legs.length === 2 ? -(Math.abs(F.P("shin.R").x) + 0.2) : F.P("shin." + legs[0]).x - 0.18, H = v3(xH, K0.y, K0.z);
+    st.add(hub(H, v3(1, 0, 0), 0.1, 0.06, MAT.black), hub(H.clone().add(v3(-0.035, 0, 0)), v3(1, 0, 0), 0.04, 0.02, MAT.knob));
+    const len = legs.length === 2 ? 0.36 : 0.22, rl = roller(len, 0.06), r1 = Rod(0.03, MAT.black), r2 = Rod(0.025, MAT.black);
+    c.dyn.add(rl, r1, r2);
+    return { H, K0, update: () => {
+      const P = v3(), n = v3();
+      for (const S of legs) {
+        const k = F.P("shin." + S), a = F.P("foot." + S), sd = a.clone().sub(k).normalize(), nn = sd.clone().cross(v3(1, 0, 0)).normalize();
+        P.add(k.clone().lerp(a, o.at ?? 0.8)); n.add(nn);
+      }
+      P.multiplyScalar(1 / legs.length); n.normalize(); if (o.back) n.negate();
+      const cen = P.add(n.multiplyScalar(0.115)); if (legs.length === 2) cen.x = 0;
+      setRoller(rl, cen, v3(1, 0, 0));
+      const end = v3(cen.x - len / 2, cen.y, cen.z), Q = v3(xH, cen.y, cen.z);
+      r2.set(end, Q); r1.set(H, Q);
+    } };
+  }
+  PROPS.legExt = c => {
+    const s0 = mseat(c, { back: true, backL: 0.72, railF: 0.3 }), L = kneeLever(c, { at: 0.82 });
+    stackT(c, 0.8, s0.back.z + 0.1, Math.PI / 2, "cote", v3(1, 0, 0));
+    c.stat.add(oval(v3(0.72, 0.035, s0.zs), v3(0, 0.035, s0.zs), 0.1, 0.06, MAT.black, v3(0, 1, 0)));
+    for (const sx of [-1, 1]) c.stat.add(rod(v3(sx * 0.27, s0.ys - 0.04, s0.zs - 0.12), v3(sx * 0.27, s0.ys - 0.04, s0.zs + 0.12), 0.018, MAT.rubber), oval(v3(sx * 0.27, s0.ys - 0.04, s0.zs - 0.12), v3(sx * 0.2, s0.ys - 0.1, s0.zs - 0.12), 0.04, 0.04, MAT.black, v3(0, 1, 0)));
+    c.stat.add(oval(L.H.clone().add(v3(-0.03, 0, 0)), v3(L.H.x - 0.03, 0.035, L.H.z - 0.1), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
+    return L.update;
+  };
+  PROPS.legCurlSeat = c => {
+    const s0 = mseat(c, { back: true, backL: 0.72, railF: 0.3 }), L = kneeLever(c, { at: 0.86, back: true }), F = c.F;
+    stackT(c, 0.8, s0.back.z + 0.1, Math.PI / 2, "cote", v3(1, 0, 0));
+    c.stat.add(oval(v3(0.72, 0.035, s0.zs), v3(0, 0.035, s0.zs), 0.1, 0.06, MAT.black, v3(0, 1, 0)));
+    c.solve(0);
+    const k = F.P("shin.L").clone().add(F.P("shin.R")).multiplyScalar(0.5), tp = v3(0, k.y + 0.14, k.z - 0.12), r = roller(0.38, 0.06);
+    setRoller(r, tp, v3(1, 0, 0)); c.stat.add(r);
+    c.stat.add(rod(v3(-0.19, tp.y, tp.z), v3(L.H.x, tp.y, tp.z), 0.025, MAT.black), oval(v3(L.H.x, tp.y, tp.z), L.H.clone().add(v3(0, 0.05, -0.05)), 0.06, 0.06, MAT.black, v3(1, 0, 0)));
+    c.stat.add(oval(L.H.clone().add(v3(-0.03, 0, 0)), v3(L.H.x - 0.03, 0.035, L.H.z - 0.1), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
+    for (const sx of [-1, 1]) c.stat.add(rod(v3(sx * 0.27, s0.ys - 0.04, s0.zs - 0.12), v3(sx * 0.27, s0.ys - 0.04, s0.zs + 0.12), 0.018, MAT.rubber));
+    return L.update;
+  };
+  // leg curl allongé : banc (genoux juste au-delà du bord), poignées à l'avant
+  PROPS.legCurlLie = c => {
+    const F = c.F, st = c.stat; c.solve(0);
+    const k = F.P("shin.L"), pel = F.P("pelvis"), y = pel.y - 0.1, z0 = k.z + 0.08, z1 = F.P("upperarm.L").z + 0.18;
+    st.add(cushion(0.34, 0.09, z1 - z0, v3(0, y - 0.045, (z0 + z1) / 2)));
+    st.add(oval(v3(0, y - 0.13, z0 + 0.05), v3(0, y - 0.13, z1 + 0.25), 0.09, 0.06, MAT.black, v3(1, 0, 0)));
+    for (const z of [z0 + 0.15, z1 - 0.05]) { st.add(oval(v3(0, 0.04, z), v3(0, y - 0.13, z), 0.08, 0.1, MAT.black)); st.add(oval(v3(-0.25, 0.035, z), v3(0.25, 0.035, z), 0.1, 0.06, MAT.black, v3(0, 0, 1))); }
+    for (const sx of [-1, 1]) st.add(oval(v3(sx * 0.2, y - 0.13, z1 + 0.15), v3(sx * 0.2, y + 0.07, z1 + 0.15), 0.035, 0.035, MAT.black), rod(v3(sx * 0.2, y + 0.07, z1 + 0.15), v3(sx * 0.2, y + 0.2, z1 + 0.15), 0.019, MAT.rubber));
+    const L = kneeLever(c, { at: 0.85, back: true });
+    stackT(c, 0.82, L.K0.z - 0.1, Math.PI / 2, "cote", v3(1, 0, 0));
+    st.add(oval(L.H.clone().add(v3(-0.03, 0, 0)), v3(L.H.x - 0.03, 0.035, L.H.z + 0.12), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
+    return L.update;
+  };
+  // leg curl debout (jambe droite) : appui de cuisse, boudin derrière la cheville, poignées devant
+  PROPS.legCurlStand = c => {
+    const F = c.F, st = c.stat; c.solve(0);
+    const k = F.P("shin.R"), h = F.P("thigh.R"), tp = h.clone().lerp(k, 0.78).add(v3(0, 0, 0.12));
+    st.add(padAt(0.16, 0.2, 0.08, tp, v3(0, 1, 0), v3(0, 0, -1)));
+    const g = grip(F, "L").c.clone().add(grip(F, "R").c).multiplyScalar(0.5), zf = Math.max(tp.z + 0.06, g.z + 0.05);
+    st.add(oval(tp.clone().add(v3(0, 0, 0.06)), v3(tp.x, tp.y, zf), 0.06, 0.06, MAT.black, v3(1, 0, 0)));
+    st.add(oval(v3(0, 0.04, zf), v3(0, g.y + 0.05, zf), 0.08, 0.1, MAT.black), oval(v3(-0.28, 0.035, zf), v3(0.28, 0.035, zf), 0.1, 0.06, MAT.black, v3(0, 0, 1)));
+    st.add(oval(v3(tp.x, tp.y, zf), v3(0, tp.y, zf), 0.06, 0.06, MAT.black, v3(0, 1, 0)));
+    for (const S of ["L", "R"]) { const q = grip(F, S).c; st.add(rod(q.clone().add(v3(0, -0.07, 0)), q.clone().add(v3(0, 0.07, 0)), 0.019, MAT.rubber), oval(q.clone().add(v3(0, -0.07, 0)), v3(q.x, q.y - 0.07, zf), 0.04, 0.04, MAT.black, v3(0, 1, 0))); }
+    st.add(box(0.4, 0.05, 0.5, MAT.black, v3(0.05, 0.025, 0.0)));
+    const L = kneeLever(c, { at: 0.86, back: true, legs: ["R"] });
+    stackT(c, 0.85, 0.1, Math.PI / 2, "cote", v3(1, 0, 0));
+    st.add(oval(L.H.clone().add(v3(-0.03, 0, 0)), v3(L.H.x - 0.03, 0.035, L.H.z + 0.1), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
+    return L.update;
+  };
+  // mollets assis : boudin sur le bas des cuisses (levier qui pivote devant), marche sous l'avant des pieds
+  PROPS.calfSeat = c => {
+    const s0 = mseat(c, { railF: 0.8 }), F = c.F, st = c.stat; c.solve(0);
+    const b = F.P("toes.L"), zb = b.z, ys = 0.1;
+    st.add(box(0.5, ys, 0.2, MAT.black, v3(0, ys / 2, zb + 0.07)), box(0.5, 0.008, 0.2, MAT.rubber, v3(0, ys + 0.004, zb + 0.07)));
+    const k = F.P("shin.L").clone().add(F.P("shin.R")).multiplyScalar(0.5), H = v3(0, 0.3, k.z + 0.42);
+    for (const sx of [-1, 1]) st.add(hub(v3(sx * 0.3, H.y, H.z), v3(1, 0, 0), 0.06, 0.08, MAT.black), oval(v3(sx * 0.3, 0.035, H.z - 0.15), v3(sx * 0.3, 0.035, H.z + 0.25), 0.1, 0.06, MAT.black, v3(1, 0, 0)), oval(v3(sx * 0.3, 0.04, H.z), v3(sx * 0.3, H.y, H.z), 0.07, 0.07, MAT.black));
+    stackT(c, 0, H.z + 0.45, 0, "face");
+    const pad = roller(0.4, 0.065), r = [Rod(0.03, MAT.black), Rod(0.03, MAT.black)], bar = Rod(0.025, MAT.black);
+    c.dyn.add(pad, ...r, bar);
+    return () => {
+      const kk = F.P("shin.L").clone().add(F.P("shin.R")).multiplyScalar(0.5), cen = v3(0, kk.y + 0.12, kk.z - 0.09);
+      setRoller(pad, cen, v3(1, 0, 0));
+      [-1, 1].forEach((sx, i) => r[i].set(v3(sx * 0.3, H.y, H.z), v3(sx * 0.24, cen.y, cen.z)));
+      bar.set(v3(-0.24, cen.y, cen.z), v3(0.24, cen.y, cen.z));
+    };
+  };
+  // mollets debout : marche, appuis d'épaules sur un chariot qui coulisse sur deux montants devant
+  PROPS.calfStand = c => {
+    const F = c.F, st = c.stat; c.solve(0);
+    const zb = F.P("toes.L").z, sh = F.P("upperarm.L"), zr = sh.z + 0.42;
+    st.add(box(0.6, 0.15, 0.24, MAT.black, v3(0, 0.075, zb + 0.09)), box(0.6, 0.008, 0.24, MAT.rubber, v3(0, 0.154, zb + 0.09)));
+    st.add(box(0.8, 0.03, 0.9, MAT.black, v3(0, 0.015, zb + 0.2)));
+    for (const sx of [-1, 1]) st.add(oval(v3(sx * 0.25, 0.04, zr), v3(sx * 0.25, 2.05, zr), 0.07, 0.09, MAT.black));
+    st.add(oval(v3(-0.25, 2.05, zr), v3(0.25, 2.05, zr), 0.07, 0.07, MAT.black, v3(0, 1, 0)));
+    stackT(c, 0, zr + 0.4, 0, "face");
+    const pads = [cushion(0.1, 0.08, 0.24, v3(), 0, MAT.pad, 0.03), cushion(0.1, 0.08, 0.24, v3(), 0, MAT.pad, 0.03)], car = box(0.56, 0.18, 0.08, MAT.black, v3());
+    const arms = [Rod(0.025, MAT.black), Rod(0.025, MAT.black)], gr = [Rod(0.019, MAT.rubber), Rod(0.019, MAT.rubber)];
+    c.dyn.add(...pads, car, ...arms, ...gr);
+    return () => {
+      const s = F.P("upperarm.L"), y = s.y + 0.1;
+      [-1, 1].forEach((sx, i) => {
+        pads[i].position.set(sx * 0.12, y, s.z - 0.02);
+        arms[i].set(v3(sx * 0.12, y + 0.04, s.z + 0.1), v3(sx * 0.2, y + 0.04, zr - 0.05));
+        const g = grip(F, sx > 0 ? "L" : "R").c; gr[i].set(g.clone().add(v3(0, -0.07, 0)), g.clone().add(v3(0, 0.07, 0)));
+      });
+      car.position.set(0, y, zr - 0.05);
+    };
+  };
+  // abduction / adduction : bras de jambes qui pivotent sous les hanches, coussins contre les genoux, repose-pieds
+  PROPS.hipM = (c, o = {}) => {
+    const s0 = mseat(c, { back: true, backL: 0.78, railF: 0.2 }), F = c.F, st = c.stat;
+    stackT(c, 0, s0.back.z - 0.4, Math.PI, "dos");
+    const parts = {};
+    for (const S of ["L", "R"]) { parts[S] = { pad: cushion(0.07, 0.16, 0.2, v3(), 0, MAT.pad, 0.03), arm: Rod(0.035, MAT.black), up: Rod(0.03, MAT.black), foot: box(0.12, 0.025, 0.26, MAT.black, v3()), hub: hub(v3(), UP, 0.05, 0.08, MAT.black) }; c.dyn.add(...Object.values(parts[S])); }
+    return () => {
+      for (const S of ["L", "R"]) {
+        const sx = S === "L" ? 1 : -1, A = parts[S], h = F.P("thigh." + S), k = F.P("shin." + S), a = F.P("foot." + S);
+        const d = k.clone().sub(h); d.y = 0; d.normalize();
+        const lat = v3(d.z, 0, -d.x).multiplyScalar(sx); // vers l'extérieur
+        const side = o.out ? lat : lat.clone().negate();
+        const pc = k.clone().add(side.clone().multiplyScalar(0.085)).add(d.clone().multiplyScalar(-0.04)); pc.y -= 0.02;
+        A.pad.position.copy(pc); A.pad.rotation.set(0, Math.atan2(d.x, d.z), 0);
+        const P = v3(h.x, s0.ys - 0.16, h.z), lo = v3(pc.x, P.y, pc.z);
+        A.hub.position.copy(P); A.arm.set(P, lo); A.up.set(lo, pc.clone().add(v3(0, -0.06, 0)));
+        A.foot.position.set(a.x, a.y - 0.085, a.z + 0.03); A.foot.rotation.set(0, Math.atan2(d.x, d.z), 0);
+      }
+    };
+  };
+
+  X["leg-ext"] = {
+    fam: "seat",
+    A: { sh: 0.5, lean: -10, ptilt: -4, nod: 4, l: { A: [0.1, 0.13, 0.42], fq: [0, 0, 0], kp: [0, 0.3, 1] }, a: { W: [0.27, 0.52, 0.04], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.4, 1], grip: "handle", shrug: 0.4 } },
+    B: { sh: 0.5, lean: -10, ptilt: -4, nod: 4, l: { A: [0.1, 0.62, 0.91], fq: [-75, 0, 0], kp: [0, 1, 0.2] }, a: { W: [0.27, 0.52, 0.04], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.4, 1], grip: "handle", shrug: 0.4 } },
+    props: [["legExt"]], view: "profil", views: "up", tech: { knee: true }
+  };
+  X["leg-curl-assis"] = {
+    fam: "seat",
+    A: { sh: 0.5, lean: -12, ptilt: -4, nod: 4, l: { A: [0.1, 0.44, 0.86], fq: [-65, 0, 0], kp: [0, 1, 0.1] }, a: { W: [0.27, 0.52, 0.04], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.4, 1], grip: "handle", shrug: 0.4 } },
+    B: { sh: 0.5, lean: -12, ptilt: -4, nod: 4, l: { A: [0.1, 0.2, 0.32], fq: [10, 0, 0], kp: [0, 0.3, 1] }, a: { W: [0.27, 0.52, 0.04], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.4, 1], grip: "handle", shrug: 0.4 } },
+    props: [["legCurlSeat"]], view: "profil", views: "up", tech: { knee: true }
+  };
+  const PRONE = { inc: 180, bh: 0.605, pz: 0.3, nod: -14 }, PRONEA = { W: [0.2, 0.69, 1.02], e: [0.5, -1, -0.3], wf: true, p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.5 };
+  X["leg-curl"] = {
+    fam: "lie",
+    A: { ...PRONE, l: { A: [0.09, 0.69, -0.6], fq: [90, 0, 0], kp: [0, -1, 0] }, a: PRONEA },
+    B: { ...PRONE, l: { A: [0.09, 1.155, -0.09], fq: [210, 0, 0], kp: [0, -1, 0] }, a: PRONEA },
+    props: [["legCurlLie"]], view: "profil", views: "up", tech: { knee: true }
+  };
+  X["leg-curl-debout"] = {
+    fam: "stand",
+    A: { lean: 8, ptilt: 6, lL: { st: 0.1 }, lR: { A: [0.1, 0.13, 0.0], fq: [10, 0, 0], kp: [0, 0, 1] }, a: { h: [-0.04, -0.28, 0.3], e: [0.3, -1, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
+    B: { lean: 8, ptilt: 6, lL: { st: 0.1 }, lR: { A: [0.1, 0.6, -0.38], fq: [100, 0, 0], kp: [0, -0.2, 1] }, a: { h: [-0.04, -0.28, 0.3], e: [0.3, -1, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
+    props: [["legCurlStand"]], view: "profil", views: "up", tech: { knee: true }
+  };
+  X["mollets-assis"] = {
+    fam: "seat",
+    A: { sh: 0.55, lean: 6, nod: 6, l: { B: [0.11, 0.1, 0.5], fq: [-22, 0, 0], kp: [0, 0.3, 1] }, a: { W: [0.2, 0.78, 0.36], wf: true, e: [0.5, -1, -0.3], p: [0, -1, 0], d: [0, -0.2, 1], grip: "handle", shrug: 0.4 } },
+    B: { sh: 0.55, lean: 6, nod: 6, l: { B: [0.11, 0.1, 0.5], fq: [32, 0, 0], kp: [0, 0.3, 1] }, a: { W: [0.2, 0.84, 0.36], wf: true, e: [0.5, -1, -0.3], p: [0, -1, 0], d: [0, -0.2, 1], grip: "handle", shrug: 0.4 } },
+    props: [["calfSeat"]], view: "profil", views: "up"
+  };
+  X["mollets-debout"] = {
+    fam: "stand",
+    A: { at: [0, 0.105, 0], l: { B: [0.1, 0.15, 0.1], fq: [-22, 0, 0], kp: [0, 0, 1] }, a: { h: [0.0, 0.08, 0.2], e: [0.5, -1, -0.2], p: [-1, 0, 0], d: [0, 0.3, 1], grip: "handle", shrug: 0.6 } },
+    B: { at: [0, 0.158, 0], l: { B: [0.1, 0.15, 0.1], fq: [32, 0, 0], kp: [0, 0, 1] }, a: { h: [0.0, 0.08, 0.2], e: [0.5, -1, -0.2], p: [-1, 0, 0], d: [0, 0.3, 1], grip: "handle", shrug: 0.6 } },
+    props: [["calfStand"]], view: "profil", views: "up"
+  };
+  const HIPA = { W: [0.3, 0.5, 0.05], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.3, 1], grip: "handle", shrug: 0.4 };
+  const legIn = { A: [0.1, 0.25, 0.56], fq: [0, 0, 0], kp: [0, 0.3, 1] }, legOut = { A: [0.42, 0.25, 0.46], fq: [0, 0, 35], kp: [0.57, 0.3, 0.82] };
+  X.abduction = {
+    fam: "seat",
+    A: { sh: 0.5, lean: -16, ptilt: -6, nod: 6, l: legIn, a: HIPA },
+    B: { sh: 0.5, lean: -16, ptilt: -6, nod: 6, l: legOut, a: HIPA },
+    props: [["hipM", { out: true }]], view: "face", views: "up"
+  };
+  X.adduction = {
+    fam: "seat",
+    A: { sh: 0.5, lean: -16, ptilt: -6, nod: 6, l: legOut, a: HIPA },
+    B: { sh: 0.5, lean: -16, ptilt: -6, nod: 6, l: legIn, a: HIPA },
+    props: [["hipM"]], view: "face", views: "up"
+  };
+
+  // levier dont l'axe passe par une articulation (hanche, taille) : coussin ou boudin placé par pad(F) à chaque image
+  function jointLever(c, H, pad, o = {}) {
+    const st = c.stat, F = c.F;
+    st.add(hub(H, v3(1, 0, 0), 0.09, 0.06, MAT.black), hub(H.clone().add(v3(Math.sign(H.x) * 0.035, 0, 0)), v3(1, 0, 0), 0.04, 0.02, MAT.knob));
+    const rl = o.cushion ? cushion(o.cushion[0], o.cushion[1], o.cushion[2], v3(), 0, MAT.pad, 0.03) : roller(o.len ?? 0.3, 0.065), r1 = Rod(0.03, MAT.black), r2 = Rod(0.025, MAT.black);
+    c.dyn.add(rl, r1, r2);
+    return () => {
+      const q = pad(F), cen = q.c;
+      if (o.cushion) { rl.position.copy(cen); rl.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(v3(1, 0, 0), q.n.clone().cross(v3(1, 0, 0)), q.n)); }
+      else setRoller(rl, cen, v3(1, 0, 0));
+      const half = o.cushion ? o.cushion[0] / 2 : (o.len ?? 0.3) / 2, end = v3(cen.x + Math.sign(H.x - cen.x) * half, cen.y, cen.z), Q = v3(H.x, cen.y, cen.z);
+      r2.set(end, Q); r1.set(H, Q);
+    };
+  }
+  // derrière le dos (dos du buste), à hauteur de spine02
+  const behindBack = (F, d = 0.185) => { const { nrm } = chestAxes(F), c0 = F.P("spine02").clone().sub(nrm.clone().multiplyScalar(d)); c0.x = 0; return { c: c0, n: nrm.clone() }; };
+  // hip thrust : dossier fixe sous les omoplates, coussin de hanches au bout d'un levier qui pivote devant
+  PROPS.thrustM = c => {
+    const F = c.F, st = c.stat; c.solve(0);
+    const sh = F.P("spine03"), yB = 0.42, zB = sh.z - 0.05;
+    st.add(cushion(1.0, 0.1, 0.26, v3(0, yB - 0.05, zB)), oval(v3(-0.4, 0.04, zB - 0.02), v3(-0.4, yB - 0.1, zB - 0.02), 0.07, 0.07, MAT.black), oval(v3(0.4, 0.04, zB - 0.02), v3(0.4, yB - 0.1, zB - 0.02), 0.07, 0.07, MAT.black));
+    st.add(oval(v3(-0.4, 0.035, zB - 0.25), v3(-0.4, 0.035, zB + 1.1), 0.1, 0.06, MAT.black, v3(1, 0, 0)), oval(v3(0.4, 0.035, zB - 0.25), v3(0.4, 0.035, zB + 1.1), 0.1, 0.06, MAT.black, v3(1, 0, 0)));
+    st.add(box(0.9, 0.02, 0.6, MAT.rubber, v3(0, 0.01, F.P("foot.L").z)));
+    const H = v3(0, 0.32, zB + 1.05);
+    for (const sx of [-1, 1]) st.add(oval(v3(sx * 0.4, 0.04, H.z), v3(sx * 0.4, H.y, H.z), 0.08, 0.08, MAT.black), hub(v3(sx * 0.4, H.y, H.z), v3(1, 0, 0), 0.07, 0.1, MAT.black));
+    const pad = cushion(0.46, 0.09, 0.2, v3(), 0, MAT.pad, 0.035), arms = [Arm(0.8, 0.032, 0, 0.12, MAT.black), Arm(0.8, 0.032, 0, 0.12, MAT.black)], bar = Rod(0.028, MAT.black), hs = [Rod(0.019, MAT.rubber), Rod(0.019, MAT.rubber)];
+    const horn = rod(v3(-0.55, H.y, H.z), v3(0.55, H.y, H.z), 0.025, MAT.steel), pl = [-1, 1].map(sx => { const d = disc(0.2, 0.04, MAT.plate, v3(sx * 0.5, H.y, H.z)); return d; });
+    st.add(horn, ...pl);
+    c.dyn.add(pad, ...arms, bar, ...hs);
+    return () => {
+      const { ax, nrm } = chestAxes(F), pel = F.P("pelvis"), cen = pel.clone().add(nrm.clone().multiplyScalar(0.16)).add(ax.clone().multiplyScalar(-0.04)); cen.x = 0;
+      pad.position.copy(cen); pad.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(v3(1, 0, 0), nrm, v3(1, 0, 0).cross(nrm)));
+      bar.set(v3(-0.4, cen.y, cen.z), v3(0.4, cen.y, cen.z));
+      [-1, 1].forEach((sx, i) => { arms[i].set(v3(sx * 0.4, H.y, H.z), v3(sx * 0.4, cen.y, cen.z)); const g = grip(F, sx > 0 ? "L" : "R"); hs[i].set(g.c.clone().add(v3(0, 0, -0.06)), g.c.clone().add(v3(0, 0, 0.06))); });
+    };
+  };
+  // extension de hanche debout (jambe droite) : appui de poitrine, levier derrière la cuisse, axe à la hanche
+  PROPS.gluteM = c => {
+    mseat(c, { noSeat: true, chest: true, chestL: 0.36 });
+    const F = c.F, st = c.stat; c.solve(0);
+    const h = F.P("thigh.R"), H = v3(h.x - 0.24, h.y, h.z);
+    st.add(box(0.5, 0.04, 0.6, MAT.black, v3(0.1, 0.02, 0.05)));
+    st.add(oval(v3(H.x - 0.03, 0.035, H.z), H.clone().add(v3(-0.03, 0, 0)), 0.08, 0.08, MAT.black));
+    for (const S of ["L", "R"]) { const q = grip(F, S).c; st.add(rod(q.clone().add(v3(0, 0, -0.07)), q.clone().add(v3(0, 0, 0.07)), 0.019, MAT.rubber), oval(q.clone().add(v3(0, 0, 0.07)), v3(q.x, 0.04, q.z + 0.12), 0.04, 0.04, MAT.black)); }
+    stackT(c, 0.85, 0.1, Math.PI / 2, "cote", v3(1, 0, 0));
+    return jointLever(c, H, F => { const a = F.P("thigh.R"), b = F.P("shin.R"), d = b.clone().sub(a).normalize(), n = d.clone().cross(v3(1, 0, 0)).normalize(); return { c: a.clone().lerp(b, 0.72).sub(n.multiplyScalar(0.12)), n }; }, { len: 0.22 });
+  };
+  // crunch à la machine : poignées au-dessus des épaules sur des leviers qui pivotent à hauteur de taille
+  PROPS.crunchM = c => {
+    const s0 = mseat(c, { back: true, backL: 0.66 }), F = c.F, st = c.stat; c.solve(0);
+    const w = F.P("spine01"), xH = 0.34, H = { L: v3(xH, w.y, w.z), R: v3(-xH, w.y, w.z) };
+    for (const S of ["L", "R"]) st.add(hub(H[S], v3(1, 0, 0), 0.08, 0.06, MAT.black), oval(v3(H[S].x * 1.1, 0.04, H[S].z), H[S].clone().multiplyScalar(1).add(v3(Math.sign(H[S].x) * 0.03, 0, 0)), 0.07, 0.07, MAT.black));
+    const a = F.P("foot.L"); const r = roller(0.36, 0.055); setRoller(r, v3(0, a.y + 0.09, a.z + 0.06), v3(1, 0, 0)); st.add(r);
+    st.add(oval(v3(0, 0.04, a.z + 0.14), v3(0, a.y + 0.09, a.z + 0.06), 0.05, 0.05, MAT.black));
+    stackT(c, 0.85, s0.zs - 0.2, Math.PI / 2, "cote", v3(1, 0, 0));
+    const parts = {};
+    for (const S of ["L", "R"]) { parts[S] = { a: Arm(0.6, 0.03, 0, -0.08, MAT.black), g: Rod(0.02, MAT.rubber) }; c.dyn.add(parts[S].a, parts[S].g); }
+    return () => {
+      for (const S of ["L", "R"]) {
+        const g = grip(F, S), ax = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1).normalize(), lo = g.c.clone().sub(ax.clone().multiplyScalar(0.07));
+        parts[S].g.set(lo, g.c.clone().add(ax.clone().multiplyScalar(0.07)));
+        parts[S].a.set(H[S], v3(H[S].x, lo.y, lo.z).lerp(lo, 0.6));
+      }
+    };
+  };
+  // rotation du buste : appui de poitrine et poignées qui tournent avec le buste, axe vertical au-dessus de la tête
+  PROPS.rotM = c => {
+    const s0 = mseat(c, {}), F = c.F, st = c.stat; c.solve(0);
+    const sp = F.P("spine02"), yT = F.P("head").y + 0.3, top = v3(0, yT, sp.z), post = v3(0, yT, sp.z - 0.42);
+    st.add(oval(v3(0, 0.04, post.z), post, 0.09, 0.11, MAT.black), oval(post, top, 0.08, 0.08, MAT.black, v3(0, 1, 0)), hub(top, UP, 0.08, 0.1, MAT.black), hub(top.clone().add(v3(0, 0.055, 0)), UP, 0.04, 0.02, MAT.knob));
+    st.add(oval(v3(0, 0.035, post.z - 0.2), v3(0, 0.035, post.z + 0.4), 0.11, 0.07, MAT.black, v3(1, 0, 0)));
+    for (const S of ["L", "R"]) { const k = F.P("shin." + S), r = roller(0.16, 0.055); setRoller(r, k.clone().add(v3(0, -0.03, 0.1)), v3(1, 0, 0)); st.add(r); }
+    st.add(oval(v3(0, 0.04, F.P("shin.L").z + 0.2), v3(0, F.P("shin.L").y - 0.03, F.P("shin.L").z + 0.2), 0.06, 0.08, MAT.black), rod(v3(-0.2, F.P("shin.L").y - 0.03, F.P("shin.L").z + 0.16), v3(0.2, F.P("shin.L").y - 0.03, F.P("shin.L").z + 0.16), 0.02, MAT.black));
+    stackT(c, 0.85, s0.zs - 0.35, Math.PI / 2, "cote", v3(1, 0, 0));
+    const pad = cushion(0.34, 0.36, 0.09, v3(), 0, MAT.pad, 0.035), up = Rod(0.03, MAT.black), over = Rod(0.03, MAT.black), hs = [Rod(0.02, MAT.rubber), Rod(0.02, MAT.rubber)], hb = [Rod(0.022, MAT.black), Rod(0.022, MAT.black)];
+    c.dyn.add(pad, up, over, ...hs, ...hb);
+    return () => {
+      const q = F.Qw[F.ix.spine02], fw = v3(0, 0, 1).applyQuaternion(q); fw.y = 0; fw.normalize();
+      const cen = F.P("spine02").clone().add(fw.clone().multiplyScalar(0.18)); cen.y -= 0.02;
+      pad.position.copy(cen); pad.rotation.set(0, Math.atan2(fw.x, fw.z), 0);
+      const t1 = cen.clone().add(fw.clone().multiplyScalar(0.07)), t2 = v3(t1.x, yT, t1.z);
+      up.set(t1, t2); over.set(t2, top);
+      [["L", 0], ["R", 1]].forEach(([S, i]) => { const g = grip(F, S), ax = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1); hs[i].set(g.c.clone().sub(ax.clone().multiplyScalar(0.07)), g.c.clone().add(ax.clone().multiplyScalar(0.07))); hb[i].set(g.c.clone().add(ax.clone().multiplyScalar(0.07)), t1.clone().lerp(t2, 0.12)); });
+    };
+  };
+  // banc à 45° : appui des hanches, repose-pieds, boudin derrière les chevilles
+  PROPS.hyper45 = c => {
+    const F = c.F, st = c.stat; c.solve(0);
+    const { ax, nrm } = chestAxes(F), a = F.P("thigh.L").clone().lerp(F.P("shin.L"), 0.16), legN = nrm.clone();
+    const pc = v3(0, a.y, a.z).add(legN.clone().multiplyScalar(0.125));
+    st.add(padAt(0.38, 0.26, 0.09, pc, ax, legN.clone().negate()));
+    const an = F.P("foot.L"), yF = an.y - 0.08, zF = an.z;
+    st.add(box(0.44, 0.03, 0.3, MAT.black, v3(0, yF - 0.015, zF + 0.04)), box(0.44, 0.006, 0.3, MAT.rubber, v3(0, yF + 0.003, zF + 0.04)));
+    const back = ax.clone().multiplyScalar(-1).add(legN.clone().multiplyScalar(-1)).normalize();
+    const rc = an.clone().add(v3(0, 0.07, -0.09)); rc.x = 0; const r = roller(0.36, 0.055); setRoller(r, rc, v3(1, 0, 0)); st.add(r);
+    const beamLo = v3(0, yF - 0.06, zF + 0.05), beamHi = pc.clone().add(legN.clone().multiplyScalar(0.1));
+    st.add(oval(beamLo, beamHi, 0.09, 0.07, MAT.black, v3(1, 0, 0)), oval(rc.clone().add(v3(0.2, 0, 0)), v3(0.2, yF - 0.04, rc.z), 0.04, 0.04, MAT.black), oval(rc.clone().add(v3(-0.2, 0, 0)), v3(-0.2, yF - 0.04, rc.z), 0.04, 0.04, MAT.black));
+    st.add(oval(v3(0, 0.04, beamLo.z - 0.05), beamLo, 0.08, 0.06, MAT.black), oval(v3(0, 0.04, beamHi.z + 0.12), beamHi, 0.08, 0.06, MAT.black, v3(1, 0, 0)));
+    for (const z of [beamLo.z - 0.05, beamHi.z + 0.12]) st.add(oval(v3(-0.3, 0.035, z), v3(0.3, 0.035, z), 0.1, 0.06, MAT.black, v3(0, 0, 1)));
+    for (const sx of [-1, 1]) st.add(rod(pc.clone().add(v3(sx * 0.24, 0.0, 0.08)), pc.clone().add(v3(sx * 0.24, 0.12, 0.08)), 0.018, MAT.rubber));
+    void back;
+  };
+  // extension du dos assis : boudin derrière le dos sur un levier dont l'axe passe par les hanches
+  PROPS.backExtM = c => {
+    const s0 = mseat(c, { railF: 0.6 }), F = c.F, st = c.stat; c.solve(0);
+    const h = F.P("thigh.R"), H = v3(h.x - 0.24, h.y, h.z);
+    const k = F.P("shin.L").clone().add(F.P("shin.R")).multiplyScalar(0.5), tp = v3(0, k.y + 0.12, k.z - 0.15), r = roller(0.38, 0.06); setRoller(r, tp, v3(1, 0, 0)); st.add(r);
+    st.add(oval(v3(0, 0.04, tp.z + 0.12), v3(0, tp.y, tp.z + 0.1), 0.06, 0.08, MAT.black), rod(v3(-0.2, tp.y, tp.z), v3(0.2, tp.y, tp.z + 0.0), 0.02, MAT.black));
+    const a = F.P("foot.L"); st.add(box(0.5, 0.03, 0.3, MAT.black, v3(0, a.y - 0.09, a.z + 0.04)), oval(v3(0, 0.035, s0.zs), v3(0, a.y - 0.1, a.z + 0.04), 0.08, 0.05, MAT.black, v3(1, 0, 0)));
+    st.add(oval(v3(H.x - 0.03, 0.035, H.z), H.clone().add(v3(-0.03, 0, 0)), 0.08, 0.08, MAT.black));
+    stackT(c, 0.85, s0.zs - 0.3, Math.PI / 2, "cote", v3(1, 0, 0));
+    return jointLever(c, H, F => behindBack(F, 0.19), { len: 0.32 });
+  };
+  // presse à cuisses à 45° : dossier incliné, chariot sur deux rails, plateau sous les pieds (balls : sous l'avant des pieds)
+  PROPS.press45 = (c, o = {}) => {
+    const s0 = mseat(c, { back: true, backL: 0.86, railF: 0.3 }), F = c.F, st = c.stat;
+    const r = v3(0, Math.SQRT1_2, Math.SQRT1_2), m = v3(0, Math.SQRT1_2, -Math.SQRT1_2);
+    const feet = () => { const pts = o.balls ? ["toes.L", "toes.R"] : ["foot.L", "foot.R"]; return F.P(pts[0]).clone().add(F.P(pts[1])).multiplyScalar(0.5); };
+    c.solve(1); const f1 = feet(); c.solve(0); const f0 = feet();
+    // le chariot glisse sur les rails : position le long des rails donnée par les pieds, plateau sous l'avant des pieds (balls) ou sous les pieds entiers
+    const mB = o.balls ? Math.min(f0.dot(m), f1.dot(m)) + 0.16 : f0.dot(m) - 0.06, rOff = o.balls ? 0.06 : 0.1;
+    const lo = f0.clone().sub(r.clone().multiplyScalar(0.5)).sub(m.clone().multiplyScalar(0.3)), hi = f0.clone().add(r.clone().multiplyScalar(1.0)).sub(m.clone().multiplyScalar(0.3));
+    for (const sx of [-1, 1]) {
+      st.add(oval(v3(sx * 0.28, lo.y, lo.z), v3(sx * 0.28, hi.y, hi.z), 0.07, 0.1, MAT.black, v3(1, 0, 0)));
+      st.add(oval(v3(sx * 0.28, 0.04, hi.z), v3(sx * 0.28, hi.y, hi.z), 0.08, 0.08, MAT.black));
+      st.add(oval(v3(sx * 0.28, 0.035, s0.zs - 0.3), v3(sx * 0.28, 0.035, hi.z + 0.2), 0.1, 0.06, MAT.black, v3(1, 0, 0)));
+    }
+    st.add(oval(v3(-0.28, 0.035, hi.z), v3(0.28, 0.035, hi.z), 0.1, 0.06, MAT.black, v3(0, 0, 1)), oval(v3(-0.28, lo.y, lo.z), v3(0.28, lo.y, lo.z), 0.07, 0.07, MAT.black, v3(0, 1, 0)));
+    st.add(oval(v3(0, 0.04, lo.z), v3(0, lo.y, lo.z), 0.08, 0.08, MAT.black));
+    for (const sx of [-1, 1]) st.add(rod(v3(sx * 0.27, s0.ys - 0.03, s0.zs - 0.1), v3(sx * 0.27, s0.ys - 0.03, s0.zs + 0.14), 0.018, MAT.rubber));
+    const sled = new T.Group(), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(v3(-1, 0, 0), m, r.clone().negate())); // repère direct : z vers le pratiquant
+    sled.add(box(0.62, 0.52, 0.04, MAT.black, v3(0, 0.08, 0)), box(0.62, 0.52, 0.006, MAT.rubber, v3(0, 0.08, 0.023)));
+    for (const sx of [-1, 1]) {
+      // flancs du chariot ; disques en haut et en arrière du plateau, pour laisser voir les pieds de profil
+      sled.add(box(0.035, 0.6, 0.4, MAT.orange, v3(sx * 0.33, 0.02, -0.21)));
+      sled.add(rod(v3(sx * 0.35, 0.2, -0.3), v3(sx * 0.62, 0.2, -0.3), 0.025, MAT.steel));
+      const d = shadow(new T.Mesh(new T.CylinderGeometry(0.225, 0.225, 0.04, 28), MAT.plate)); d.rotation.z = Math.PI / 2; d.position.set(sx * 0.46, 0.2, -0.3); sled.add(d);
+    }
+    sled.add(box(0.7, 0.05, 0.4, MAT.orange, v3(0, -0.28, -0.21)));
+    sled.quaternion.copy(q); c.dyn.add(sled);
+    return () => { const f = feet(); sled.position.copy(r).multiplyScalar(f.dot(r) + rOff).add(m.clone().multiplyScalar(mB)); sled.position.x = 0; };
+  };
+  // presse horizontale : dossier incliné, plateau vertical sur un chariot qui recule vers la tour
+  PROPS.pressH = c => {
+    const s0 = mseat(c, { back: true, backL: 0.84, railF: 1.3 }), F = c.F, st = c.stat;
+    c.solve(1); const fB = F.P("foot.L").clone().add(F.P("foot.R")).multiplyScalar(0.5), zT = fB.z + 0.55;
+    stackT(c, 0, zT, 0, "face");
+    st.add(oval(v3(0, 0.36, s0.zs + 0.2), v3(0, 0.36, zT - 0.15), 0.08, 0.08, MAT.black, v3(0, 1, 0)), oval(v3(0, 0.035, s0.zs + 0.2), v3(0, 0.36, s0.zs + 0.2), 0.08, 0.08, MAT.black));
+    for (const sx of [-1, 1]) st.add(rod(v3(sx * 0.27, s0.ys - 0.03, s0.zs - 0.1), v3(sx * 0.27, s0.ys - 0.03, s0.zs + 0.14), 0.018, MAT.rubber));
+    const plate = new T.Group();
+    plate.add(box(0.6, 0.62, 0.04, MAT.black, v3(0, 0, 0)), box(0.6, 0.62, 0.006, MAT.rubber, v3(0, 0, -0.023)), box(0.08, 0.3, 0.3, MAT.black, v3(0, -0.4, 0.14)));
+    c.dyn.add(plate);
+    return () => { const f = F.P("foot.L").clone().add(F.P("foot.R")).multiplyScalar(0.5); plate.position.set(0, f.y + 0.06, f.z + 0.1); plate.rotation.x = -0.17; };
+  };
+  // hack squat : dossier et appuis d'épaules sur un chariot qui glisse sur des rails à 45°, plateau incliné
+  PROPS.hackM = (c, o = {}) => {
+    const F = c.F, st = c.stat;
+    const padAtK = k => { c.solve(k); return behindBack(F, 0.165).c; };
+    const p0 = padAtK(0), p1 = padAtK(1);
+    c.solve(0);
+    const an = F.P("foot.L").clone().add(F.P("foot.R")).multiplyScalar(0.5);
+    st.add(padAt(0.62, 0.5, 0.05, v3(0, an.y - 0.1, an.z + 0.07), v3(0, Math.sin(o.plate ?? 0.33), -Math.cos(o.plate ?? 0.33)).negate(), v3(0, Math.cos(o.plate ?? 0.33), Math.sin(o.plate ?? 0.33)), MAT.black, 0.01));
+    st.add(box(0.8, 0.04, 1.6, MAT.black, v3(0, 0.02, an.z - 0.4)));
+    const parts = { back: cushion(0.4, 0.7, 0.09, v3(), 0, MAT.pad, 0.035), sh: [cushion(0.12, 0.08, 0.24, v3(), 0, MAT.pad, 0.03), cushion(0.12, 0.08, 0.24, v3(), 0, MAT.pad, 0.03)], fr: Rod(0.035, MAT.black), hs: [Rod(0.02, MAT.rubber), Rod(0.02, MAT.rubber)] };
+    c.dyn.add(parts.back, ...parts.sh, parts.fr, ...parts.hs);
+    if (o.pend) { // pendule : levier depuis un pivot en arrière, en haut
+      const P = pivotFor(p0, p1, { z: o.pz ?? -1.05 });
+      st.add(oval(v3(-0.45, 0.04, P.z), v3(-0.45, P.y, P.z), 0.09, 0.1, MAT.black), oval(v3(0.45, 0.04, P.z), v3(0.45, P.y, P.z), 0.09, 0.1, MAT.black), oval(v3(-0.45, P.y, P.z), v3(0.45, P.y, P.z), 0.08, 0.08, MAT.black, v3(0, 1, 0)));
+      st.add(hub(P, v3(1, 0, 0), 0.08, 0.24, MAT.black));
+      stackT(c, 0.85, P.z + 0.3, Math.PI / 2, "cote", v3(1, 0, 0));
+      const lev = Arm(1.0, 0.04, 0, -0.15, MAT.black); c.dyn.add(lev);
+      parts.lev = (cen, n) => lev.set(P, cen.clone().sub(n.clone().multiplyScalar(0.07)));
+    } else {
+      const dir = p1.clone().sub(p0).normalize(), back = v3(0, -dir.z, dir.y); if (back.z > 0) back.negate();
+      const a = p0.clone().sub(dir.clone().multiplyScalar(0.55)).add(back.clone().multiplyScalar(0.12)), b = p1.clone().add(dir.clone().multiplyScalar(0.35)).add(back.clone().multiplyScalar(0.12));
+      for (const sx of [-1, 1]) st.add(oval(v3(sx * 0.2, a.y, a.z), v3(sx * 0.2, b.y, b.z), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
+      st.add(oval(v3(-0.3, 0.04, a.z), v3(-0.2, a.y, a.z), 0.08, 0.08, MAT.black), oval(v3(0.3, 0.04, a.z), v3(0.2, a.y, a.z), 0.08, 0.08, MAT.black));
+      stackT(c, 0.85, a.z, Math.PI / 2, "cote", v3(1, 0, 0));
+    }
+    return () => {
+      const { ax, nrm } = chestAxes(F), q = behindBack(F, 0.165), cen = q.c.clone().add(ax.clone().multiplyScalar(0.06));
+      parts.back.position.copy(cen); parts.back.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(v3(1, 0, 0), ax, v3(1, 0, 0).cross(ax)));
+      const s = F.P("upperarm.L");
+      [-1, 1].forEach((sx, i) => { parts.sh[i].position.set(sx * 0.13, s.y + 0.09, s.z); parts.sh[i].quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(v3(1, 0, 0), ax, v3(1, 0, 0).cross(ax))); });
+      parts.fr.set(cen.clone().add(ax.clone().multiplyScalar(0.34)).sub(nrm.clone().multiplyScalar(0.06)), cen.clone().sub(ax.clone().multiplyScalar(0.36)).sub(nrm.clone().multiplyScalar(0.06)));
+      [["L", 0], ["R", 1]].forEach(([S, i]) => { const g = grip(F, S), ax2 = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1); parts.hs[i].set(g.c.clone().sub(ax2.clone().multiplyScalar(0.07)), g.c.clone().add(ax2.clone().multiplyScalar(0.07))); });
+      if (parts.lev) parts.lev(cen, nrm);
+    };
+  };
+
+  X["hip-thrust-machine"] = {
+    fam: "lie",
+    A: { inc: 30, bh: 0.14, pz: 0.08, st: 0.2, fz: 0.5, nod: -20, a: { W: [0.33, 0.39, 0.2], e: [0.6, 0.5, -0.2], wf: true, p: [-1, 0, 0], d: [0, 0.2, 1], grip: "handle", shrug: 0.3 } },
+    B: { inc: 3, bh: 0.38, pz: 0.05, st: 0.2, fz: 0.5, nod: -40, a: { W: [0.33, 0.64, 0.1], e: [0.6, 0.5, -0.2], wf: true, p: [-1, 0, 0], d: [0, 0.2, 1], grip: "handle", shrug: 0.3 } },
+    props: [["thrustM"]], view: "profil", views: "up", tech: { knee: true, torso: "h" }
+  };
+  X["fessiers-machine"] = {
+    fam: "stand",
+    A: { lean: 35, ptilt: 22, sq: 0.03, bk: 0.05, nod: -18, lL: { st: 0.1 }, lR: { A: [0.1, 0.37, 0.22], fq: [20, 0, 0], kp: [0, 0, 1] }, a: { W: [0.24, 1.08, 0.42], wf: true, e: [0.3, -1, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
+    B: { lean: 35, ptilt: 22, sq: 0.03, bk: 0.05, nod: -18, lL: { st: 0.1 }, lR: { A: [0.1, 0.19, -0.49], fq: [60, 0, 0], kp: [0, -0.3, 1] }, a: { W: [0.24, 1.08, 0.42], wf: true, e: [0.3, -1, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
+    props: [["gluteM"]], view: "profil", views: "up"
+  };
+  const CRUNCHA = { h: [-0.07, 0.14, 0.04], e: [0.3, -0.6, 1], p: [-1, 0, 0], d: [0, 1, 0.1], grip: "handle", shrug: 0.6 };
+  X["crunch-machine"] = {
+    fam: "seat",
+    A: { sh: 0.48, lean: 0, fz: 0.45, fy: 0.0, st: 0.15, nod: 2, a: CRUNCHA },
+    B: { sh: 0.48, lean: 32, ptilt: 6, fz: 0.45, fy: 0.0, st: 0.15, nod: 12, a: CRUNCHA },
+    props: [["crunchM"]], view: "profil", views: "up", tech: { torso: "v" }
+  };
+  const ROTA = { h: [-0.1, -0.15, 0.3], e: [0.5, -1, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 };
+  X["rotation-buste"] = {
+    fam: "seat",
+    A: { sh: 0.5, fz: 0.42, st: 0.14, a: ROTA },
+    B: { sh: 0.5, fz: 0.42, st: 0.14, twist: 48, hturn: 8, a: ROTA },
+    props: [["rotM"]], view: "34", views: "up"
+  };
+  const CROSS = { h: [-0.2, -0.12, 0.13], e: [0.5, -0.7, 0.2], p: [0, 0, -1], d: [-0.7, 0.7, 0], grip: "relax", shrug: 0.4 };
+  X["extension-lombaires"] = {
+    fam: "lie",
+    A: { inc: 135, bh: 0.731, pz: 0.246, ptilt: 70, lean: 82, nod: 12, l: { A: [0.1, 0.21, -0.39], fq: [0, 0, 0], kp: [0, -0.7, 0.7] }, a: CROSS },
+    B: { inc: 135, bh: 0.731, pz: 0.246, ptilt: 0, lean: 0, nod: 0, l: { A: [0.1, 0.21, -0.39], fq: [0, 0, 0], kp: [0, -0.7, 0.7] }, a: CROSS },
+    props: [["hyper45"]], view: "profil", views: "up", tech: { torso: "h" }
+  };
+  X["lombaires-machine"] = {
+    fam: "seat",
+    A: { sh: 0.48, lean: 34, ptilt: 16, nod: 10, fz: 0.48, fy: 0.08, st: 0.15, a: CROSS },
+    B: { sh: 0.48, lean: -8, ptilt: -4, nod: 0, fz: 0.48, fy: 0.08, st: 0.15, a: CROSS },
+    props: [["backExtM"]], view: "profil", views: "up", tech: { torso: "v" }
+  };
+  X["crunch-decline"] = {
+    fam: "lie",
+    A: { ...DEC, nod: 6, a: TEMPES },
+    B: { ...DEC, lean: 40, nod: 16, a: TEMPES },
+    props: [["benchA", { flat: true, front: 0.22, L: 1.12, rollers: [0.48, 0.66] }]], view: "profil", views: "up", tech: { torso: "h" }
+  };
+  // presses à cuisses : le plateau cache le pratiquant de face, d'où un 3/4 pris de derrière
+  const PRESSV = [["profil", "Profil", 90, 8], ["34", "3/4", 120, 22], ["dessus", "Dessus", 95, 55], ["gauche", "Gauche", -120, 22]];
+  const P45 = { inc: 30, bh: 0.335, pz: 0, nod: 14 }, P45A = { W: [0.3, 0.46, 0.1], wf: true, e: [0.5, 0, -1], p: [-1, 0, 0], d: [0, -0.2, 1], grip: "handle", shrug: 0.4 };
+  X.presse = {
+    fam: "lie",
+    A: { ...P45, l: { A: [0.12, 0.874, 0.424], fq: [-135, 0, 0], kp: [0.15, 0.7, -0.7] }, a: P45A },
+    B: { ...P45, l: { A: [0.12, 1.09, 0.64], fq: [-135, 0, 0], kp: [0.15, 0.7, -0.7] }, a: P45A },
+    props: [["press45"]], view: "profil", views: PRESSV, tech: { knee: true }
+  };
+  X["mollets-presse"] = {
+    fam: "lie",
+    A: { ...P45, l: { A: [0.12, 1.092, 0.642], fq: [-146, 0, 0], kp: [0.15, 0.7, -0.7] }, a: P45A },
+    B: { ...P45, l: { A: [0.12, 1.092, 0.642], fq: [-86, 0, 0], kp: [0.15, 0.7, -0.7] }, a: P45A },
+    props: [["press45", { balls: true }]], view: "profil", views: PRESSV
+  };
+  X["presse-horizontale"] = {
+    fam: "seat",
+    A: { sh: 0.45, lean: -22, ptilt: -10, nod: 10, l: { A: [0.12, 0.66, 0.6], fq: [-80, 0, 0], kp: [0.1, 1, 0.2] }, a: { W: [0.3, 0.5, 0.06], wf: true, e: [0.5, 0, -1], p: [-1, 0, 0], d: [0, -0.3, 1], grip: "handle", shrug: 0.4 } },
+    B: { sh: 0.45, lean: -22, ptilt: -10, nod: 10, l: { A: [0.12, 0.66, 0.9], fq: [-80, 0, 0], kp: [0.1, 1, 0.2] }, a: { W: [0.3, 0.5, 0.06], wf: true, e: [0.5, 0, -1], p: [-1, 0, 0], d: [0, -0.3, 1], grip: "handle", shrug: 0.4 } },
+    props: [["pressH"]], view: "profil", views: PRESSV, tech: { knee: true }
+  };
+  const HACKA = { h: [0.13, 0.1, 0.08], e: [0.6, -1, 0.2], p: [-1, 0, 0], d: [0, 0.3, 1], grip: "handle", shrug: 0.5 };
+  X["hack-squat"] = {
+    fam: "stand",
+    A: { at: [0, -0.019, -0.161], lean: -45, ptilt: -40, nod: 22, l: { A: [0.12, 0.14, 0.2], fq: [-18, 0, 0], kp: [0.15, 0, 1] }, a: HACKA },
+    B: { at: [0, -0.276, 0.096], lean: -45, ptilt: -30, nod: 22, l: { A: [0.12, 0.14, 0.2], fq: [-18, 0, 0], kp: [0.15, 0, 1] }, a: HACKA },
+    props: [["hackM"]], view: "profil", views: "up", tech: { knee: true }
+  };
+  X["pendulum-squat"] = {
+    fam: "stand",
+    A: { at: [0, -0.017, -0.1], lean: -18, ptilt: -12, nod: 8, l: { A: [0.12, 0.14, 0.25], fq: [-14, 0, 0], kp: [0.15, 0, 1] }, a: HACKA },
+    B: { at: [0, -0.42, 0.06], lean: -8, ptilt: 8, nod: 0, l: { A: [0.12, 0.14, 0.25], fq: [-14, 0, 0], kp: [0.15, 0, 1] }, a: HACKA },
+    props: [["hackM", { pend: true, plate: 0.25 }]], view: "profil", views: "up", tech: { knee: true }
+  };
 })();

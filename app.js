@@ -4,7 +4,7 @@
 {
 "use strict";
 
-const VERSION = "4.4";
+const VERSION = "4.5";
 const KEY = "appli-sport-v3";
 const OLD_KEY = "appli-sport-proto-v1"; // prototype (V1, V2) : seuls la salle et les réglages personnels sont repris
 const DAY = 864e5;
