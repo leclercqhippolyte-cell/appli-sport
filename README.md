@@ -27,9 +27,14 @@ permet d'exporter une sauvegarde (fichier JSON) et de la restaurer, par exemple 
   bibliothèque, avec le muscle en cours présélectionné et les suggestions en tête (favoris, zones pas encore faites,
   exercices déjà pratiqués). Un appui ouvre la fiche, « Ajouter » met l'exercice dans la séance.
 - Fin de séance : mise à jour de la séance suivie, ou création d'une séance avec les exercices faits.
-- Historique : détail de chaque séance (charges, récupération moyenne) ; une séance ouverte peut être supprimée
-  (confirmation, puis annulation possible quelques secondes). Les charges de la dernière fois, la séance conseillée et
-  les compteurs suivent, y compris la saisie pré-remplie d'une séance en cours ; les séances enregistrées ne changent pas.
+- Historique : détail de chaque séance (charges, récupération moyenne). Dans une séance ouverte :
+  - « Changer » remplace un exercice noté par erreur, en gardant ses séries (charges, répétitions, heures, récupérations).
+    Les rangs sont refaits, et la séance enregistrée liée (suivie, ou créée à la fin) peut être corrigée en même temps ;
+    si le bon exercice est déjà dans la séance, les séries sont réunies.
+  - « Supprimer cette séance » la retire de l'historique ; les séances enregistrées ne changent pas.
+
+  Dans les deux cas : confirmation, puis annulation possible quelques secondes. Les charges de la dernière fois, la séance
+  conseillée et les compteurs suivent, y compris la saisie pré-remplie d'une séance en cours.
 - Paramètres : matériel présent dans la salle (les autres exercices sont masqués), réglages par exercice,
   temps de récupération visé, installation, sauvegarde et restauration.
 

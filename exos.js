@@ -199,7 +199,7 @@ const EXERCISES = [
     err: "Avancer les épaules en fin de mouvement."
   },
   {
-    id: "ecarte-poulie", n: "Écarté à la poulie vis-à-vis", g: "pecs", z: "pec-bas", s: ["delt-ant"], need: ["vis-a-vis"], rg: ["poulie", "accessoire"],
+    id: "ecarte-poulie", n: "Écarté à la poulie vis-à-vis (de\u00a0haut\u00a0en\u00a0bas)", g: "pecs", z: "pec-bas", s: ["delt-ant"], need: ["vis-a-vis"], rg: ["poulie", "accessoire"],
     d: "Isolation des pectoraux avec une tension constante. Poulies en position haute pour cibler le bas.",
     how: [
       "Poulies en haut, faites un pas en avant, buste légèrement penché.",
@@ -221,7 +221,7 @@ const EXERCISES = [
     err: "Laisser les poulies tirer les bras trop loin en arrière."
   },
   {
-    id: "ecarte-poulie-basse", n: "Écarté à la poulie basse (de bas en haut)", g: "pecs", z: "pec-haut", s: ["delt-ant"], need: ["vis-a-vis"], rg: ["poulie", "accessoire"],
+    id: "ecarte-poulie-basse", n: "Écarté à la poulie basse (de\u00a0bas\u00a0en\u00a0haut)", g: "pecs", z: "pec-haut", s: ["delt-ant"], need: ["vis-a-vis"], rg: ["poulie", "accessoire"],
     d: "Poulies en position basse : les mains montent vers le haut de la poitrine pour cibler le haut des pectoraux.",
     how: [
       "Poulies au plus bas, un pas en avant, buste droit.",

@@ -4,7 +4,7 @@
 {
 "use strict";
 
-const VERSION = "4.8";
+const VERSION = "4.9";
 const KEY = "appli-sport-v3";
 const OLD_KEY = "appli-sport-proto-v1"; // prototype (V1, V2) : seuls la salle et les réglages personnels sont repris
 const DAY = 864e5;
@@ -90,8 +90,9 @@ const IC = {
 let S = null;
 // filtres d'une liste d'exercices ; auto : le muscle a été présélectionné par l'appli, une recherche l'enlève
 const noF = (g = "") => ({ q: "", g, z: "", eq: "", fav: false, all: false, auto: !!g });
-// f : filtres de la page Exercices ; pick : choix d'un exercice pour la séance en cours ("live") ou en édition ("tpl"), avec ses filtres fp
-const U = { v: "home", tab: "home", back: [], sc: {}, f: noF(), fp: noF(), tq: "", tg: "", pick: null, id: null, draft: null, open: null, kg: 20, reps: 10, pf: null, p0: "", edit: false, fc: "new", fn: "", rgId: null };
+// f : filtres de la page Exercices ; pick : choix d'un exercice, avec ses filtres fp, pour la séance en cours ("live"),
+// pour une séance en édition ("tpl") ou à la place de l'exercice swap d'une séance passée ("hist")
+const U = { v: "home", tab: "home", back: [], sc: {}, f: noF(), fp: noF(), tq: "", tg: "", pick: null, id: null, draft: null, open: null, kg: 20, reps: 10, pf: null, p0: "", edit: false, fc: "new", fn: "", rgId: null, swap: null };
 const flt = () => (U.pick ? U.fp : U.f);
 let undoFn = null;
 
@@ -162,6 +163,10 @@ function rgText(id) {
 }
 
 // ---------- historique ----------
+// exercice tel qu'il est gardé dans une séance terminée ; setPos lui donne ensuite son rang
+const histItem = (id, plan, sets) => { const e = ex(id); return { ex: id, n: e.n, g: e.g, pos: 0, plan, sets, ...(e.time && { unit: "s" }), ...(e.assist && { assist: true }) }; };
+// rang de chaque exercice parmi ceux du même groupe musculaire, dans l'ordre de la séance
+function setPos(items) { const cnt = {}; for (const i of items) { const g = (ex(i.ex) || i).g; i.pos = cnt[g] = (cnt[g] || 0) + 1; } return items; }
 function usual(id, pos) {
   for (const h of S.hist) for (const it of h.items) if (it.ex === id && it.pos === pos && it.sets.length) return { ...it, at: h.at };
   return null;
@@ -184,6 +189,8 @@ function tplItem(id, pos) {
   const u = usual(id, pos), l = u || lastOf(id), t = l && topSet(l.sets, id);
   return { ex: id, sets: u ? u.sets.length : 3, reps: t ? t.reps : isTime(id) ? 30 : 10, kg: t ? t.kg : isBW(id) || isTime(id) ? 0 : 20 };
 }
+// mêmes exercices, dans le même ordre
+const sameEx = (a, b) => a.map(x => x.ex).join() === b.map(x => x.ex).join();
 const samePos = (items, g) => items.filter(x => ex(x.ex).g === g).length + 1;
 const lastDone = id => (S.hist.find(h => h.tpl === id) || {}).at || null;
 function nextTpl() {
@@ -337,19 +344,19 @@ function exRow(e, s) {
       : s.u ? `À cette position (${rel(s.u.at)}) : <b>${fmtSets(s.u.sets, e.id)}</b>`
       : s.l ? `En ${ordF(s.l.pos)} position (${rel(s.l.at)}) : <b>${fmtSets(s.l.sets, e.id)}</b>` : "";
     extra = (s.newZ && !s.it && zs ? `<span class="tags sm"><span class="tag">Zone pas encore faite : ${esc(zs)}</span></span>` : "") + (ref ? `<span class="ph">${ref}</span>` : "");
-  } else if (U.pick) {
+  } else if (U.pick && U.pick !== "hist") {
     const pos = pickPos(e), u = usual(e.id, pos);
     extra = `<span class="ph">En ${ordF(pos)} position : ${u ? `<b>${fmtSets(u.sets, e.id)}</b>` : "jamais fait"}</span>`;
   }
   if (!ok) extra += '<span class="tags sm"><span class="tag">Pas dans ma salle</span></span>';
-  return `<li class="row${ok ? "" : " dim"}"><button class="grow left exb" data-a="fiche" data-id="${e.id}">${body([e.z], e.s, SIDE[e.z], "mini")}<span class="tx"><b>${s && s.fav ? favName(e.n) : esc(e.n)}</b><span class="mut">${esc(grp(e.g).n)}${zs ? " · " + esc(zs) : ""} · ${esc(eqShort(e))}</span>${extra}</span></button>${U.pick ? `<button class="btn pri" data-a="pickadd" data-id="${e.id}">${s && s.it ? "Y aller" : "Ajouter"}</button>` : favBtn(e.id)}</li>`;
+  return `<li class="row${ok ? "" : " dim"}"><button class="grow left exb" data-a="fiche" data-id="${e.id}">${body([e.z], e.s, SIDE[e.z], "mini")}<span class="tx"><b>${s && s.fav ? favName(e.n) : esc(e.n)}</b><span class="mut">${esc(grp(e.g).n)}${zs ? " · " + esc(zs) : ""} · ${esc(eqShort(e))}</span>${extra}</span></button>${isSwapped(e.id) ? '<span class="tag">Actuel</span>' : U.pick ? `<button class="btn pri" data-a="pickadd" data-id="${e.id}">${U.pick === "hist" ? "Choisir" : s && s.it ? "Y aller" : "Ajouter"}</button>` : favBtn(e.id)}</li>`;
 }
 function fillLib() {
   const ul = $("#exlist");
   if (!ul) return;
   const all = flt().all, list = filtered(), hid = all ? 0 : EXERCISES.filter(e => matches(e) && !avail(e)).length, off = EXERCISES.some(e => !avail(e));
   $("#excount").textContent = list.length ? plural(list.length, "exercice") : "";
-  const rows = U.pick === "live" ? suggest(list).map(s => exRow(s.e, s)) : list.map(e => exRow(e));
+  const rows = U.pick === "live" ? suggest(list).map(s => exRow(s.e, s)) : (U.pick === "hist" ? nearFirst(list) : list).map(e => exRow(e));
   ul.innerHTML = fr(rows.join("") || '<li class="mut">Aucun exercice ne correspond. Essayez un autre filtre.</li>');
   $("#exhid").innerHTML = fr(hid ? `${plural(hid, "exercice")} masqué${hid > 1 ? "s" : ""} : matériel absent de votre salle. <button class="link" data-a="fall">Afficher</button>`
     : all && off ? `Les exercices impossibles dans votre salle sont affichés. <button class="link" data-a="fall">Les masquer</button>` : "");
@@ -366,7 +373,9 @@ const exBrowser = () => `<div class="filters">
     <div id="fchips">${filterChips()}</div>
   </div><p class="mut" id="excount"></p><ul class="list" id="exlist"></ul><p class="note" id="exhid"></p>`;
 function vLib() {
-  return (U.pick ? `<header class="top bar">${backBtn()}<h1 class="sm">Choisir un exercice</h1></header>` : `<header class="top"><h1>Exercices</h1></header>`) + exBrowser();
+  const head = U.pick === "hist" ? `<header class="top bar">${backBtn()}<h1 class="sm">Choisir le bon exercice</h1></header><p class="mut intro">${swapNote()}</p>`
+    : U.pick ? `<header class="top bar">${backBtn()}<h1 class="sm">Choisir un exercice</h1></header>` : `<header class="top"><h1>Exercices</h1></header>`;
+  return head + exBrowser();
 }
 
 function vFiche() {
@@ -374,7 +383,7 @@ function vFiche() {
   for (const h of S.hist) for (const it of h.items) if (it.ex === e.id && mine.length < 4) mine.push({ ...it, at: h.at });
   // rang de l'exercice dans la séance en cours s'il y est déjà (affiché, ou retrouvé dans le choix), et sa position
   const k = !L || (U.pick && U.pick !== "live") ? -1 : U.pick ? L.items.findIndex(x => x.ex === e.id) : L.items[L.i] && L.items[L.i].ex === e.id ? L.i : -1;
-  const pp = k >= 0 ? posOf(k) : U.pick ? pickPos(e) : 0;
+  const sw = U.pick === "hist", pp = k >= 0 ? posOf(k) : U.pick && !sw ? pickPos(e) : 0;
   const d3 = has3D(e.id), on = d3 ? View3D.playing() : window.Anim && Anim.playing();
   const tech = (d3 ? View3D.legendItems(e.id).length : window.Anim && Anim.hasTech(e.id)) ? `<button class="techb" id="atech" data-a="atech" aria-pressed="${!!S.ui.tech}" aria-controls="anim-leg">${IC.angle}Données techniques</button>` : "";
   const playB = `<button class="ico" id="aplay" data-a="aplay" aria-label="${on ? "Mettre l'animation en pause" : "Lancer l'animation"}">${on ? IC.pause : IC.play}</button>`;
@@ -388,10 +397,11 @@ function vFiche() {
   const rg = (rs ? `<span>${esc(rs)}</span>` : `<span class="mut">${e.rg.length ? "À noter : " + esc(e.rg.map(f => REGLAGES[f][1].toLowerCase()).join(", ")) : "Rien de noté"}</span>`)
     + `<button class="link" data-a="rgedit" data-id="${e.id}">${rs ? "Modifier" : "Noter mes réglages"}</button>`;
   const pu = U.pick && usual(e.id, pp);
-  const call = U.pick && k >= 0 ? `<p class="callout">Déjà dans la séance${L.items[k].sets.length ? ` : <b>${fmtSets(L.items[k].sets, e.id)}</b>` : ""}.</p>`
+  const call = sw ? `<p class="callout">${isSwapped(e.id) ? "C'est l'exercice actuellement noté dans cette séance." : swapNote()}</p>`
+    : U.pick && k >= 0 ? `<p class="callout">Déjà dans la séance${L.items[k].sets.length ? ` : <b>${fmtSets(L.items[k].sets, e.id)}</b>` : ""}.</p>`
     : U.pick ? `<p class="callout">Ajouté maintenant, ce serait le ${ord(pp)} exercice pour ${esc(g.a)}. ${pu ? `Dernière fois à cette position (${rel(pu.at)}) : <b>${fmtSets(pu.sets, e.id)}</b>.` : "Jamais fait à cette position."}</p>` : "";
-  const acts = U.pick
-    ? `<button class="btn big pri" data-a="pickadd" data-id="${e.id}">${U.pick === "tpl" ? "Ajouter à la séance" : k >= 0 ? "Aller à cet exercice" : "Ajouter à ma séance en cours"}</button>`
+  const acts = isSwapped(e.id) ? "" : sw ? `<button class="btn big pri" data-a="pickadd" data-id="${e.id}">Choisir cet exercice</button>`
+    : U.pick ? `<button class="btn big pri" data-a="pickadd" data-id="${e.id}">${U.pick === "tpl" ? "Ajouter à la séance" : k >= 0 ? "Aller à cet exercice" : "Ajouter à ma séance en cours"}</button>`
     : `<button class="btn big pri" data-a="${L ? "addlive" : "freewith"}" data-id="${e.id}">${L ? "Faire maintenant" : "Démarrer une séance avec"}</button><button class="btn" data-a="totpl" data-id="${e.id}">Ajouter à une séance enregistrée</button>`;
   return `<header class="top bar">${backBtn()}<h1 class="sm">${esc(e.n)}</h1>${favBtn(e.id)}</header>
   ${anim}<p class="lead">${esc(e.d)}</p>
@@ -406,7 +416,7 @@ function vFiche() {
   <h2 class="mt">Bien l'exécuter</h2><ol class="how">${e.how.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
   <p class="warn"><b>À éviter :</b> ${esc(e.err)}</p>
   <h2 class="mt">Mes dernières fois</h2>${mine.length ? `<ul class="hd">${mine.map(m => `<li><span class="d">${esc(dateF(m.at))} · ${ord(m.pos)} exercice pour ${esc(g.a)}</span><b>${fmtSets(m.sets, e.id)}</b></li>`).join("")}</ul>` : '<p class="mut">Pas encore fait.</p>'}
-  <div class="actions${U.pick ? " stick" : ""}">${acts}</div>`;
+  ${acts ? `<div class="actions${U.pick ? " stick" : ""}">${acts}</div>` : ""}`;
 }
 
 function vTpls() {
@@ -541,7 +551,7 @@ function restAvg(sets) {
 function histRow(h, open) {
   const nsets = h.items.reduce((a, i) => a + i.sets.length, 0), v = vol(h.items);
   return `<li class="row col"><button class="left" data-a="hopen" data-id="${esc(h.id)}" aria-expanded="${!!open}"><span class="d">${esc(dateF(h.at))} · ${Math.max(1, Math.round(h.dur / 60))} min</span><b>${esc(h.name)}</b><span class="mut">${plural(h.items.length, "exercice")} · ${plural(nsets, "série")}${v ? ` · ${num(v)} kg soulevés` : ""}</span></button>
-  ${open ? `<ol class="hd">${h.items.map(i => { const gg = grp((ex(i.ex) || i).g); return `<li><b>${esc(exName(i.ex, i))}</b><span class="mut">${gg ? `${ord(i.pos)} exercice pour ${esc(gg.a)} · ` : ""}${fmtSets(i.sets, i.ex)}</span>${restAvg(i.sets)}</li>`; }).join("")}</ol><button class="btn danger" data-a="hdel" data-id="${esc(h.id)}">Supprimer cette séance</button>` : ""}</li>`;
+  ${open ? `<ol class="hd ed">${h.items.map((i, k) => { const gg = grp((ex(i.ex) || i).g), n = esc(exName(i.ex, i)); return `<li><div class="tx"><b>${n}</b>${gg ? `<span class="mut">${ord(i.pos)} exercice pour ${esc(gg.a)}</span>` : ""}<span>${fmtSets(i.sets, i.ex)}</span>${restAvg(i.sets)}</div><button class="link" data-a="swap" data-id="${esc(h.id)}" data-k="${k}" aria-label="Changer l'exercice : ${n}">Changer</button></li>`; }).join("")}</ol><button class="btn danger" data-a="hdel" data-id="${esc(h.id)}">Supprimer cette séance</button>` : ""}</li>`;
 }
 function vHist() {
   const n30 = S.hist.filter(h => h.at > Date.now() - 30 * DAY).length;
@@ -687,16 +697,10 @@ function finish() {
   L.rest = null; // pas de récupération après la dernière série
   const done = doneItems();
   if (!done.length) return;
-  const cnt = {}, end = Date.now();
-  const items = done.map(x => {
-    const e = ex(x.ex), g = e.g; cnt[g] = (cnt[g] || 0) + 1;
-    const it = { ex: x.ex, n: e.n, g, pos: cnt[g], plan: x.t || null, sets: x.sets.map(s => ({ kg: s.kg, reps: s.reps, at: s.at, rest: s.rest })) };
-    if (e.time) it.unit = "s";
-    if (e.assist) it.assist = true;
-    return it;
-  });
+  const end = Date.now();
+  const items = setPos(done.map(x => histItem(x.ex, x.t || null, x.sets.map(s => ({ kg: s.kg, reps: s.reps, at: s.at, rest: s.rest })))));
   const asTpl = items.map(x => { const t = topSet(x.sets, x.ex); return { ex: x.ex, sets: x.sets.length, reps: t.reps, kg: t.kg }; });
-  const T = S.tpls.find(t => t.id === L.tpl), same = T && T.items.map(x => x.ex).join() === items.map(x => x.ex).join();
+  const T = S.tpls.find(t => t.id === L.tpl), same = T && sameEx(T.items, items);
   let tpl = T ? T.id : null, name = L.name, msg = "Séance enregistrée";
   if (T && !same && U.fc === "upd") { T.items = asTpl; msg = `Séance « ${T.name} » mise à jour`; }
   if (U.fc === "new" && !same) {
@@ -715,6 +719,50 @@ function rgSave() {
   for (const f of rgFields(e)) { const i = $("#rg-" + f), v = i ? i.value.trim() : ""; if (v) r[f] = v; }
   if (Object.keys(r).length) S.gym.rg[e.id] = r; else delete S.gym.rg[e.id];
   closeSheet(); save(); render(); toast(`Réglages enregistrés : ${e.n}`);
+}
+
+// ---------- changer l'exercice d'une séance passée : U.pick = "hist", U.swap = { id: séance, k: rang de l'exercice } ----------
+// Ts : séances enregistrées qui contiennent le même exercice, si elles sont liées à cette séance (suivie, ou créée à la fin)
+function swapCtx() {
+  const h = U.swap && S.hist.find(x => x.id === U.swap.id), it = h && h.items[U.swap.k];
+  return it ? { h, it, k: U.swap.k, Ts: S.tpls.filter(t => t.items.some(x => x.ex === it.ex) && (t.id === h.tpl || sameEx(t.items, h.items))) } : null;
+}
+// liste où l'exercice k devient make(k) ; si id y est déjà ailleurs, les deux n'en font plus qu'un (join), à la place du premier
+function putEx(items, k, id, make, join) {
+  const r = items.slice(), j = items.findIndex((x, n) => n !== k && x.ex === id);
+  if (j < 0) r[k] = make(items[k]);
+  else { r[Math.min(j, k)] = join(items[k], items[j]); r.splice(Math.max(j, k), 1); }
+  return r;
+}
+// remplace l'exercice en gardant les séries, comme si le bon avait été choisi pendant la séance ; renvoie de quoi annuler
+function swapEx({ h, k, it, Ts }, id, fixTpl) {
+  const undo = [h, ...Ts].map(o => [o, o.items]);
+  h.items = setPos(putEx(h.items.map(x => ({ ...x })), k, id, a => histItem(id, a.plan, a.sets),
+    (a, b) => histItem(id, b.plan || a.plan, [...a.sets, ...b.sets].sort((x, y) => x.at - y.at))));
+  if (fixTpl) for (const t of Ts) t.items = putEx(t.items, t.items.findIndex(x => x.ex === it.ex), id, a => ({ ...a, ex: id }), (a, b) => ({ ...topSet([a, b], id), ex: id, sets: a.sets + b.sets }));
+  return () => { for (const [o, items] of undo) o.items = items; };
+}
+// l'exercice à remplacer d'abord, puis ceux qui se font avec le même matériel : les plus faciles à confondre
+function nearFirst(list) {
+  const c = swapCtx(), a = c && ex(c.it.ex), eq = a ? a.need.flat() : [];
+  const near = e => (e === a ? 2 : e.need.flat().some(q => eq.includes(q)) || (e.bw && a && a.bw) ? 1 : 0);
+  return list.slice().sort((x, y) => near(y) - near(x));
+}
+const isSwapped = id => { const c = U.pick === "hist" && swapCtx(); return !!c && c.it.ex === id; };
+const swapNote = () => { const c = swapCtx(); return c ? `À la place de « ${esc(exName(c.it.ex, c.it))} ». ${c.it.sets.length > 1 ? "Séries conservées" : "Série conservée"} : <b class="blk">${fmtSets(c.it.sets, c.it.ex)}</b>` : ""; };
+function askSwap(id) {
+  const c = swapCtx(), e = ex(id);
+  if (!c || !e) return;
+  const { h, k, it, Ts } = c, twin = h.items.find((x, n) => n !== k && x.ex === id), notes = [];
+  if (twin) notes.push(`Cet exercice est déjà dans la séance (${plural(twin.sets.length, "série")}) : toutes les séries seront réunies.`);
+  if (isTime(id) !== (it.unit === "s")) notes.push(isTime(id) ? "Cet exercice se compte en secondes : vos répétitions deviennent des secondes." : "Cet exercice se compte en répétitions : vos secondes deviennent des répétitions.");
+  if (isAssist(id) !== !!it.assist) notes.push(isAssist(id) ? "La charge notée devient l'aide de la machine." : "L'aide notée devient la charge soulevée.");
+  // coché d'office si l'exercice n'était pas prévu : c'est cette erreur qui l'a mis dans la séance enregistrée
+  const fix = Ts.length ? `<label class="opt chk"><input type="checkbox" id="swap-tpl"${it.plan ? "" : " checked"}><span class="tx"><b>Corriger aussi ${Ts.length > 1 ? "les séances enregistrées" : "la séance enregistrée"}</b><span class="mut">${Ts.map(t => `« ${esc(t.name)} »`).join(", ")}</span></span></label>` : "";
+  sheet(`<h2>Changer l'exercice ?</h2>
+    <dl class="facts"><dt>Avant</dt><dd class="mut">${esc(exName(it.ex, it))}</dd><dt>Après</dt><dd>${esc(e.n)}</dd><dt>Séries</dt><dd>${fmtSets(it.sets, id)}</dd></dl>
+    <p>${it.sets.length > 1 ? "Vos séries sont conservées et serviront" : "Votre série est conservée et servira"} de référence pour le nouvel exercice.</p>${notes.map(t => `<p>${t}</p>`).join("")}
+    ${fix}<button class="btn big pri" data-a="swapok" data-id="${e.id}">Changer l'exercice</button><button class="btn" data-a="close">Annuler</button>`);
 }
 
 // ---------- sauvegarde : export et restauration d'un fichier JSON ----------
@@ -828,7 +876,8 @@ const ACT = {
   next: () => { const L = S.live; if (L.i < L.items.length - 1) { L.i++; save(); render(); top(); } else ACT.sug(); },
   sug: () => { U.edit = false; U.pick = "live"; U.fp = noF(liveGroup()); nav("sug"); },
   pickadd: id => {
-    if (U.pick === "tpl" && U.draft) {
+    if (U.pick === "hist") askSwap(id);
+    else if (U.pick === "tpl" && U.draft) {
       U.draft.items.push(tplItem(id, samePos(U.draft.items, ex(id).g)));
       U.pick = null; U.back = ["tpls"]; U.v = "tpl"; render();
       $("#main").scrollTop = 1e6;
@@ -890,6 +939,21 @@ const ACT = {
     const [h] = S.hist.splice(i, 1);
     U.open = null; reprep(); save(); render();
     toast("Séance supprimée", () => { S.hist.splice(i, 0, h); U.open = h.id; reprep(); });
+  },
+  swap: (id, k) => {
+    U.swap = { id, k };
+    const c = swapCtx(), e = c && (ex(c.it.ex) || c.it);
+    if (!c) return;
+    U.pick = "hist"; U.fp = noF(grp(e.g) ? e.g : ""); nav("lib");
+  },
+  swapok: id => {
+    const c = swapCtx(), box = $("#swap-tpl"), fix = !!(box && box.checked);
+    closeSheet();
+    if (!c) return;
+    const undo = swapEx(c, id, fix);
+    U.open = c.h.id; reprep(); save();
+    nav("hist", true); $("#main").scrollTop = U.sc.hist || 0;
+    toast(fix ? "Exercice changé, séance enregistrée aussi" : "Exercice changé", () => { undo(); reprep(); });
   },
   gym: () => nav("gym"),
   rgs: () => nav("rgs"),
