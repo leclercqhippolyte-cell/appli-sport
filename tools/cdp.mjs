@@ -327,6 +327,96 @@ try {
   await click('[data-a="discardok"]'); await sleep(200);
   check("historique complet pour la suite", (await hids()) === ids0 && (await data()).live === null);
 
+  // ---------- changer l'exercice d'une séance passée ----------
+  const snap = async () => { await flush(); const x = await data(); return { hist: x.hist, tpls: x.tpls }; };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const swap = async (k, exId, muscle) => { // « Changer » sur l'exercice k de la séance ouverte, puis « Choisir »
+    await click(`[data-a="swap"][data-k="${k}"]`); await sleep(150);
+    if (muscle != null) { await click(`[data-a="fg"][data-id="${muscle}"]`); await sleep(100); }
+    await click(`[data-a="pickadd"][data-id="${exId}"]`); await sleep(150);
+  };
+  const haut = l => l.find(t => t.name === "Haut du corps");
+  const avant = await snap(), src = avant.hist[1];
+  let ap;
+  await click('#tabs [data-id="hist"]'); await sleep(150);
+  await hopen(1); await sleep(100);
+  check("changer : un bouton par exercice de la séance ouverte", (await evalJs(`document.querySelectorAll('[data-a="swap"]').length`)) === src.items.length && src.items.length === 4);
+  await click('[data-a="swap"][data-k="1"]'); await sleep(200);
+  await shot("changer-choix");
+  check("changer : même muscle présélectionné, exercice et séries rappelés", (await pressed()) === "Pectoraux,Toutes les zones" && (await text(".intro")).includes("« Développé incliné aux haltères »") && (await text(".intro")).includes("24 kg × 10"));
+  check("changer : exercice actuel en tête et pas proposé, puis ceux au même matériel", (await listed())[0] === "di-halteres" && (await text("#exlist li:first-child")).includes("Actuel") && !(await has('[data-a="pickadd"][data-id="di-halteres"]')) && (await listed())[1] === "dc-halteres");
+  await click('[data-a="back"]'); await sleep(150);
+  check("changer : le retour ramène à la séance ouverte", (await has('[data-a="hdel"]')) && !(await evalJs(`document.querySelector("#tabs").hidden`)));
+  await click('[data-a="swap"][data-k="1"]'); await sleep(150);
+  await click('[data-a="fiche"][data-id="ecarte-poulie"]'); await sleep(300);
+  check("changer : la fiche s'ouvre avec le rappel et le bouton de choix", (await text(".callout")).includes("À la place de « Développé incliné aux haltères »") && (await text(".actions")).trim() === "Choisir cet exercice");
+  await click('[data-a="pickadd"]'); await sleep(150);
+  await shot("changer-confirmation");
+  const conf = await text("#sheet");
+  check("changer : confirmation avec avant, après, séries et séance enregistrée", ["Développé incliné aux haltères", "Écarté à la poulie vis-à-vis", "24 kg × 10", "« Haut du corps »"].every(x => conf.includes(x)) && (await evalJs(`document.querySelector("#swap-tpl").checked`)));
+  await click('[data-a="close"]'); await sleep(100);
+  check("changer : « Annuler » ne change rien", same(await snap(), avant));
+  await click('[data-a="pickadd"]'); await sleep(150);
+  await click('[data-a="swapok"]'); await sleep(200);
+  ap = await snap();
+  check("changer : exercice remplacé, séries intactes (charges, répétitions, heures, récups)", ap.hist[1].items[1].ex === "ecarte-poulie" && ap.hist[1].items[1].n.startsWith("Écarté à la poulie") && ap.hist[1].items[1].pos === 2 && same(ap.hist[1].items[1].sets, src.items[1].sets));
+  check("changer : autres exercices et autres séances intacts", same(ap.hist[0], avant.hist[0]) && same({ ...ap.hist[1], items: 0 }, { ...src, items: 0 }) && [0, 2, 3].every(k => same(ap.hist[1].items[k], src.items[k])));
+  check("changer : séance enregistrée corrigée, les autres non", same(haut(ap.tpls).items, haut(avant.tpls).items.map(x => (x.ex === "di-halteres" ? { ...x, ex: "ecarte-poulie" } : x))) && same(ap.tpls.filter(t => t.name !== "Haut du corps"), avant.tpls.filter(t => t.name !== "Haut du corps")));
+  check("changer : retour à la séance ouverte, à jour", (await text(".hd")).includes("Écarté à la poulie vis-à-vis") && !(await text(".hd")).includes("Développé incliné"));
+  await click('#tabs [data-id="lib"]'); await sleep(100);
+  await click('[data-a="fiche"][data-id="ecarte-poulie"]'); await sleep(150);
+  check("changer : les charges comptent pour le nouvel exercice", (await text(".pos")).includes("24 kg × 10"));
+  await click('[data-a="back"]'); await sleep(100);
+  await click('[data-a="fiche"][data-id="di-halteres"]'); await sleep(150);
+  check("changer : et plus pour l'ancien", (await text("#main")).includes("Pas encore fait"));
+  await click('[data-a="undo"]'); await sleep(150);
+  check("changer, puis annuler : tout revient comme avant", same(await snap(), avant));
+  await click('[data-a="back"]'); await sleep(100);
+
+  // autre muscle, pendant une séance en cours dont la charge pré-remplie vient de la séance corrigée
+  await click('#tabs [data-id="home"]'); await sleep(150);
+  await click('.hero [data-a="start"]'); await sleep(250);
+  const kg0 = await val("#in-kg");
+  await click('[data-a="min"]'); await sleep(100);
+  await click('#tabs [data-id="hist"]'); await sleep(100);
+  await hopen(0); await sleep(100);
+  await swap(0, "ext-corde", "triceps");
+  check("changer : exercice prévu dans la séance enregistrée, correction proposée mais pas cochée", !(await evalJs(`document.querySelector("#swap-tpl").checked`)));
+  await click('[data-a="swapok"]'); await sleep(150);
+  ap = await snap();
+  check("changer de muscle : groupe et rang refaits, séance enregistrée gardée", ap.hist[0].items[0].g === "triceps" && ap.hist[0].items[0].pos === 1 && same(ap.tpls, avant.tpls));
+  await click('#bar [data-a="resume"]'); await sleep(200);
+  check(`séance en cours : charge de la fois d'avant (${kg0} → 60 kg)`, kg0 === "62,5" && (await val("#in-kg")) === "60");
+  await click('[data-a="undo"]'); await sleep(200);
+  check("changement annulé : 62,5 kg de nouveau proposés", (await val("#in-kg")) === "62,5" && same(await snap(), avant));
+  await click('[data-a="fin"]'); await sleep(150);
+  await click('[data-a="discard"]'); await sleep(100);
+  await click('[data-a="discardok"]'); await sleep(200);
+
+  // exercice déjà dans la séance : séries réunies ; rangs des autres refaits
+  await click('#tabs [data-id="hist"]'); await sleep(150);
+  if ((await evalJs(`document.querySelectorAll('[data-a="swap"]').length`)) !== 4) { await hopen(1); await sleep(100); }
+  await swap(1, "dc-barre");
+  check("changer pour un exercice déjà fait : prévenu que les séries seront réunies", (await text("#sheet")).includes("déjà dans la séance (2 séries)"));
+  await click('[data-a="swapok"]'); await sleep(150);
+  ap = await snap();
+  check("changer pour un exercice déjà fait : une seule ligne, 3 séries dans l'ordre", ap.hist[1].items.map(x => x.ex).join() === "dc-barre,gainage,tractions-assistees" && same(ap.hist[1].items[0].sets, [...src.items[0].sets, ...src.items[1].sets]) && haut(ap.tpls).items.length === 3 && haut(ap.tpls).items[0].sets === 3 && haut(ap.tpls).items[0].kg === 60);
+  await click('[data-a="undo"]'); await sleep(150);
+  await swap(0, "ext-poulie", "triceps");
+  await click('[data-a="swapok"]'); await sleep(150);
+  ap = await snap();
+  check("changer de muscle : l'exercice suivant pour les pectoraux devient le 1er", ap.hist[1].items[1].ex === "di-halteres" && ap.hist[1].items[1].pos === 1 && (await text(".hd")).includes("1er exercice pour les pectoraux"));
+  await click('[data-a="undo"]'); await sleep(150);
+
+  // unités différentes : prévenu avant de confirmer
+  await swap(2, "crunch");
+  check("changer un exercice en durée : secondes et répétitions signalées", (await text("#sheet")).includes("vos secondes deviennent des répétitions") && (await text("#sheet .facts")).includes("PDC × 45"));
+  await click('[data-a="close"]'); await click('[data-a="back"]'); await sleep(150);
+  await swap(3, "tirage-vertical");
+  check("changer un exercice assisté : l'aide devient la charge", (await text("#sheet")).includes("L'aide notée devient la charge soulevée") && (await text("#sheet .facts")).includes("25 kg × 8") && !(await text("#sheet .facts")).includes("aide 25"));
+  await click('[data-a="close"]'); await click('[data-a="back"]'); await sleep(150);
+  check("historique et séances enregistrées inchangés pour la suite", same(await snap(), avant) && (await data()).live === null);
+
   // ---------- paramètres derrière la roue dentée ----------
   await click('#tabs [data-id="home"]'); await sleep(150);
   await click(".gear"); await sleep(200);
