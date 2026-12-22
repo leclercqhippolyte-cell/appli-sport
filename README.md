@@ -16,13 +16,16 @@ permet d'exporter une sauvegarde (fichier JSON) et de la restaurer, par exemple 
 
 ## Fonctions
 
-- Bibliothèque de 130 exercices : filtres par muscle, zone, matériel et favoris ; fiche avec animation du mouvement
+- Bibliothèque de 130 exercices : recherche et filtres par muscle, zone, matériel et favoris ; fiche avec animation du mouvement
   (muscles ciblés en rouge) et données techniques affichables d'un geste (angles du coude et de l'épaule,
   inclinaison du buste, direction du mouvement) ; nom précis des machines et réglages habituels.
 - Séances enregistrées (recherche, filtre par groupe musculaire) et séance libre.
 - En séance : saisie série par série (charge et répétitions, ou durée pour le gainage, ou aide pour les machines
-  d'assistance), chrono de récupération, suggestions selon le groupe musculaire (favoris d'abord), pré-remplissage
-  avec la charge de la dernière fois à la même position (1er, 2e, 3e exercice du groupe musculaire).
+  d'assistance), chrono de récupération, pré-remplissage avec la charge de la dernière fois à la même position
+  (1er, 2e, 3e exercice du groupe musculaire).
+- Choix de l'exercice en séance (« Par quoi commencer ? », « Et maintenant ? ») : même recherche et mêmes filtres que la
+  bibliothèque, avec le muscle en cours présélectionné et les suggestions en tête (favoris, zones pas encore faites,
+  exercices déjà pratiqués). Un appui ouvre la fiche, « Ajouter » met l'exercice dans la séance.
 - Fin de séance : mise à jour de la séance suivie, ou création d'une séance avec les exercices faits.
 - Historique : détail de chaque séance (charges, récupération moyenne) ; une séance ouverte peut être supprimée
   (confirmation, puis annulation possible quelques secondes). Les charges de la dernière fois, la séance conseillée et

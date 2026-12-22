@@ -75,11 +75,15 @@ async function set(kg, reps) {
   await click('[data-a="recup"]'); await sleep(120);
   await click('[data-a="resumeset"]'); await sleep(120);
 }
-async function pick(exId) { // depuis la séance : ajouter un exercice précis via « Parcourir tous les exercices »
-  if (!(await has('[data-a="picklive"]'))) { await click('[data-a="sug"]'); await sleep(150); }
-  await click('[data-a="picklive"]'); await sleep(150);
+async function pick(exId) { // depuis la séance : ajouter un exercice précis, tous muscles confondus
+  if (!(await has("#exlist"))) { await click('[data-a="sug"]'); await sleep(150); }
+  await click('[data-a="fg"][data-id=""]'); await sleep(150);
   await click(`[data-a="pickadd"][data-id="${exId}"]`); await sleep(200);
 }
+// liste d'exercices affichée : libellés des filtres, ids dans l'ordre
+const chips = () => evalJs(`[...document.querySelectorAll(".chips")].map(c => [...c.querySelectorAll(".chip")].map(b => b.textContent).join(",")).join(" / ")`);
+const listed = () => evalJs(`[...document.querySelectorAll('#exlist [data-a="fiche"]')].map(b => b.dataset.id)`);
+const pressed = () => evalJs(`[...document.querySelectorAll('.chip[aria-pressed="true"]')].map(b => b.textContent).join(",")`);
 
 ws = new WebSocket(await connect());
 await new Promise(r => ws.addEventListener("open", r));
@@ -130,10 +134,18 @@ try {
   const nHaut = await text("#excount");
   check(`filtres pectoraux (${nPecs}) puis haut (${nHaut})`, parseInt(nPecs) > parseInt(nHaut) && parseInt(nHaut) >= 4);
   await shot("biblio-filtre");
-  await click('[data-a="fz"][data-id=""]'); await click('[data-a="fg"][data-id=""]'); await sleep(100);
+  await click('[data-a="fz"][data-id=""]'); await click('[data-a="fe"][data-id="Machine"]'); await sleep(100);
+  const chipsPecs = await chips(), pecsMachine = (await listed()).sort().join();
+  await click('[data-a="fe"][data-id="Machine"]'); await click('[data-a="fg"][data-id=""]'); await sleep(100);
+  const chipsAll = await chips();
   await type("#q", "poulie"); await sleep(100);
   check("recherche « poulie » : " + (await text("#excount")), parseInt(await text("#excount")) >= 10);
+  await type("#q", "développé haltères"); await sleep(100);
+  check("recherche : mots séparés, accents (« développé haltères »)", (await listed()).includes("di-halteres"));
+  await type("#q", "Poulies"); await sleep(100);
+  check("recherche : pluriel et majuscule (« Poulies »)", (await listed()).includes("ecarte-poulie"));
   await type("#q", ""); await sleep(100);
+  await click('[data-a="fav"][data-id="curl-marteau"]'); await sleep(100);
 
   // ---------- fiche : personnage 3D, données techniques ; animation 2D pour les exercices pas encore en 3D ----------
   const ready3d = async () => { for (let i = 0; i < 60; i++) { if (await evalJs(`!!document.querySelector("#anim-3d canvas") && !document.querySelector("#anim-3d .v3m")`)) return true; await sleep(150); } return false; };
@@ -178,12 +190,36 @@ try {
   await click('#tabs [data-id="home"]'); await sleep(150);
   await click('.hero [data-a="free"]'); await sleep(200);
   check("séance libre : choix du premier exercice", (await text(".top h1")).includes("Par quoi commencer"));
-  await click('[data-a="picklive"]'); await sleep(150);
+  check("séance libre : recherche et mêmes filtres que la page Exercices", (await has("#q")) && (await chips()) === chipsAll && (await pressed()) === "Tous les muscles");
+  check("séance libre : tous les exercices, le favori d'abord", (await listed()).length === 130 && (await listed())[0] === "curl-marteau" && (await has("#exlist li:first-child .fv")));
+  await click('[data-a="fg"][data-id="pecs"]'); await sleep(100);
+  await click('[data-a="fe"][data-id="Machine"]'); await sleep(100);
+  check("séance libre : pectoraux à la machine, mêmes zones et mêmes exercices que la page Exercices", (await chips()) === chipsPecs && (await listed()).sort().join() === pecsMachine);
+  await shot("seance-libre-filtres");
+  await click('[data-a="favf"]'); await sleep(100);
+  check("séance libre : aucun exercice pour ces filtres", (await listed()).length === 0 && (await text("#exlist")).includes("Aucun exercice ne correspond"));
+  await click('[data-a="favf"]'); await click('[data-a="fe"][data-id="Machine"]'); await sleep(100);
+  await click('[data-a="fiche"][data-id="dc-barre"]'); await sleep(300);
+  check("séance libre : la fiche s'ouvre, bouton d'ajout visible sans défiler", await evalJs(`(() => { const r = document.querySelector('.actions [data-a="pickadd"]').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; })()`));
+  await click('[data-a="back"]'); await sleep(150);
+  check("séance libre : filtres gardés au retour de la fiche", (await pressed()) === "Pectoraux,Toutes les zones" && (await listed()).length === parseInt(nPecs));
   await click('[data-a="pickadd"][data-id="dc-barre"]'); await sleep(200);
   check("séance : développé couché affiché", (await text(".ex-n")).includes("couché"));
   check("séance : première fois", (await text(".exc")).includes("Première fois"));
   await set(60, 10); await set(60, 8);
   await shot("seance-series");
+  // et ensuite : muscle en cours présélectionné, sauf pour une recherche
+  await click('[data-a="next"]'); await sleep(150);
+  check("et maintenant : muscle en cours présélectionné, muscles associés ensuite", (await text(".top h1")).includes("Et maintenant") && (await pressed()) === "Pectoraux,Toutes les zones" && (await chips()).startsWith("Tous les muscles,Pectoraux,Épaules,Triceps"));
+  check("et maintenant : zone pas encore faite proposée d'abord", (await text("#exlist li:first-child")).includes("Zone pas encore faite"));
+  check("et maintenant : exercice déjà fait en dernier, avec ses séries", (await listed()).pop() === "dc-barre" && (await text("#exlist li:last-child")).includes("Déjà dans la séance : 60 kg × 10 · 8"));
+  await shot("seance-et-maintenant");
+  await click('[data-a="pickadd"][data-id="dc-barre"]'); await sleep(150);
+  check("et maintenant : « Y aller » revient à l'exercice déjà fait, sans doublon", (await text(".ex-n")).includes("couché") && (await evalJs(`document.querySelectorAll(".sets li").length`)) === 2 && (await evalJs(`document.querySelectorAll(".pill").length`)) === 2);
+  await click('[data-a="next"]'); await sleep(150);
+  await type("#q", "curl marteau"); await sleep(100);
+  check("et maintenant : une recherche porte sur tous les muscles", (await pressed()) === "Tous les muscles" && (await listed()).join() === "curl-marteau");
+  await type("#q", ""); await sleep(100);
   await pick("di-halteres");
   check("2e exercice pour les pectoraux", (await text(".exc")).includes("2e exercice pour les pectoraux"));
   await set(24, 10);
@@ -360,6 +396,9 @@ try {
   await click('[data-a="fiche"][data-id="dc-convergent"]'); await sleep(300);
   check("hors ligne : machine modélisée dans Blender chargée", (await ready3d()) && await machine3d("chest-press"));
   await click('[data-a="back"]'); await sleep(150);
+
+  // ---------- choix d'un exercice : filtres à part de ceux de la page Exercices ----------
+  check("page Exercices : filtres de la séance non repris", (await pressed()) === "Tous les muscles" && (await val("#q")) === "");
 
   // ---------- largeur : pas de défilement horizontal ----------
   for (const v of ["home", "lib", "tpls", "hist"]) {

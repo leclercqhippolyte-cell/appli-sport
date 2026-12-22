@@ -4,7 +4,7 @@
 {
 "use strict";
 
-const VERSION = "4.7";
+const VERSION = "4.8";
 const KEY = "appli-sport-v3";
 const OLD_KEY = "appli-sport-proto-v1"; // prototype (V1, V2) : seuls la salle et les réglages personnels sont repris
 const DAY = 864e5;
@@ -88,7 +88,11 @@ const IC = {
 
 // ---------- état ----------
 let S = null;
-const U = { v: "home", tab: "home", back: [], sc: {}, f: { q: "", g: "", z: "", eq: "", fav: false, all: false }, tq: "", tg: "", pick: null, id: null, draft: null, open: null, sg: null, kg: 20, reps: 10, pf: null, p0: "", edit: false, fc: "new", fn: "", rgId: null };
+// filtres d'une liste d'exercices ; auto : le muscle a été présélectionné par l'appli, une recherche l'enlève
+const noF = (g = "") => ({ q: "", g, z: "", eq: "", fav: false, all: false, auto: !!g });
+// f : filtres de la page Exercices ; pick : choix d'un exercice pour la séance en cours ("live") ou en édition ("tpl"), avec ses filtres fp
+const U = { v: "home", tab: "home", back: [], sc: {}, f: noF(), fp: noF(), tq: "", tg: "", pick: null, id: null, draft: null, open: null, kg: 20, reps: 10, pf: null, p0: "", edit: false, fc: "new", fn: "", rgId: null };
+const flt = () => (U.pick ? U.fp : U.f);
 let undoFn = null;
 
 // Données de l'appli (version 3) :
@@ -203,7 +207,7 @@ function startLive(tplId, ids) {
     items: T ? T.items.map(x => ({ u: uid(), ex: x.ex, t: { sets: x.sets, reps: x.reps, kg: x.kg }, sets: [] }))
       : (ids || []).map(id => ({ u: uid(), ex: id, t: null, sets: [] }))
   };
-  U.pf = null; U.edit = false; U.sg = null;
+  U.pf = null; U.edit = false;
   save();
 }
 // rang de l'exercice k parmi les exercices du même groupe (ordre réel de réalisation)
@@ -250,14 +254,26 @@ function endRest() {
   if (set) set.rest = Math.round((Date.now() - L.rest.at) / 1000);
   L.rest = null;
 }
-function suggest(g) {
-  const L = S.live, inS = new Set(L.items.map(x => x.ex));
-  const doneG = L.items.filter(x => x.sets.length && ex(x.ex).g === g);
-  const doneZ = new Set(doneG.map(x => ex(x.ex).z));
-  const pos = doneG.length + 1;
-  return EXERCISES.filter(e => e.g === g && !inS.has(e.id) && avail(e)).map(e => {
-    const fav = S.favs.includes(e.id), newZ = doneG.length > 0 && !doneZ.has(e.z), u = usual(e.id, pos), l = u ? null : lastOf(e.id);
-    return { e, fav, newZ, u, l, pos, sc: (fav ? 100 : 0) + (newZ ? 10 : 0) + (u ? 4 : l ? 2 : 0) };
+// groupe du dernier exercice fait, sinon de l'exercice affiché : c'est lui que l'on continue
+function liveGroup() {
+  const L = S.live, end = x => x.sets[x.sets.length - 1].at;
+  const it = doneItems().sort((a, b) => end(b) - end(a))[0] || L.items[L.i];
+  return it ? ex(it.ex).g : "";
+}
+// muscles proposés pendant la séance : celui en cours, ceux qui vont avec, ceux déjà travaillés, puis les autres
+function liveGroups() {
+  const g = liveGroup();
+  return [...new Set([...(g ? [g, ...grp(g).with] : []), ...doneItems().map(x => ex(x.ex).g), ...GROUPS.map(x => x.id)])].map(grp);
+}
+// classe des exercices pour la séance en cours : favoris, zones pas encore faites, exercices déjà pratiqués, puis le reste ;
+// ceux qui sont déjà dans la séance (it) viennent à la fin
+function suggest(list) {
+  const done = doneItems().map(x => ex(x.ex));
+  return list.map(e => {
+    const it = S.live.items.find(x => x.ex === e.id), fav = S.favs.includes(e.id), pos = pickPos(e);
+    const newZ = done.some(d => d.g === e.g) && !done.some(d => d.g === e.g && d.z === e.z);
+    const u = usual(e.id, pos), l = u ? null : lastOf(e.id);
+    return { e, it, fav, newZ, u, l, pos, sc: (it ? -1000 : 0) + (fav ? 100 : 0) + (newZ ? 10 : 0) + (u ? 4 : l ? 2 : 0) };
   }).sort((a, b) => b.sc - a.sc);
 }
 const liveClock = () => `${Math.floor((Date.now() - S.live.start) / 60000)} min`;
@@ -299,48 +315,66 @@ function vHome() {
   return h;
 }
 
+// recherche : tous les mots doivent être trouvés, dans n'importe quel ordre, sans tenir compte des accents ni du pluriel
 function matches(e) {
-  const { q, g, z, eq, fav } = U.f, n = norm(q.trim());
-  return (!g || e.g === g) && (!z || e.z === z) && (!eq || kindsOf(e).has(eq)) && (!fav || S.favs.includes(e.id))
-    && (!n || norm(`${e.n} ${grp(e.g).n} ${ZONES[e.z][1]} ${e.need.flat().map(q => EQ[q].n).join(" ")} ${[...kindsOf(e)].join(" ")}`).includes(n));
+  const { q, g, z, eq, fav } = flt(), w = norm(q).split(/\s+/).filter(Boolean).map(x => (x.length > 3 ? x.replace(/s$/, "") : x));
+  if ((g && e.g !== g) || (z && e.z !== z) || (eq && !kindsOf(e).has(eq)) || (fav && !S.favs.includes(e.id))) return false;
+  const t = w.length ? norm(`${e.n} ${grp(e.g).n} ${ZONES[e.z][1]} ${e.need.flat().map(q => EQ[q].n).join(" ")} ${[...kindsOf(e)].join(" ")}`) : "";
+  return w.every(x => t.includes(x));
 }
-const filtered = () => EXERCISES.filter(e => matches(e) && (U.f.all || avail(e)));
-function exRow(e) {
+const filtered = () => EXERCISES.filter(e => matches(e) && (flt().all || avail(e)));
+// nom suivi de l'étoile des favoris, qui ne passe jamais seule à la ligne
+function favName(n) {
+  const i = n.lastIndexOf(" ") + 1;
+  return `${esc(n.slice(0, i))}<span class="fv">${esc(n.slice(i))} <span role="img" aria-label="Favori">${IC.star}</span></span>`;
+}
+// s : suggestion pendant la séance (voir suggest)
+function exRow(e, s) {
   const zs = zoneShort(e), ok = avail(e);
   let extra = "";
-  if (U.pick) {
+  if (s) {
+    const ref = s.it ? `Déjà dans la séance${s.it.sets.length ? ` : <b>${fmtSets(s.it.sets, e.id)}</b>` : ""}`
+      : s.u ? `À cette position (${rel(s.u.at)}) : <b>${fmtSets(s.u.sets, e.id)}</b>`
+      : s.l ? `En ${ordF(s.l.pos)} position (${rel(s.l.at)}) : <b>${fmtSets(s.l.sets, e.id)}</b>` : "";
+    extra = (s.newZ && !s.it && zs ? `<span class="tags sm"><span class="tag">Zone pas encore faite : ${esc(zs)}</span></span>` : "") + (ref ? `<span class="ph">${ref}</span>` : "");
+  } else if (U.pick) {
     const pos = pickPos(e), u = usual(e.id, pos);
     extra = `<span class="ph">En ${ordF(pos)} position : ${u ? `<b>${fmtSets(u.sets, e.id)}</b>` : "jamais fait"}</span>`;
   }
   if (!ok) extra += '<span class="tags sm"><span class="tag">Pas dans ma salle</span></span>';
-  return `<li class="row${ok ? "" : " dim"}"><button class="grow left exb" data-a="fiche" data-id="${e.id}">${body([e.z], e.s, SIDE[e.z], "mini")}<span class="tx"><b>${esc(e.n)}</b><span class="mut">${esc(grp(e.g).n)}${zs ? " · " + esc(zs) : ""} · ${esc(eqShort(e))}</span>${extra}</span></button>${U.pick ? `<button class="btn pri" data-a="pickadd" data-id="${e.id}">Ajouter</button>` : favBtn(e.id)}</li>`;
+  return `<li class="row${ok ? "" : " dim"}"><button class="grow left exb" data-a="fiche" data-id="${e.id}">${body([e.z], e.s, SIDE[e.z], "mini")}<span class="tx"><b>${s && s.fav ? favName(e.n) : esc(e.n)}</b><span class="mut">${esc(grp(e.g).n)}${zs ? " · " + esc(zs) : ""} · ${esc(eqShort(e))}</span>${extra}</span></button>${U.pick ? `<button class="btn pri" data-a="pickadd" data-id="${e.id}">${s && s.it ? "Y aller" : "Ajouter"}</button>` : favBtn(e.id)}</li>`;
 }
 function fillLib() {
   const ul = $("#exlist");
   if (!ul) return;
-  const list = filtered(), hid = U.f.all ? 0 : EXERCISES.filter(e => matches(e) && !avail(e)).length, off = EXERCISES.some(e => !avail(e));
+  const all = flt().all, list = filtered(), hid = all ? 0 : EXERCISES.filter(e => matches(e) && !avail(e)).length, off = EXERCISES.some(e => !avail(e));
   $("#excount").textContent = list.length ? plural(list.length, "exercice") : "";
-  ul.innerHTML = fr(list.map(exRow).join("") || '<li class="mut">Aucun exercice ne correspond. Essayez un autre filtre.</li>');
+  const rows = U.pick === "live" ? suggest(list).map(s => exRow(s.e, s)) : list.map(e => exRow(e));
+  ul.innerHTML = fr(rows.join("") || '<li class="mut">Aucun exercice ne correspond. Essayez un autre filtre.</li>');
   $("#exhid").innerHTML = fr(hid ? `${plural(hid, "exercice")} masqué${hid > 1 ? "s" : ""} : matériel absent de votre salle. <button class="link" data-a="fall">Afficher</button>`
-    : U.f.all && off ? `Les exercices impossibles dans votre salle sont affichés. <button class="link" data-a="fall">Les masquer</button>` : "");
+    : all && off ? `Les exercices impossibles dans votre salle sont affichés. <button class="link" data-a="fall">Les masquer</button>` : "");
 }
-function vLib() {
-  const f = U.f, g = f.g && grp(f.g);
-  const head = U.pick
-    ? `<header class="top bar">${backBtn()}<h1 class="sm">Choisir un exercice</h1></header>`
-    : `<header class="top"><h1>Exercices</h1></header>`;
-  return head + `<div class="filters">
-    <input id="q" type="search" placeholder="Rechercher : développé, poulie…" value="${esc(f.q)}" autocomplete="off" aria-label="Rechercher un exercice">
-    <div class="chips" role="group" aria-label="Muscle ciblé">${chip("fg", "", "Tous les muscles", !f.g)}${GROUPS.map(x => chip("fg", x.id, x.n, f.g === x.id)).join("")}</div>
+function filterChips() {
+  const f = flt(), g = f.g && grp(f.g), groups = U.pick === "live" ? liveGroups() : GROUPS;
+  return `<div class="chips" role="group" aria-label="Muscle ciblé">${chip("fg", "", "Tous les muscles", !f.g)}${groups.map(x => chip("fg", x.id, x.n, f.g === x.id)).join("")}</div>
     ${g && g.z.length > 1 ? `<div class="chips" role="group" aria-label="Zone du muscle">${chip("fz", "", "Toutes les zones", !f.z)}${g.z.map(z => chip("fz", z, ZONES[z][0], f.z === z)).join("")}</div>` : ""}
-    <div class="chips" role="group" aria-label="Matériel et favoris">${chip("favf", "", "Favoris", f.fav, IC.star)}${FILTERS.map(x => chip("fe", x, x, f.eq === x)).join("")}</div>
+    <div class="chips" role="group" aria-label="Matériel et favoris">${chip("favf", "", "Favoris", f.fav, IC.star)}${FILTERS.map(x => chip("fe", x, x, f.eq === x)).join("")}</div>`;
+}
+// recherche, filtres et liste (remplie par fillLib)
+const exBrowser = () => `<div class="filters">
+    <input id="q" type="search" placeholder="Rechercher : développé, poulie…" value="${esc(flt().q)}" autocomplete="off" aria-label="Rechercher un exercice">
+    <div id="fchips">${filterChips()}</div>
   </div><p class="mut" id="excount"></p><ul class="list" id="exlist"></ul><p class="note" id="exhid"></p>`;
+function vLib() {
+  return (U.pick ? `<header class="top bar">${backBtn()}<h1 class="sm">Choisir un exercice</h1></header>` : `<header class="top"><h1>Exercices</h1></header>`) + exBrowser();
 }
 
 function vFiche() {
   const e = ex(U.id), g = grp(e.g), L = S.live, rs = rgText(e.id), miss = missing(e), ps = byPos(e.id), mine = [];
   for (const h of S.hist) for (const it of h.items) if (it.ex === e.id && mine.length < 4) mine.push({ ...it, at: h.at });
-  const pp = U.pick ? pickPos(e) : L && L.items[L.i] && L.items[L.i].ex === e.id ? posOf(L.i) : 0;
+  // rang de l'exercice dans la séance en cours s'il y est déjà (affiché, ou retrouvé dans le choix), et sa position
+  const k = !L || (U.pick && U.pick !== "live") ? -1 : U.pick ? L.items.findIndex(x => x.ex === e.id) : L.items[L.i] && L.items[L.i].ex === e.id ? L.i : -1;
+  const pp = k >= 0 ? posOf(k) : U.pick ? pickPos(e) : 0;
   const d3 = has3D(e.id), on = d3 ? View3D.playing() : window.Anim && Anim.playing();
   const tech = (d3 ? View3D.legendItems(e.id).length : window.Anim && Anim.hasTech(e.id)) ? `<button class="techb" id="atech" data-a="atech" aria-pressed="${!!S.ui.tech}" aria-controls="anim-leg">${IC.angle}Données techniques</button>` : "";
   const playB = `<button class="ico" id="aplay" data-a="aplay" aria-label="${on ? "Mettre l'animation en pause" : "Lancer l'animation"}">${on ? IC.pause : IC.play}</button>`;
@@ -354,9 +388,10 @@ function vFiche() {
   const rg = (rs ? `<span>${esc(rs)}</span>` : `<span class="mut">${e.rg.length ? "À noter : " + esc(e.rg.map(f => REGLAGES[f][1].toLowerCase()).join(", ")) : "Rien de noté"}</span>`)
     + `<button class="link" data-a="rgedit" data-id="${e.id}">${rs ? "Modifier" : "Noter mes réglages"}</button>`;
   const pu = U.pick && usual(e.id, pp);
-  const call = U.pick ? `<p class="callout">Ajouté maintenant, ce serait le ${ord(pp)} exercice pour ${esc(g.a)}. ${pu ? `Dernière fois à cette position (${rel(pu.at)}) : <b>${fmtSets(pu.sets, e.id)}</b>.` : "Jamais fait à cette position."}</p>` : "";
+  const call = U.pick && k >= 0 ? `<p class="callout">Déjà dans la séance${L.items[k].sets.length ? ` : <b>${fmtSets(L.items[k].sets, e.id)}</b>` : ""}.</p>`
+    : U.pick ? `<p class="callout">Ajouté maintenant, ce serait le ${ord(pp)} exercice pour ${esc(g.a)}. ${pu ? `Dernière fois à cette position (${rel(pu.at)}) : <b>${fmtSets(pu.sets, e.id)}</b>.` : "Jamais fait à cette position."}</p>` : "";
   const acts = U.pick
-    ? `<button class="btn big pri" data-a="pickadd" data-id="${e.id}">${U.pick === "tpl" ? "Ajouter à la séance" : "Ajouter à ma séance en cours"}</button>`
+    ? `<button class="btn big pri" data-a="pickadd" data-id="${e.id}">${U.pick === "tpl" ? "Ajouter à la séance" : k >= 0 ? "Aller à cet exercice" : "Ajouter à ma séance en cours"}</button>`
     : `<button class="btn big pri" data-a="${L ? "addlive" : "freewith"}" data-id="${e.id}">${L ? "Faire maintenant" : "Démarrer une séance avec"}</button><button class="btn" data-a="totpl" data-id="${e.id}">Ajouter à une séance enregistrée</button>`;
   return `<header class="top bar">${backBtn()}<h1 class="sm">${esc(e.n)}</h1>${favBtn(e.id)}</header>
   ${anim}<p class="lead">${esc(e.d)}</p>
@@ -364,14 +399,14 @@ function vFiche() {
   ${miss.length ? `<p class="warn">Ce matériel n'est pas coché dans votre salle : l'exercice ne vous est pas proposé. <button class="link" data-a="gym">Modifier ma salle</button></p>` : ""}
   ${call}<h2 class="mt">${isTime(e.id) ? "Mes durées selon la position" : "Mes charges selon la position"}</h2>
   <p class="mut intro">Position : rang de l'exercice parmi ceux pour ${esc(g.a)} dans la séance.</p>
-  ${ps.length ? `<ul class="pos">${ps.map(p => `<li${p.pos === pp ? ' class="cur"' : ""}><span class="pn">${ord(p.pos)}</span><span class="tx"><b>${fmtSets(p.sets, e.id)}</b><span class="mut">${cap(rel(p.at))} · ${p.n} fois à cette position${p.pos === pp ? (U.pick ? " · position si vous l'ajoutez" : " · position actuelle") : ""}</span></span></li>`).join("")}</ul>` : `<p class="mut">Pas encore fait : vos ${isTime(e.id) ? "durées" : "charges"} apparaîtront ici après la première séance.</p>`}
+  ${ps.length ? `<ul class="pos">${ps.map(p => `<li${p.pos === pp ? ' class="cur"' : ""}><span class="pn">${ord(p.pos)}</span><span class="tx"><b>${fmtSets(p.sets, e.id)}</b><span class="mut">${cap(rel(p.at))} · ${p.n} fois à cette position${p.pos === pp ? (k >= 0 ? " · position actuelle" : " · position si vous l'ajoutez") : ""}</span></span></li>`).join("")}</ul>` : `<p class="mut">Pas encore fait : vos ${isTime(e.id) ? "durées" : "charges"} apparaîtront ici après la première séance.</p>`}
   <h2 class="mt">Muscles travaillés</h2>
   <div class="duo"><div class="fig">${body([e.z], e.s, "fb", "", esc("Zone ciblée : " + ZONES[e.z][1]))}<div class="cap"><span>Face</span><span>Dos</span></div></div>
     <div class="zl"><p class="d">Zone ciblée</p><p class="tags"><span class="tag on">${esc(ZONES[e.z][1])}</span></p>${e.s.length ? `<p class="d">Aussi sollicités</p><p class="tags">${e.s.map(z => `<span class="tag sec">${esc(ZONES[z][1])}</span>`).join("")}</p>` : ""}</div></div>
   <h2 class="mt">Bien l'exécuter</h2><ol class="how">${e.how.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
   <p class="warn"><b>À éviter :</b> ${esc(e.err)}</p>
   <h2 class="mt">Mes dernières fois</h2>${mine.length ? `<ul class="hd">${mine.map(m => `<li><span class="d">${esc(dateF(m.at))} · ${ord(m.pos)} exercice pour ${esc(g.a)}</span><b>${fmtSets(m.sets, e.id)}</b></li>`).join("")}</ul>` : '<p class="mut">Pas encore fait.</p>'}
-  <div class="actions">${acts}</div>`;
+  <div class="actions${U.pick ? " stick" : ""}">${acts}</div>`;
 }
 
 function vTpls() {
@@ -465,28 +500,11 @@ function vLive() {
   return head + pills + card + act + sets + foot;
 }
 
-function sugRow(s) {
-  const e = s.e, zs = zoneShort(e);
-  const why = (s.fav ? `<span class="tag fav">${IC.star}Favori</span>` : "") + (s.newZ && zs ? `<span class="tag">Zone pas encore faite : ${esc(zs)}</span>` : "");
-  const ref = s.u ? `À cette position (${rel(s.u.at)}) : ${fmtSets(s.u.sets, e.id)}` : s.l ? `En ${ordF(s.l.pos)} position (${rel(s.l.at)}) : ${fmtSets(s.l.sets, e.id)}` : "Jamais fait";
-  return `<li class="row"><button class="grow left" data-a="sugadd" data-id="${e.id}"><b>${esc(e.n)}</b>${why ? `<span class="tags sm">${why}</span>` : ""}<span class="mut">${ref}</span></button>${body([e.z], e.s, SIDE[e.z], "mini")}</li>`;
-}
+// choix du prochain exercice pendant la séance : mêmes filtres que la page Exercices, liste classée par suggest
 function vSug() {
-  const L = S.live, started = L.items.filter(x => x.sets.length);
-  const lastIt = started.slice().sort((a, b) => b.sets[b.sets.length - 1].at - a.sets[a.sets.length - 1].at)[0] || L.items[L.i];
-  const g0 = lastIt ? ex(lastIt.ex).g : null, g = U.sg || g0;
-  const order = [...new Set([g0, ...(g0 ? grp(g0).with : []), ...started.map(x => ex(x.ex).g), ...GROUPS.map(x => x.id)].filter(Boolean))];
-  let list;
-  if (g) {
-    list = `<h2 class="sec-t">${esc(grp(g).n)}</h2><ul class="list">${suggest(g).map(sugRow).join("") || '<li class="mut">Tous les exercices faisables de ce groupe sont déjà dans la séance.</li>'}</ul>`;
-  } else {
-    const favs = S.favs.filter(id => !L.items.some(x => x.ex === id) && avail(ex(id))).map(id => ({ e: ex(id), fav: false, newZ: false, u: usual(id, 1), l: lastOf(id), pos: 1 }));
-    list = `<h2 class="sec-t">Vos favoris</h2><ul class="list">${favs.map(sugRow).join("") || '<li class="mut">Aucun favori pour l\'instant.</li>'}</ul>`;
-  }
-  return `<header class="top bar">${backBtn()}<h1 class="sm">${started.length ? "Et maintenant ?" : "Par quoi commencer ?"}</h1></header>
-  <p class="mut intro">${started.length ? `Après ${esc(ex(lastIt.ex).n)} : vos favoris d'abord, puis les zones pas encore travaillées.` : "Choisissez un groupe musculaire ou l'un de vos favoris."}</p>
-  <div class="chips" role="group" aria-label="Groupe musculaire">${order.map(id => `<button class="chip" data-a="sg" data-id="${id}" aria-pressed="${id === g}">${esc(grp(id).n)}</button>`).join("")}</div>
-  ${list}<div class="actions"><button class="btn" data-a="picklive">Parcourir tous les exercices</button>${started.length ? '<button class="btn" data-a="fin">Finir ma séance</button>' : ""}</div>`;
+  const started = S.live.items.some(x => x.sets.length);
+  return `<header class="top bar">${backBtn()}<h1 class="sm">${started ? "Et maintenant ?" : "Par quoi commencer ?"}</h1></header>
+  ${exBrowser()}${started ? '<div class="actions"><button class="btn" data-a="fin">Finir ma séance</button></div>' : ""}`;
 }
 
 const radio = (v, label) => `<label class="opt"><input type="radio" name="fc" id="fc-${v}" value="${v}"${U.fc === v ? " checked" : ""}>${label}</label>`;
@@ -601,7 +619,7 @@ function render() {
   m.innerHTML = fr((VIEWS[U.v] || vHome)());
   m.scrollTop = st;
   if (fid) { const el = document.getElementById(fid); if (el) el.focus({ preventScroll: true }); }
-  if (U.v === "lib") fillLib();
+  if (U.v === "lib" || U.v === "sug") fillLib();
   if (U.v === "tpls") fillTpls();
   if (U.v === "fiche") {
     const h = $("#anim-3d"), s = $("#anim-svg");
@@ -631,12 +649,12 @@ function bar() {
 function top() { $("#main").scrollTop = 0; }
 function nav(v, reset) {
   U.sc[U.v] = $("#main").scrollTop;
-  if (reset) U.back = []; else if (U.v !== v) U.back.push(U.v);
+  if (reset) { U.back = []; U.pick = null; } else if (U.v !== v) U.back.push(U.v);
   U.v = v; render(); top();
 }
 function back() {
   const prev = U.back.pop() || (S.live ? "live" : U.tab);
-  if (U.pick && prev !== "lib" && prev !== "fiche") U.pick = null;
+  if (U.pick && !["lib", "sug", "fiche"].includes(prev)) U.pick = null;
   U.v = prev; render();
   $("#main").scrollTop = U.sc[prev] || 0;
 }
@@ -762,14 +780,14 @@ const ACT = {
     const on = d3 ? View3D.toggle() : Anim.toggle(), b = $("#aplay");
     if (b) { b.innerHTML = on ? IC.pause : IC.play; b.setAttribute("aria-label", on ? "Mettre l'animation en pause" : "Lancer l'animation"); }
   },
-  fg: id => { U.f.g = U.f.g === id ? "" : id; U.f.z = ""; render(); },
-  fz: id => { U.f.z = U.f.z === id ? "" : id; render(); },
-  fe: id => { U.f.eq = U.f.eq === id ? "" : id; render(); },
-  favf: () => { U.f.fav = !U.f.fav; render(); },
-  fall: () => { U.f.all = !U.f.all; fillLib(); },
+  fg: id => { const f = flt(); f.g = f.g === id ? "" : id; f.z = ""; f.auto = false; render(); },
+  fz: id => { const f = flt(); f.z = f.z === id ? "" : id; f.auto = false; render(); },
+  fe: id => { const f = flt(); f.eq = f.eq === id ? "" : id; render(); },
+  favf: () => { const f = flt(); f.fav = !f.fav; render(); },
+  fall: () => { const f = flt(); f.all = !f.all; fillLib(); },
   tg: id => { U.tg = U.tg === id ? "" : id; render(); },
   start: id => { if (S.live) return busy(); startLive(id); nav("live", true); },
-  free: () => { if (S.live) return busy(); startLive(null); U.sc.live = 0; U.back = ["live"]; U.v = "sug"; render(); top(); },
+  free: () => { if (S.live) return busy(); startLive(null); nav("live", true); ACT.sug(); },
   freewith: id => { if (S.live) return busy(); startLive(null, [id]); nav("live", true); },
   addlive: id => { addToLive(id); save(); nav("live", true); },
   resume: () => { closeSheet(); U.edit = false; nav("live", true); },
@@ -808,10 +826,7 @@ const ACT = {
     toast(`Série ${k + 1} supprimée`, () => { it.sets.splice(k, 0, s); L.rest = r; });
   },
   next: () => { const L = S.live; if (L.i < L.items.length - 1) { L.i++; save(); render(); top(); } else ACT.sug(); },
-  sug: () => { U.sg = null; U.edit = false; nav("sug"); },
-  sg: id => { U.sg = id; render(); },
-  sugadd: id => { addToLive(id); save(); nav("live", true); },
-  picklive: () => { U.pick = "live"; U.f = { q: "", g: U.sg || "", z: "", eq: "", fav: false, all: false }; nav("lib"); },
+  sug: () => { U.edit = false; U.pick = "live"; U.fp = noF(liveGroup()); nav("sug"); },
   pickadd: id => {
     if (U.pick === "tpl" && U.draft) {
       U.draft.items.push(tplItem(id, samePos(U.draft.items, ex(id).g)));
@@ -841,7 +856,7 @@ const ACT = {
   discardok: () => { const L = S.live; S.live = null; closeSheet(); save(); U.tab = "home"; nav("home", true); toast("Séance abandonnée", () => { S.live = L; }); },
   newtpl: () => { U.draft = { id: null, name: "", items: [] }; nav("tpl"); },
   tpl: id => { const t = S.tpls.find(x => x.id === id); if (!t) return; U.draft = JSON.parse(JSON.stringify(t)); nav("tpl"); },
-  tpladd: () => { U.pick = "tpl"; U.f = { q: "", g: "", z: "", eq: "", fav: false, all: false }; nav("lib"); },
+  tpladd: () => { U.pick = "tpl"; U.fp = noF(); nav("lib"); },
   up: (_, k) => { if (moveIn(U.draft.items, k, -1)) render(); },
   down: (_, k) => { if (moveIn(U.draft.items, k, 1)) render(); },
   rm: (_, k) => { const [x] = U.draft.items.splice(k, 1); render(); toast(`${ex(x.ex).n} retiré`, () => U.draft && U.draft.items.splice(k, 0, x)); },
@@ -942,7 +957,12 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => {
   const t = e.target;
-  if (t.id === "q") { U.f.q = t.value; fillLib(); }
+  if (t.id === "q") {
+    const f = flt();
+    f.q = t.value;
+    if (f.auto && f.q.trim()) { f.g = f.z = ""; f.auto = false; $("#fchips").innerHTML = filterChips(); } // chercher partout, pas seulement dans le muscle présélectionné
+    fillLib();
+  }
   else if (t.id === "tq") { U.tq = t.value; fillTpls(); }
   else if (t.id === "in-kg") U.kg = t.value;
   else if (t.id === "in-reps") U.reps = t.value;
@@ -963,6 +983,7 @@ document.addEventListener("focusin", e => { if (e.target.id === "in-kg" || e.tar
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#sheet").hidden) closeSheet();
   else if (e.key === "Enter" && U.rgId && e.target.id && e.target.id.startsWith("rg-")) { e.preventDefault(); rgSave(); }
+  else if (e.key === "Enter" && e.target.type === "search") e.target.blur(); // range le clavier du téléphone pour voir la liste
 });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); else if (S) wake(); });
 addEventListener("pagehide", () => { if (S) flush(); });
@@ -1021,7 +1042,7 @@ function boot(d) {
   d = d || {};
   S = migrate(d.S) || load() || fresh();
   if (d.U) Object.assign(U, d.U);
-  if (!U.f || !("all" in U.f)) U.f = { q: "", g: "", z: "", eq: "", fav: false, all: false, ...(U.f || {}) };
+  U.f = { ...noF(), ...U.f }; U.fp = { ...noF(), ...U.fp };
   if (U.tq == null) U.tq = "";
   if (U.tg == null) U.tg = "";
   if (!TABS.some(x => x[0] === U.tab)) U.tab = "home";
