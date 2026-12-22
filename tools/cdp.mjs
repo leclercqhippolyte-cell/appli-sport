@@ -249,6 +249,42 @@ try {
   check("historique : détail avec récup moyenne", (await text(".hd")).includes("Récup moyenne"));
   check("aucune phrase de prototype (historique)", !proto.test(await text("#main")));
 
+  // ---------- supprimer une séance de l'historique ----------
+  const hopen = k => evalJs(`document.querySelectorAll('[data-a="hopen"]')[${k}].click(); true`);
+  const hids = async () => { await flush(); return (await data()).hist.map(h => h.id).join(); };
+  const del = async () => { await click('[data-a="hdel"]'); await sleep(100); await click('[data-a="hdelok"]'); await sleep(150); };
+  const ids0 = await hids();
+  check("suppression : bouton dans la séance ouverte seulement", (await evalJs(`document.querySelectorAll('[data-a="hdel"]').length`)) === 1);
+  await click('[data-a="hdel"]'); await sleep(150);
+  await shot("historique-suppression");
+  check("suppression : confirmation, la séance enregistrée reste", (await text("#sheet")).includes("Supprimer cette séance") && (await text("#sheet")).includes("« Haut du corps » reste dans l'onglet Séances"));
+  await click('[data-a="close"]'); await sleep(100);
+  check("suppression : « Annuler » ne change rien", (await hids()) === ids0);
+  // avec une séance en cours, dont la charge pré-remplie vient de la séance supprimée
+  await click('#tabs [data-id="home"]'); await sleep(150);
+  await click('.hero [data-a="start"]'); await sleep(250);
+  check("séance en cours : 62,5 kg pré-remplis, comme la dernière fois", (await val("#in-kg")) === "62,5" && (await val("#in-reps")) === "9");
+  await click('[data-a="min"]'); await sleep(100);
+  await click('#tabs [data-id="hist"]'); await sleep(100);
+  await hopen(0); await sleep(100);
+  await del();
+  check("suppression : la bonne séance est retirée, compteurs à jour", (await hids()) === ids0.split(",")[1] && (await text(".intro")).includes("1 séance en tout"));
+  await click('#bar [data-a="resume"]'); await sleep(200);
+  check("séance en cours : charge et référence de la fois d'avant (60 kg)", (await val("#in-kg")) === "60" && (await val("#in-reps")) === "10" && (await text(".exc")).includes("60 kg × 10 · 8"));
+  await click('[data-a="undo"]'); await sleep(200);
+  check("suppression annulée : séance remise à sa place, 62,5 kg de nouveau proposés", (await hids()) === ids0 && (await val("#in-kg")) === "62,5");
+  await type("#in-kg", "70");
+  await click('[data-a="min"]'); await sleep(100);
+  await click('#tabs [data-id="hist"]'); await sleep(100);
+  await del();
+  await click('#bar [data-a="resume"]'); await sleep(200);
+  check("séance en cours : une charge saisie à la main est gardée", (await val("#in-kg")) === "70" && (await text(".exc")).includes("60 kg × 10 · 8"));
+  await click('[data-a="undo"]'); await sleep(150);
+  await click('[data-a="fin"]'); await sleep(150);
+  await click('[data-a="discard"]'); await sleep(100);
+  await click('[data-a="discardok"]'); await sleep(200);
+  check("historique complet pour la suite", (await hids()) === ids0 && (await data()).live === null);
+
   // ---------- paramètres derrière la roue dentée ----------
   await click('#tabs [data-id="home"]'); await sleep(150);
   await click(".gear"); await sleep(200);
@@ -279,6 +315,13 @@ try {
   check("export : fichier de sauvegarde téléchargé " + files.join(", "), files.length === 1 && files[0].startsWith("appli-sport-sauvegarde-"));
   const backup = files.length ? JSON.parse(readFileSync(join(dlDir, files[0]), "utf8")) : null;
   check("export : contenu complet", backup && backup.app === "appli-sport" && backup.data.hist.length === 2 && backup.data.tpls.length === 2);
+  // supprimer toutes les séances une à une (la restauration, plus bas, les ramène)
+  await click('#tabs [data-id="hist"]'); await sleep(150);
+  for (let k = 0; k < 2; k++) { if (!(await has('[data-a="hdel"]'))) { await hopen(0); await sleep(100); } await del(); }
+  check("suppression de la dernière séance : historique vide", (await hids()) === "" && (await text("#main")).includes("Aucune séance terminée"));
+  await click('#tabs [data-id="home"]'); await sleep(150);
+  check("accueil : plus de dernière séance, séances enregistrées gardées", !(await text("#main")).includes("Dernière séance") && (await text(".hero h2")).includes("Haut du corps") && (await data()).tpls.length === 2);
+  await click(".gear"); await sleep(150);
   await click('[data-a="wipe"]'); await sleep(150);
   await click('[data-a="wipeok"]'); await sleep(200);
   d = await data();

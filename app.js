@@ -4,7 +4,7 @@
 {
 "use strict";
 
-const VERSION = "4.5";
+const VERSION = "4.6";
 const KEY = "appli-sport-v3";
 const OLD_KEY = "appli-sport-proto-v1"; // prototype (V1, V2) : seuls la salle et les réglages personnels sont repris
 const DAY = 864e5;
@@ -88,7 +88,7 @@ const IC = {
 
 // ---------- état ----------
 let S = null;
-const U = { v: "home", tab: "home", back: [], sc: {}, f: { q: "", g: "", z: "", eq: "", fav: false, all: false }, tq: "", tg: "", pick: null, id: null, draft: null, open: null, sg: null, kg: 20, reps: 10, pf: null, edit: false, fc: "new", fn: "", rgId: null };
+const U = { v: "home", tab: "home", back: [], sc: {}, f: { q: "", g: "", z: "", eq: "", fav: false, all: false }, tq: "", tg: "", pick: null, id: null, draft: null, open: null, sg: null, kg: 20, reps: 10, pf: null, p0: "", edit: false, fc: "new", fn: "", rgId: null };
 let undoFn = null;
 
 // Données de l'appli (version 3) :
@@ -227,8 +227,10 @@ function prep() {
   U.pf = key;
   const u = usual(it.ex, pos), l = lastOf(it.ex);
   const src = (n && it.sets[n - 1]) || (u && u.sets[0]) || (it.t && { kg: it.t.kg, reps: it.t.reps }) || (l && l.sets[0]) || { kg: isBW(it.ex) || isTime(it.ex) ? 0 : 20, reps: isTime(it.ex) ? 30 : 10 };
-  U.kg = src.kg; U.reps = src.reps;
+  U.kg = src.kg; U.reps = src.reps; U.p0 = `${src.kg}:${src.reps}`;
 }
+// l'historique a changé pendant une séance : la saisie pré-remplie est refaite, sauf si elle a été modifiée à la main
+function reprep() { if (`${pnum(U.kg)}:${pnum(U.reps)}` === U.p0) U.pf = null; }
 function addToLive(id) {
   if (!S.live) startLive(null, []);
   const L = S.live, j = L.items.findIndex(x => x.ex === id);
@@ -521,7 +523,7 @@ function restAvg(sets) {
 function histRow(h, open) {
   const nsets = h.items.reduce((a, i) => a + i.sets.length, 0), v = vol(h.items);
   return `<li class="row col"><button class="left" data-a="hopen" data-id="${esc(h.id)}" aria-expanded="${!!open}"><span class="d">${esc(dateF(h.at))} · ${Math.max(1, Math.round(h.dur / 60))} min</span><b>${esc(h.name)}</b><span class="mut">${plural(h.items.length, "exercice")} · ${plural(nsets, "série")}${v ? ` · ${num(v)} kg soulevés` : ""}</span></button>
-  ${open ? `<ol class="hd">${h.items.map(i => { const gg = grp((ex(i.ex) || i).g); return `<li><b>${esc(exName(i.ex, i))}</b><span class="mut">${gg ? `${ord(i.pos)} exercice pour ${esc(gg.a)} · ` : ""}${fmtSets(i.sets, i.ex)}</span>${restAvg(i.sets)}</li>`; }).join("")}</ol>` : ""}</li>`;
+  ${open ? `<ol class="hd">${h.items.map(i => { const gg = grp((ex(i.ex) || i).g); return `<li><b>${esc(exName(i.ex, i))}</b><span class="mut">${gg ? `${ord(i.pos)} exercice pour ${esc(gg.a)} · ` : ""}${fmtSets(i.sets, i.ex)}</span>${restAvg(i.sets)}</li>`; }).join("")}</ol><button class="btn danger" data-a="hdel" data-id="${esc(h.id)}">Supprimer cette séance</button>` : ""}</li>`;
 }
 function vHist() {
   const n30 = S.hist.filter(h => h.at > Date.now() - 30 * DAY).length;
@@ -862,6 +864,18 @@ const ACT = {
     toast(`Séance « ${t.name} » supprimée`, () => S.tpls.splice(i, 0, t));
   },
   hopen: id => { U.open = U.open === id ? null : id; if (U.v !== "hist") { U.tab = "hist"; nav("hist", true); } else render(); },
+  hdel: id => {
+    const h = S.hist.find(x => x.id === id), T = h && S.tpls.find(t => t.id === h.tpl);
+    if (h) confirmSheet("Supprimer cette séance ?", `« ${esc(h.name)} » (${lc(dateF(h.at))}) sera retirée de l'historique, et ses charges ne serviront plus de référence.${T ? ` La séance enregistrée « ${esc(T.name)} » reste dans l'onglet Séances.` : ""}`, "hdelok", "Supprimer");
+  },
+  hdelok: () => {
+    const i = S.hist.findIndex(h => h.id === U.open); // le bouton n'est affiché que dans la séance ouverte
+    closeSheet();
+    if (i < 0) return;
+    const [h] = S.hist.splice(i, 1);
+    U.open = null; reprep(); save(); render();
+    toast("Séance supprimée", () => { S.hist.splice(i, 0, h); U.open = h.id; reprep(); });
+  },
   gym: () => nav("gym"),
   rgs: () => nav("rgs"),
   rgedit: id => {

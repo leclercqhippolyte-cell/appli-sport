@@ -24,6 +24,9 @@ permet d'exporter une sauvegarde (fichier JSON) et de la restaurer, par exemple 
   d'assistance), chrono de récupération, suggestions selon le groupe musculaire (favoris d'abord), pré-remplissage
   avec la charge de la dernière fois à la même position (1er, 2e, 3e exercice du groupe musculaire).
 - Fin de séance : mise à jour de la séance suivie, ou création d'une séance avec les exercices faits.
+- Historique : détail de chaque séance (charges, récupération moyenne) ; une séance ouverte peut être supprimée
+  (confirmation, puis annulation possible quelques secondes). Les charges de la dernière fois, la séance conseillée et
+  les compteurs suivent, y compris la saisie pré-remplie d'une séance en cours ; les séances enregistrées ne changent pas.
 - Paramètres : matériel présent dans la salle (les autres exercices sont masqués), réglages par exercice,
   temps de récupération visé, installation, sauvegarde et restauration.
 
