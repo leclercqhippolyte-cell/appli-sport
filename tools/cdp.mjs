@@ -160,7 +160,11 @@ try {
   await click('[data-a="fiche"][data-id="squat"]'); await sleep(300);
   check("données techniques restées affichées sur une autre fiche", (await ready3d()) && !(await evalJs(`document.querySelector("#anim-leg").hidden`)) && (await sleep(600), await text("#anim-leg")).includes("°"));
   await click("#atech"); await sleep(200);
-  check("un clic masque les données techniques", await evalJs(`document.querySelector("#anim-leg").hidden`));
+  check("un clic masque les données techniques", await evalJs(`getComputedStyle(document.querySelector("#anim-leg")).display === "none"`));
+  await click('[data-a="back"]'); await sleep(150);
+  const machine3d = nom => evalJs(`!!(window.Machines3D && (Machines3D.parc["${nom}"] || {}).mat)`);
+  await click('[data-a="fiche"][data-id="dc-convergent"]'); await sleep(300);
+  check("fiche : machine modélisée dans Blender chargée (chest press convergente)", (await ready3d()) && await machine3d("chest-press"));
   await click('[data-a="back"]'); await sleep(150);
   const id2d = await evalJs(`(typeof EXERCISES !== "undefined" ? EXERCISES : []).map(e => e.id).find(id => !View3D.has(id) && window.Anim && Anim.has(id)) || ""`);
   if (id2d) {
@@ -352,6 +356,9 @@ try {
   await click('#tabs [data-id="lib"]'); await sleep(150);
   await click('[data-a="fiche"][data-id="squat"]'); await sleep(300);
   check("hors ligne : personnage 3D chargé", await ready3d());
+  await click('[data-a="back"]'); await sleep(150);
+  await click('[data-a="fiche"][data-id="dc-convergent"]'); await sleep(300);
+  check("hors ligne : machine modélisée dans Blender chargée", (await ready3d()) && await machine3d("chest-press"));
   await click('[data-a="back"]'); await sleep(150);
 
   // ---------- largeur : pas de défilement horizontal ----------

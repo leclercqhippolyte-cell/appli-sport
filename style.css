@@ -116,6 +116,7 @@ input[type=search],.fld input{width:100%;min-height:48px;padding:0 14px;font-siz
 .tbg{fill:var(--card);stroke:var(--blue);stroke-width:.5;opacity:.94}
 .tt{fill:var(--blue);font:600 5.6px var(--sans);text-anchor:middle}
 .tech{list-style:none;margin:0 0 8px;padding:6px 10px 2px;display:grid;gap:4px;border-top:1px solid var(--line)}
+.tech[hidden]{display:none}
 .tech li{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:baseline;gap:8px;font-size:14px}
 .tech .tn{color:var(--mut)}
 .tech .tv{font:700 20px/1.1 var(--cond);color:var(--blue);min-width:44px;font-variant-numeric:tabular-nums}

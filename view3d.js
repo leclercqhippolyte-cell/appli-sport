@@ -135,7 +135,7 @@
           if (m.to) { const g = st.gripNow(m.to); tip = v3(g.x, p.y, g.z); kind = "to"; }
           else {
             const f = L.fwd.clone(); f.sub(lat.clone().multiplyScalar(f.dot(lat))).normalize();
-            if (m.tick) { tip = p.clone().add(f.multiplyScalar(0.2)); kind = "tick"; }
+            if (m.tick) { tip = p.clone().add(f.multiplyScalar(0.2)); kind = m.sous ? "sous" : "tick"; } // sous : étiquette sous la flèche de poussée
             else { f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, 1); tip = p.clone().add(f.normalize().multiplyScalar(0.18)); kind = "stub"; }
           }
           dashed.push([p, tip]);
@@ -215,6 +215,7 @@
           else { // vu de profil : le trait horizontal est vu par la tranche, l'étiquette suit le prolongement
             const p0 = P2(r.at), q = P2(r.tip), dx0 = q[0] - p0[0], dy0 = q[1] - p0[1];
             if (r.kind === "to") { x = (p0[0] + q[0]) / 2; y = (p0[1] + q[1]) / 2 + 19; }
+            else if (r.kind === "sous") { anchor = dx0 >= 0 ? "start" : "end"; x = p0[0]; y = p0[1] + 28; }
             else if (r.kind === "stub") { anchor = dx0 >= 0 ? "start" : "end"; x = p0[0] + (dx0 >= 0 ? 4 : -4); y = p0[1] + 20; }
             else if (Math.abs(dx0) > Math.abs(dy0)) { anchor = dx0 > 0 ? "start" : "end"; x = q[0] + (dx0 > 0 ? 6 : -6); y = q[1] + 5; }
             else { const h = P2(r.hip); anchor = h[0] >= q[0] ? "start" : "end"; x = q[0] + (h[0] >= q[0] ? 8 : -8); y = q[1] + 5; }
@@ -259,7 +260,8 @@
     const msg = document.createElement("p"); msg.className = "v3m"; msg.textContent = "Chargement du personnage…";
     wrap.append(r.domElement, svg, msg);
     host.append(wrap, views);
-    const c = cur = { host, wrap, svg, views, id, VIEWS, st: null, az: v0[2], el: v0[3], elMax: lie ? 80 : 60, tAz: null, legend: opts.legend || null, dead: false };
+    const c = cur = { host, wrap, svg, views, id, VIEWS, st: null, az: opts.az ?? v0[2], el: opts.el ?? v0[3], elMax: lie ? 80 : 60, tAz: null, legend: opts.legend || null, dead: false };
+    if (opts.az != null) markView(); // angle repris d'un autre montage : le bouton enfoncé est celui de cet angle
     views.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.view); });
     // glisser pour tourner autour du personnage ; un appui bref met en pause ou relance
     let drag = null;
@@ -279,7 +281,7 @@
       if (drag && !drag.moved && e.type === "pointerup" && opts.onTap) opts.onTap();
       drag = null;
     };
-    A3.load(base).then(B => {
+    A3.load(base, id).then(B => {
       if (c.dead) return;
       body = B;
       c.st = A3.stage(B, id);
@@ -389,7 +391,7 @@
   }
   // mesures d'un exercice aux instants ks (0 = départ, 1 = fin), sans affichage
   function measure(id, ks = [0, 1]) {
-    return A3.load(base).then(B => {
+    return A3.load(base, id).then(B => {
       const st = A3.stage(B, id), t = new Tech(st, null), out = {};
       for (const k of ks) { st.set(k); out[k] = t.values(); }
       st.dispose();
@@ -400,6 +402,7 @@
   window.View3D = {
     supported, has: id => A3.has(id), mount, unmount, toggle, playing: () => !paused, tech, seek, setView, legendItems, measure, setBase: b => { base = b; },
     host: () => (cur ? cur.host : null), // élément où la vue est montée
+    angle: () => (cur ? { az: cur.az, el: cur.el } : null), // angle de vue courant, pour le garder d'un montage à l'autre (az, el)
     legend: el => { if (cur) { cur.legend = el || null; kick(); } } // liste où écrire les valeurs des données techniques
   };
 })();

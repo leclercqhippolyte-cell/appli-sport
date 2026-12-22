@@ -365,13 +365,6 @@
     props: [["barback"]], zt: ["quads"], zs: ["fess", "adduct", "lomb"], view: "34",
     tech: { knee: true, torso: "v" }
   };
-  X["dc-convergent"] = {
-    fam: "seat",
-    A: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.14, -0.225, 0.08], e: [0.72, -0.58, -0.42], p: [0, -0.1, 1], d: [0, 1, 0.15], grip: "handle", shrug: 0.2, prot: 0.3 } },
-    B: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [-0.08, -0.163, 0.462], e: [1, -0.7, -0.1], p: [0, -0.6, 0.8], d: [0, 0.8, 1], grip: "handle", shrug: 0.2, prot: 1 } },
-    props: [["press"]], zt: ["pec-mil"], zs: ["pec-bas", "pec-haut", "delt-ant", "tri-lat"], view: "34", views: "gauche",
-    tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas des pectoraux", short: "Bas des pectoraux" }, flare: "L", flareK: 0.35, push: "h" }
-  };
   X["di-machine"] = {
     fam: "seat",
     A: { sh: 0.44, lean: -26, sz: 0.04, fz: 0.4, st: 0.17, a: { h: [0.14, -0.06, 0.07], e: [0.8, -0.45, -0.45], p: [-0.85, 0, 0.5], grip: "handle", shrug: 0.2, prot: 0.3 } },
@@ -459,7 +452,7 @@
         const pl = at(kl), pr = at(kr);
         return { ...pl, aL: pl.a, aR: pr.a };
       }
-      return at(k);
+      return spec.drive ? spec.drive(at(k)) : at(k); // drive : la main suit une pièce de la machine (machines3d.js)
     }
     // le matériel est construit une fois ; chaque accessoire renvoie sa fonction de mise à jour.
     // solve(k) met le corps dans la pose k, pour placer le matériel contre lui (dossier, banc…)
@@ -485,7 +478,7 @@
       const add = o => {
         o.updateMatrixWorld(true);
         o.traverse(m => {
-          if (!m.isMesh || (m.userData.plate && spec.crop)) return;
+          if (!m.isMesh || m.userData.horsCadre || (m.userData.plate && spec.crop)) return;
           if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
           const bb = m.geometry.boundingBox;
           for (let i = 0; i < 8; i++) pts.push(v3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m.matrixWorld));
