@@ -8,6 +8,7 @@ Chaque pièce porte sa couleur (PALETTE) et ses coordonnées de texture en mètr
 groupe (un groupe = un objet de l'appli), `cuit_ombres` calcule avec Cycles les ombres de contact entre les pièces,
 et `exporte` écrit les fichiers lus par machines3d.js.
 """
+import argparse
 import gzip
 import json
 import math
@@ -33,6 +34,7 @@ PALETTE = {
     "jaune": (0xF2B211, 0.36, 0.0),       # réglages
     "carenage": (0x938E84, 0.42, 0.0),
     "gris": (0x8F9294, 0.55, 0.0),
+    "fume": (0x65635A, 0.30, 0.0),        # carénage fumé, vu à contre-jour
 }
 
 R = math.pi / 180
@@ -136,6 +138,16 @@ def contour(pts, r, n=4):
         q = arrondi([(a + b) / 2, b, (b + c) / 2], [rs[i]], pas=90 / n)
         out += [x[:2] for x in q[1:-1]] or [b[:2]]
     return np.array(out)
+
+
+def courbe(pts):
+    """Relief défini par des points (position, hauteur), lissé : renvoie la fonction hauteur(position)."""
+    z, h = np.array(pts, float).T
+    fin = np.linspace(z[0], z[-1], 80)
+    g = np.interp(fin, z, h)
+    for _ in range(30):
+        g[1:-1] = (g[:-2] + 2 * g[1:-1] + g[2:]) / 4
+    return lambda q: float(np.interp(q, fin, g))
 
 
 def aire(c):
@@ -657,3 +669,27 @@ class Machine:
         with open(os.path.join(dossier, self.nom + ".json"), "w", encoding="utf-8") as f:
             json.dump(J, f, ensure_ascii=False, separators=(",", ":"))
         return J
+
+    def construit(self, infos, mobiles=()):
+        """Ligne de commande d'un fichier de machine : [dossier de sortie] [--sans-ombres] [--blend fichier.blend]."""
+        from PIL import Image
+        ici = os.path.dirname(os.path.abspath(__file__))
+        ap = argparse.ArgumentParser()
+        ap.add_argument("sortie", nargs="?", default=os.path.join(ici, "..", "..", "3d", "machines"))
+        ap.add_argument("--sans-ombres", action="store_true")
+        ap.add_argument("--blend", help="enregistre aussi la scène Blender")
+        a = ap.parse_args()
+        self.assemble()
+        self.deplie()
+        J = self.exporte(a.sortie, infos)
+        if not a.sans_ombres:
+            im, sol = self.cuit_ombres(1024, 128, 0.45, mobiles=mobiles, sol=(*infos["sol"], 256))
+            Image.fromarray(im).save(os.path.join(a.sortie, self.nom + ".webp"), quality=78, method=6)
+            Image.fromarray(255 - sol).save(os.path.join(a.sortie, self.nom + "-sol.webp"), quality=70, method=6)
+        if a.blend:
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend))
+        tri = self.triangles()
+        print("triangles", sum(tri.values()), tri, "| sommets", sum(g[1] for g in J["groupes"]))
+        for f in sorted(os.listdir(a.sortie)):
+            if f.startswith(self.nom):
+                print(f"{f:28s} {os.path.getsize(os.path.join(a.sortie, f)) / 1024:7.1f} Ko")

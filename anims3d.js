@@ -379,13 +379,6 @@
     props: [["bench"], ["barhands"], ["rack"]], zt: ["pec-mil"], zs: ["pec-bas", "pec-haut", "delt-ant", "tri-lat"], view: "34",
     tech: { mark: { at: "pec-bas", txt: "La barre descend sur le bas des pectoraux", short: "Bas des pectoraux", tick: true }, flare: "L", flareK: 0.35, push: "b" }
   };
-  X["tirage-vertical"] = {
-    fam: "seat",
-    A: { sh: 0.47, lean: -6, fz: 0.3, fy: 0, a: { h: [0.32, 0.5, 0.06], e: [1, 0, -0.1], p: [0, 0.2, 1], grip: "bar", shrug: 1 }, nod: -12 },
-    B: { sh: 0.47, lean: -14, fz: 0.3, a: { h: [0.36, -0.03, 0.06], e: [0.6, -1, -0.5], p: [0, 0.3, 1], grip: "bar", shrug: 0 }, nod: -6 },
-    props: [["seatM", 0, true], ["pulldown"]], zt: ["dos-larg"], zs: ["biceps", "dos-ep", "delt-post"], view: "34", views: "dos34",
-    tech: { mark: { at: "pec-haut", txt: "Tirez la barre jusqu'au haut des pectoraux", short: "Haut des pectoraux", tick: true }, flare: "L", push: "h", pull: true }
-  };
 
   // ---------- angles de vue proposés ----------
   // [clé, libellé, azimut, élévation] : debout ou assis, on tourne autour ; allongé, « Dessus » montre le buste de face
@@ -710,65 +703,6 @@
         c.stat.add(rod(v3(s * 0.58, 0.32, zr - 0.04), v3(s * 0.8, 0.34, zr - 0.04), 0.025, MAT.frame));
       }
       c.stat.add(oval(v3(-0.55, 0.14, zr - 0.04), v3(0.55, 0.14, zr - 0.04), 0.06, 0.06, MAT.frame, v3(0, 0, 1)));
-    },
-    // tirage vertical, d'après la machine des salles Basic-Fit : tour de charge orange face au pratiquant, potence noire
-    // en A partant des deux montants et portant la poulie au-dessus de lui, boudins de cuisses sur une colonne noire
-    // (molette jaune), barre droite à poignées gainées
-    // o.handle(c, P) : autre accessoire au bout du câble (renvoie sa mise à jour, qui donne le point d'attache)
-    pulldown: (c, o = {}) => {
-      const sz = c.p0.sz || 0, z0 = sz + 0.08, zT = sz + 0.84, hT = 2.0;
-      const bar = new T.Group();
-      bar.add(rod(v3(-0.6, 0, 0), v3(0.6, 0, 0), 0.014, MAT.steel));
-      for (const s of [-1, 1]) {
-        bar.add(rod(v3(s * 0.6, 0, 0), v3(s * 0.65, -0.1, 0), 0.014, MAT.steel));
-        bar.add(rod(v3(s * 0.4, 0, 0), v3(s * 0.62, 0, 0), 0.02, MAT.rubber));
-        const e = shadow(new T.Mesh(new T.SphereGeometry(0.02, 12, 8), MAT.rubber)); e.position.set(s * 0.65, -0.1, 0); bar.add(e);
-      }
-      bar.add(rod(v3(0, 0, 0), v3(0, 0.07, 0), 0.012, MAT.steel));
-      const cg = new T.BufferGeometry().setFromPoints([v3(), v3()]);
-      const line = new T.Line(cg, MAT.cable);
-      c.dyn.add(line);
-      if (!o.handle) c.dyn.add(bar);
-      // tour et potence devant le pratiquant, estompées quand on le regarde de face
-      const fo = c.fade(MAT.orange, "face"), fk = c.fade(MAT.black, "face");
-      c.stat.add(tower(0, zT, hT, 0, { o: fo, k: fk, s: c.fade(MAT.stack, "face"), g: c.fade(MAT.panel, "face"), y: c.fade(MAT.knob, "face") }));
-      const H = v3(0, 2.3, z0 + 0.02), legs = [];
-      for (const s of [-1, 1]) {
-        const a = v3(s * 0.2, 1.5, zT - 0.07);
-        legs.push(a);
-        c.stat.add(box(0.1, 0.12, 0.05, fk, v3(s * 0.2, 1.5, zT - 0.08)));
-        c.stat.add(oval(a, H.clone().add(v3(s * 0.03, -0.04, 0.03)), 0.06, 0.085, fk, v3(1, 0, 0)));
-      }
-      const t = 0.55, ca = legs[0].clone().lerp(H, t), cb = legs[1].clone().lerp(H, t);
-      c.stat.add(oval(ca, cb, 0.05, 0.06, fk, v3(0, 1, 0)));
-      c.stat.add(box(0.1, 0.12, 0.16, fk, H.clone().add(v3(0, 0.02, 0.06))));
-      c.stat.add(disc(0.08, 0.04, fk, H.clone().add(v3(0, -0.03, -0.02))));
-      c.stat.add(new T.Line(new T.BufferGeometry().setFromPoints([H.clone().add(v3(0, 0.05, 0.02)), v3(0, hT - 0.08, zT - 0.05)]), MAT.cable));
-      // longeron du siège à la tour ; boudins de cuisses sur colonne réglable
-      c.stat.add(oval(v3(0, 0.035, sz - 0.2), v3(0, 0.035, zT), 0.11, 0.07, MAT.black, v3(1, 0, 0)));
-      const zp = 0.33, yp = 0.71, zc = zT - 0.3;
-      c.stat.add(oval(v3(0, 0.05, zc), v3(0, yp + 0.07, zc), 0.07, 0.1, MAT.black));
-      c.stat.add(knob(v3(0.035, 0.5, zc), v3(1, 0, 0)));
-      c.stat.add(oval(v3(0, yp + 0.07, zc + 0.04), v3(0, yp + 0.07, zp), 0.055, 0.06, MAT.black, v3(1, 0, 0)));
-      c.stat.add(rod(v3(-0.06, yp + 0.02, zp), v3(0.06, yp + 0.02, zp), 0.02, MAT.black));
-      for (const s of [-1, 1]) {
-        const roll = shadow(new T.Mesh(new T.CylinderGeometry(0.065, 0.065, 0.22, 24), MAT.pad));
-        roll.position.set(s * 0.16, yp, zp); roll.rotation.z = Math.PI / 2; c.stat.add(roll);
-      }
-      const hand = o.handle ? o.handle(c, H.clone().add(v3(0, -0.1, -0.02))) : null;
-      return () => {
-        const a = grip(c.F, "L").c, b = grip(c.F, "R").c, m = a.clone().add(b).multiplyScalar(0.5);
-        let top;
-        if (hand) top = hand();
-        else {
-          bar.position.copy(m);
-          bar.quaternion.setFromUnitVectors(v3(1, 0, 0), a.clone().sub(b).normalize());
-          top = m.clone().add(v3(0, 0.07, 0));
-        }
-        const pa = cg.attributes.position;
-        pa.setXYZ(0, top.x, top.y, top.z); pa.setXYZ(1, H.x, H.y - 0.1, H.z - 0.02); pa.needsUpdate = true;
-        cg.computeBoundingSphere();
-      };
     }
   };
 

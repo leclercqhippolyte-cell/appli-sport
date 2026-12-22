@@ -94,29 +94,31 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
   Développés à la machine (`press`) : bras cintrés qui pivotent en bas devant les pieds et montent au-dessus des mains (poignées
   horizontales, embouts blancs), dossier haut sur une arche arrière, tour à droite reliée par une poutre à hauteur de poitrine
   (vues prises du côté gauche, `views: "gauche"`) ; incliné : pivots au-dessus du dossier. Développé convergent : voir
-  « Machines modélisées dans Blender ». Tirage vertical :
-  tour face au pratiquant, potence en A portant la poulie, boudins de cuisses (3/4 pris de dos, `views: "dos34"`).
+  « Machines modélisées dans Blender ».
 - `view3d.js`, `view3d.css` : visionneuse (rotation, angles de vue, lecture en boucle, données techniques).
 - `tools/body/apercu.cjs` : captures de l'aperçu sous tous les angles (`node tools/body/apercu.cjs <dossier> [dark] [ids] [phase]`) ;
   `tools/body/mesure.cjs` : angles mesurés au départ et à la fin de chaque exercice ; `tools/body/look.html` + `look.cjs` : planche de poses.
 
 ## Machines modélisées dans Blender
 
-Chest press convergente pour l'instant ; les autres machines sont dessinées dans `anims3d.js` et `exos3d.js`.
-Une machine n'est lue qu'à l'ouverture de sa fiche ; `sw.js` met ses quatre fichiers en cache (liste à compléter pour chaque machine).
+Chest press convergente (`chest-press`), tirage vertical et tirage serré (`tirage-vertical`), rowing assis (`rowing-assis`),
+pec fly et oiseau (`pec-fly`, tournée d'un demi-tour pour l'oiseau) ; les autres machines sont dessinées dans `anims3d.js`
+et `exos3d.js`. Une machine n'est lue qu'à l'ouverture de sa fiche ; `sw.js` met ses quatre fichiers en cache (liste à
+compléter pour chaque machine).
 
 - `tools/machines/atelier.py` : outils de modélisation communs (tubes cintrés, coussins, plaques arrondies, poulies, boulons,
-  pieds), calcul des ombres de contact et export compact. `tools/machines/chest_press.py` : la chest press, avec les cotes
-  relevées sur la photo de la salle. Blender s'installe comme module Python, sans interface :
-  `pip install bpy numpy pillow scipy` (essayé avec Python 3.13 et bpy 5.3.1), puis
-  `python tools/machines/chest_press.py` (écrit dans `3d/machines/` ; `--sans-ombres` pour un essai rapide,
+  pieds), calcul des ombres de contact et export compact. `tools/machines/tour.py` : la tour de charge, commune à toutes.
+  Un fichier par machine, avec les cotes relevées sur la photo de la salle : `chest_press.py`, `lat_pulldown.py`,
+  `seated_row.py`, `pec_fly.py`. Blender s'installe comme module Python, sans interface :
+  `pip install bpy numpy pillow scipy` (essayé avec Python 3.13 et bpy 5.3.1), puis par exemple
+  `python tools/machines/pec_fly.py` (écrit dans `3d/machines/` ; `--sans-ombres` pour un essai rapide,
   `--blend fichier.blend` pour ouvrir le modèle dans Blender).
 - Repère du modèle : mètres, y vers le haut, z vers l'avant du pratiquant, x vers sa gauche. Bras de gauche seulement :
   celui de droite est obtenu par symétrie.
 - `3d/machines/<nom>.bin` (géométrie compressée), `<nom>.json` (groupes, couleurs, pivots et courses des pièces mobiles),
   `<nom>.webp` (ombres de contact), `<nom>-sol.webp` (ombre au sol). Après une modification, changer `REV` dans `machines3d.js`.
 - `machines3d.js` : lecture de ces fichiers, matériau commun (couleurs par matière, reflets d'un petit studio), pièces mobiles
-  (bras, câbles, pile, chariot). `prise(nom, pos)` donne l'option `drive` d'un exercice : les mains suivent les poignées.
+  (bras, barre, bascule, câbles, pile, chariot). `prise(nom, pos)` donne l'option `drive` d'un exercice : les mains suivent les poignées.
   Se charge après `exos3d.js` et avant `view3d.js`.
 
 ## Mettre en ligne une nouvelle version

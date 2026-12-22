@@ -1,6 +1,6 @@
 // Service worker de l'appli : met tous les fichiers en cache pour qu'elle marche sans connexion à la salle.
 // Changer VERSION à chaque mise en ligne : le navigateur installe alors la nouvelle version en arrière-plan.
-const VERSION = "4.8.0";
+const VERSION = "4.9.0";
 const CACHE = "appli-sport-" + VERSION;
 const FILES = [
   "./", "index.html", "style.css", "data.js", "exos.js", "body.js", "anims.js", "anim.js", "app.js",
@@ -10,7 +10,7 @@ const FILES = [
   "view3d.css", "lib/three-lite.js", "anim3d.js", "anims3d.js", "exos3d.js", "machines3d.js", "view3d.js",
   "3d/body.json", "3d/body.bin", "3d/skin.jpg", "3d/normal.png", "3d/zones.png", "3d/hair.png",
   // machines modélisées dans Blender : 4 fichiers par machine
-  ...["chest-press"].flatMap(m => [".json", ".bin", ".webp", "-sol.webp"].map(f => "3d/machines/" + m + f))
+  ...["chest-press", "tirage-vertical", "rowing-assis", "pec-fly"].flatMap(m => [".json", ".bin", ".webp", "-sol.webp"].map(f => "3d/machines/" + m + f))
 ];
 
 self.addEventListener("install", e => {

@@ -6,7 +6,6 @@ Formes et cotes relevées sur la photo d'Hippolyte : l'angle de prise de vue a �
 constructeur (128 × 155 × 175 cm), puis chaque pièce mesurée dans la photo. Origine : au sol, sous le pied arrière ;
 le pratiquant est assis vers z = 0,76 et regarde vers +z. Demande le module bpy (pip install bpy) et Pillow.
 """
-import argparse
 import math
 import os
 import sys
@@ -14,9 +13,9 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from atelier import (Machine, Piece, aplat, arrondi, balaye, boulon, contour, coussin, cylindre, lisse, pave, pied, plaque, poulie, rect, soudure, surface, tourne, tube, unit, v)  # noqa: E402
+from atelier import Machine, arrondi, balaye, boulon, contour, courbe, coussin, cylindre, lisse, pave, pied, plaque, poulie, rect, soudure, tourne, tube, unit, v  # noqa: E402
+from tour import NC, RT, Tour  # noqa: E402
 
-RT = 0.042  # rayon des gros tubes
 X, Y = (1, 0, 0), (0, 1, 0)
 
 M = Machine("chest-press")
@@ -105,16 +104,6 @@ cu = unit(col1 - col0)          # axe de la colonne : le siège monte le long de
 SI = cu * 0.04 / cu[1]
 
 
-def courbe(pts):
-    """Relief défini par des points (z, hauteur), lissé."""
-    z, h = np.array(pts, float).T
-    fin = np.linspace(z[0], z[-1], 80)
-    g = np.interp(fin, z, h)
-    for _ in range(30):
-        g[1:-1] = (g[:-2] + 2 * g[1:-1] + g[2:]) / 4
-    return lambda q: float(np.interp(q, fin, g))
-
-
 haut_selle = courbe([(0.71, 0.502), (0.76, 0.516), (0.82, 0.526), (0.88, 0.518), (0.94, 0.503), (0.99, 0.503), (1.04, 0.510)])
 bas_selle = courbe([(0.71, 0.435), (0.79, 0.431), (0.83, 0.440), (0.88, 0.459), (0.94, 0.466), (0.99, 0.474), (1.04, 0.480)])
 # contour dans le plan (z, x) : la normale z × x est vers le haut
@@ -163,132 +152,25 @@ for a, b, g in ((RU, CU, gu), (RL, CL, gl)):
     P("bras", tourne([(0.0205, L - 0.012), (0.0232, L - 0.0115), (0.0235, L - 0.004), (0.0205, L), (0, L + 0.002)], a, g, 16), "blanc")
 
 # ---------- tour de charge, tournée de 34° vers le pratiquant ----------
-TO, TU, TN = v(-0.733, 0, 0.9325), unit(v(-0.296, 0, -0.449)), unit(v(0.449, 0, -0.296))  # milieu, largeur, avant
-loc = lambda a, y, n=0.0: TO + TU * a + v(0, y, 0) + TN * n  # noqa: E731
-EC = 0.268    # demi-écart des montants
-NC = -0.129   # plan de la pile de charge, derrière les montants
-
-
-def recul(y):
-    """Recul du haut de l'arche, comme sur la vraie machine."""
-    return 0 if y < 1.23 else 0.37 * (y - 1.23) ** 2 / 0.32 if y < 1.39 else 0.37 * (y - 1.31)
-
-
-arche = [loc(-EC, 0.012), loc(-EC, 0.6)] + [loc(-EC, y, -recul(y)) for y in (1.20, 1.28, 1.34, 1.40)]
-arche += [loc(-EC * math.cos(a), 1.42 + 0.286 * math.sin(a), -recul(1.42 + 0.286 * math.sin(a))) for a in np.radians(np.arange(8, 175, 12.62))]
-arche += [loc(EC, y, -recul(y)) for y in (1.40, 1.34, 1.28, 1.20)] + [loc(EC, 0.6), loc(EC, 0.012)]
-t_arche = P("tour", tube(lisse(arche, pas=8.5), RT, 18), "orange")
-for s in (-1, 1):
-    q = loc(s * EC, 0)
-    P("tour", pied(q[0], q[2]), "caoutchouc", dens=0.7)
-    P("tour", soudure(t_arche, loc(s * (EC - 0.09), 0.112), TU * s, 0.036, ep=0.004), "orange", dens=0.6)
-P("tour", balaye([loc(-EC, 0.112), loc(EC, 0.112)], rect(0.052, 0.098, 0.012), Y, (None, None)), "orange")
-P("tour", balaye([loc(-EC * 0.8, 0.052), loc(EC * 0.8, 0.052)], rect(0.040, 0.020, 0.004, 1), Y), "caoutchouc", dens=0.5)
-P("tour", balaye([loc(-0.150, 0.150, NC), loc(0.150, 0.150, NC)], rect(0.100, 0.022, 0.005, 1), Y), "noir", dens=0.6)
-P("tour", balaye([loc(0, 0.128, -0.02), loc(0, 0.128, NC - 0.03)], rect(0.10, 0.04, 0.005, 1), Y, (None, "plat")), "noir", dens=0.4)
-
-
-# coiffe noire devant le haut de l'arche, avec son écusson
-def coiffe(s, t):
-    a = math.radians(29 + 122 * s)
-    ox, oy = -EC * math.cos(a), 1.42 + 0.286 * math.sin(a)
-    bx, by = -0.236 * math.cos(math.pi * s), 1.553 + 0.040 * math.sin(math.pi * s)
-    k = 1.06 if t < 0.12 else 1.045 if t < 0.26 else None
-    if k:  # retombée sur le devant du tube
-        x, y, n = ox * k, 1.42 + (oy - 1.42) * k, (0.024 if t < 0.12 else 0.043)
-    else:
-        u = (t - 2 / 7) * 1.4
-        x, y = ox + (bx - ox) * u, oy + (by - oy) * u
-        n = 0.049 + 0.018 * math.sin(math.pi / 2 * min(1, u * 1.35)) - (0.016 if u > 0.98 else 0)
-    return loc(x, y, n - recul(min(y, 1.70)))
-
-
-P("tour", surface(lambda s, t: coiffe(1 - s, t), 18, 7, 0.006), "laque", lisse=50)
-nb = unit(TN + v(0, 0.37, 0))
-eb = unit(np.cross(Y, nb))
-cb = loc(0, 1.652, 0.0660 - recul(1.652))
-P("tour", plaque(np.array([(0.086 * math.cos(q), 0.0185 * math.sin(q)) for q in np.arange(20) * math.pi / 10]), 0.005, cb, eb, np.cross(nb, eb), ch=0.001), "orange", dens=0.7)
-P("tour", aplat([(-0.052, -0.006), (0.052, -0.006), (0.052, 0.006), (-0.052, 0.006)], cb + nb * 0.0032, eb, np.cross(nb, eb)), "blanc", dens=0.5)
-
-
-# carénage : tôle galbée derrière la pile, tenue par des entretoises
-def carenage(s, t):
-    a = -0.305 + 0.61 * s
-    r = max(0.0, abs(a) - 0.185)
-    haut_ = 1.452 - (0.12 - math.sqrt(max(0.0, 0.12 ** 2 - r * r)))
-    return loc(a, 0.100 + (haut_ - 0.100) * t, -0.072 - 0.150 * (1 - (a / 0.305) ** 2))
-
-
-P("tour", surface(lambda s, t: carenage(1 - s, t), 18, 2, 0.005), "carenage", dens=0.45, lisse=60)
-for a in (-0.268, 0.268):
-    for y in (0.155, 0.668):
-        P("tour", cylindre(loc(a, y, -0.02), loc(a * 1.04, y, -0.098), 0.012, 8), "caoutchouc", dens=0.5)
-
-# pile de charge : plaques fixes et tiges, puis plaques soulevées, tige et tête (groupe mobile)
-NP, PAS, Y0 = 18, 0.0212, 0.172
-LEV = 6
-
-
-def plaques(i0, i1, g):
-    c = np.array([(-0.135, -0.055), (0.135, -0.055), (0.135, 0.055), (-0.135, 0.055)])
-    per = np.r_[0, np.cumsum(np.linalg.norm(np.roll(c, -1, 0) - c, axis=1))]
-    niv = [(k, h) for i in range(i0, i1) for k, h in ((0.985, i * PAS), (1, i * PAS + 0.0015), (1, (i + 1) * PAS - 0.0025), (0.985, (i + 1) * PAS - 0.001))]
-    V = [loc(-x * k, Y0 + h, NC + y * (1 - (1 - k) * 2.2)) for k, h in niv for x, y in c]
-    F, UV = [], []
-    for r in range(len(niv) - 1):
-        for j in range(4):
-            m = (j + 1) % 4
-            F.append((r * 4 + j, r * 4 + m, r * 4 + 4 + m, r * 4 + 4 + j))
-            UV.append([(per[j], niv[r][1]), (per[j + 1], niv[r][1]), (per[j + 1], niv[r + 1][1]), (per[j], niv[r + 1][1])])
-    n = len(V) - 4
-    F += [(3, 2, 1, 0), (n, n + 1, n + 2, n + 3)]
-    UV += [[(x + 0.2, y - 0.1) for x, y in c[::-1]], [(x + 0.5, y - 0.1) for x, y in c]]
-    P(g, Piece(V, F, UV), "fonte", dens=0.7)
-    for i in range(i0, i1):  # étiquette et trou de goupille de chaque plaque
-        for a, l, m in ((-0.052, 0.024, "blanc"), (0.026, 0.010, "gris")):
-            P(g, aplat([(-l / 2, -0.004), (l / 2, -0.004), (l / 2, 0.004), (-l / 2, 0.004)], loc(a, Y0 + (i + 0.47) * PAS, NC + 0.0556), TU, Y), m, dens=0.3)
-
-
-plaques(0, NP - LEV, "tour")
-plaques(NP - LEV, NP, "pile")
-yh = Y0 + NP * PAS
-for a in (-0.1035, 0.1035):
-    P("tour", cylindre(loc(a, 0.160, NC), loc(a, 1.560, NC), 0.0095, 10), "chrome")
-    P("pile", cylindre(loc(a, yh, NC), loc(a, yh + 0.030, NC), 0.017, 12), "caoutchouc", dens=0.6)
-P("tour", balaye([loc(-0.16, 1.565, NC), loc(0.16, 1.565, NC)], rect(0.05, 0.020, 0.004, 1), Y), "noir", dens=0.4)
-yt = yh + 0.095  # milieu de la tête
-P("pile", cylindre(loc(0, yh, NC), loc(0, yt, NC), 0.011, 10), "chrome", dens=0.6)
-P("pile", pave(loc(0, yt, NC), (0.105, 0.088, 0.066), -TU, Y, r=0.024, ch=0.004), "laque")
-P("pile", cylindre(loc(0.04, yt + 0.004, NC + 0.03), loc(0.155, yt + 0.004, NC + 0.03), 0.0075, 8), "chrome", dens=0.7)
-P("pile", tourne([(0.012, 0), (0.016, 0.004), (0.016, 0.016), (0.011, 0.022), (0, 0.023)], loc(0.150, yt + 0.004, NC + 0.03), TU, 12), "laque", dens=0.7)
-yg = Y0 + (NP - LEV + 0.5) * PAS
-P("pile", cylindre(loc(0, yg, NC + 0.050), loc(0, yg, NC + 0.086), 0.0075, 8), "chrome", dens=0.5)
-P("pile", tourne([(0.013, 0), (0.019, 0.006), (0.019, 0.020), (0.012, 0.028), (0, 0.029)], loc(0, yg, NC + 0.082), TN, 14), "jaune")
+tour = Tour(M, (-0.733, 0, 0.9325), (0.449, 0, -0.296))
+loc, TU = tour.loc, tour.TU
+tour.arche()
+tour.coiffe()
+tour.carenage("carenage")
+tour.pile()
 
 # poulie du haut, dans le plan du câble qui repart vers le bas du cadre
 pb = v(-0.690, 0.150, 0.600)
 vers = unit((pb - loc(0, 0.150, NC)) * [1, 0, 1])
 ax_p = unit(np.cross(Y, vers) if np.cross(Y, vers)[0] > 0 else np.cross(vers, Y))
-ph = loc(0, 1.505, NC) + vers * 0.0605
+ph = loc(0, tour.yp, NC) + vers * 0.0605
 P("tour", poulie(ph, ax_p, 0.0625, 0.028, 22), "laque")
 P("tour", boulon(ph + ax_p * 0.017, ax_p, 0.012, 0.004, 12), "blanc", dens=0.7)
 P("tour", plaque(contour([(-0.030, -0.030), (0.030, -0.030), (0.045, 0.130), (-0.045, 0.130)], 0.02, 3), 0.008, ph - ax_p * 0.022, vers, Y), "noir", dens=0.5)
 P("tour", poulie(pb, (0.42, 0, 0.91), 0.046, 0.024, 16), "laque", dens=0.7)
 fil(ph + vers * 0.059 + v(0, 0.010, 0), pb + v(-0.02, 0.040, 0.012), "tour")
 
-# fiche d'exercice : panneau noir, triangle jaune, deux dessins et un texte réduits à des aplats
-FI = loc(-0.157, 0, 0.020)
-P("tour", plaque(contour([(-0.070, -0.170), (0.070, -0.170), (0.070, 0.170), (-0.070, 0.170)], 0.008, 2), 0.008, FI + v(0, 1.053, 0), -TU, Y), "laque")
-fiche = lambda pts, mat, n=0.0046: P("tour", aplat(pts, FI + TN * n, TU, Y), mat, dens=0.3)  # noqa: E731
-cadre = lambda a, b, c, d: [(a, c), (b, c), (b, d), (a, d)]  # noqa: E731
-fiche([(-0.062, 1.212), (0.012, 1.212), (-0.062, 1.135)], "jaune")
-for y in (1.118, 1.012):
-    fiche(cadre(0.002, 0.050, y - 0.040, y - 0.032), "gris")                                                 # base de la machine
-    fiche([(0.038, y - 0.034), (0.046, y - 0.034), (0.050, y + 0.030), (0.042, y + 0.030)], "gris")          # dossier
-    fiche([(0.018, y - 0.012), (0.036, y - 0.012), (0.040, y + 0.026), (0.026, y + 0.026)], "jaune", 0.0052)  # buste
-    fiche(cadre(-0.014, 0.022, y - 0.014, y - 0.004), "blanc", 0.0056)                                       # cuisses
-    fiche(cadre(0.026, 0.040, y + 0.030, y + 0.045), "blanc")                                                # tête
-fiche(cadre(-0.054, 0.054, 0.908, 0.952), "gris")
+tour.fiche()
 
 # porte-gourde sur le montant avant
 P("tour", tourne([(0, 0), (0.040, 0), (0.046, 0.006), (0.047, 0.114), (0.041, 0.112), (0.039, 0.012), (0, 0.011)], loc(-0.352, 1.140, 0.020), Y, 16), "laque")
@@ -305,35 +187,12 @@ P("tour", soudure(t_mont, (-0.10, 0.790, 0.060), (0.10, 0, -0.056), 0.036, ep=0.
 P("tour", balaye([(-0.872, 0.111, 0.699), (0, 0.102, 0.288)], rect(0.052, 0.092, 0.012), Y, (None, None)), "noir")
 
 
-def main():
-    ici = os.path.dirname(os.path.abspath(__file__))
-    ap = argparse.ArgumentParser()
-    ap.add_argument("sortie", nargs="?", default=os.path.join(ici, "..", "..", "3d", "machines"))
-    ap.add_argument("--sans-ombres", action="store_true")
-    ap.add_argument("--blend", help="enregistre aussi la scène Blender")
-    a = ap.parse_args()
-    import bpy
-    from PIL import Image
-    M.assemble()
-    M.deplie()
-    infos = {
-        "bras": {"pivot": np.round(PIV, 4).tolist(), "axe": np.round(AX, 5).tolist(), "angle": 25.1, "prise": [np.round(RL, 4).tolist(), np.round(CL, 4).tolist()]},
-        "pile": {"cable": np.round(loc(0, yt + 0.044, NC), 4).tolist(), "haut": np.round(loc(0, 1.505, NC), 4).tolist(), "course": 0.28},
-        "chariot": {"cables": [[0, 0.690, 0.062, 0.030, 0.968, 0.062], [0, 0.690, 0.110, -0.050, 1.109, 0.112]], "course": 0.13},
-        "sol": [-1.45, -0.35, 1.05, 1.65],
-    }
-    J = M.exporte(a.sortie, infos)
-    if not a.sans_ombres:
-        im, sol = M.cuit_ombres(1024, 128, 0.45, mobiles=("bras", "pile", "chariot"), sol=(-1.45, -0.35, 1.05, 1.65, 256))
-        Image.fromarray(im).save(os.path.join(a.sortie, M.nom + ".webp"), quality=78, method=6)
-        Image.fromarray(255 - sol).save(os.path.join(a.sortie, M.nom + "-sol.webp"), quality=70, method=6)
-    if a.blend:
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend))
-    tri = M.triangles()
-    print("triangles", sum(tri.values()), tri, "| sommets", sum(g[1] for g in J["groupes"]))
-    for f in sorted(os.listdir(a.sortie)):
-        print(f"{f:28s} {os.path.getsize(os.path.join(a.sortie, f)) / 1024:7.1f} Ko")
-
+INFOS = {
+    "bras": {"pivot": np.round(PIV, 4).tolist(), "axe": np.round(AX, 5).tolist(), "angle": 25.1, "prise": [np.round(RL, 4).tolist(), np.round(CL, 4).tolist()]},
+    "pile": {"cable": np.round(loc(0, tour.yt + 0.044, NC), 4).tolist(), "haut": np.round(loc(0, tour.yp, NC), 4).tolist(), "course": 0.28},
+    "chariot": {"cables": [[0, 0.690, 0.062, 0.030, 0.968, 0.062], [0, 0.690, 0.110, -0.050, 1.109, 0.112]], "course": 0.13},
+    "sol": [-1.45, -0.35, 1.05, 1.65],
+}
 
 if __name__ == "__main__":
-    main()
+    M.construit(INFOS, mobiles=("bras", "pile", "chariot"))
