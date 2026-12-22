@@ -111,57 +111,107 @@
   }
 
   // ---------- matériel ----------
-  // machine complète ; p.m (0 au départ, 1 en fin de mouvement) commande les bras, la pile de charge et les poulies
+  // Machine complète. Groupes : « fixe » et tout autre nom = pièces immobiles ; mobiles, commandés par la pose :
+  //   bras (p.m, de 0 au départ à 1 en fin de mouvement ; le droit est le symétrique du gauche), pile et chariot (p.m),
+  //   barre (p.barre = [y, z] du milieu de la barre dans la scène ; suspendue au câble).
+  // J.fondu : pièces estompées selon l'angle de vue. o.accessoire(c, P) : autre accessoire au bout du câble, à la place de la
+  // barre (renvoie sa mise à jour, qui donne le point d'attache).
+  const DROITE = v3(-1, 0, 0), FONDU = { dos: ["dos"], chariot: ["dos"], tour: ["cote", DROITE], pile: ["cote", DROITE] };
+  // o.retourne : machine tournée d'un demi-tour (le pratiquant s'assied dans l'autre sens).
   A3.PROPS.machine = (c, nom, o = {}) => {
-    const { J, G, mat, sol } = parc[nom];
-    const grp = new T.Group();
-    grp.position.set(...(o.pos || [0, 0, 0]));
+    const { J, G, mat, sol } = parc[nom], fondu = { ...(J.fondu || FONDU) }, pos = v3(...(o.pos || [0, 0, 0]));
+    const grp = new T.Group(), mats = {}, P = {}, ups = [];
+    grp.position.copy(pos);
+    if (o.retourne) { // ce qui était derrière lui passe devant
+      grp.rotation.y = Math.PI;
+      for (const g in fondu) fondu[g] = fondu[g][0] === "dos" ? ["face"] : fondu[g][0] === "face" ? ["dos"] : fondu[g];
+    }
     c.stat.add(grp);
-    const mt = (...a) => {
-      const m = a.length ? c.fade(mat, ...a) : mat.clone(); // clone() ne reprend pas la modification du programme
+    const mt = g => { // un matériau par façon de s'estomper
+      const f = fondu[g], cle = f ? f[0] : "";
+      if (mats[cle]) return mats[cle];
+      const m = mats[cle] = f ? c.fade(mat, ...f) : mat.clone(); // clone() ne reprend pas la modification du programme
       m.onBeforeCompile = mat.userData.compile; m.customProgramCacheKey = () => "machine" + J.palette.length;
       return m;
     };
-    const piece = (g, m) => { const q = new T.Mesh(G[g], m); q.castShadow = q.receiveShadow = true; grp.add(q); return q; };
-    const droite = v3(-1, 0, 0), dos = mt("dos"), tour = mt("cote", droite), mbras = mt();
-    piece("fixe", mt()); piece("dos", dos);
-    const pile = piece("pile", tour), chariot = piece("chariot", dos);
-    for (const q of [pile, piece("tour", tour)]) q.receiveShadow = false; // tôle galbée : l'ombre portée des tubes y laisse des stries
+    const piece = (g, parent = grp) => { const q = new T.Mesh(G[g], mt(g)); q.castShadow = q.receiveShadow = true; parent.add(q); return q; };
+    for (const g in G) if (g !== "bras" && !(g === "barre" && o.accessoire)) P[g] = piece(g);
+    for (const g of ["pile", "tour"]) if (P[g]) P[g].receiveShadow = false; // tôle galbée : l'ombre portée des tubes y laisse des stries
     // ombre de contact au sol
     const [x0, z0, x1, z1] = J.sol;
     const tache = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), new T.MeshBasicMaterial({ color: 0x000000, alphaMap: sol, transparent: true, opacity: 0.5, depthWrite: false }));
     tache.rotation.x = -Math.PI / 2; tache.position.set((x0 + x1) / 2, 0.003, (z0 + z1) / 2); tache.renderOrder = -1; tache.userData.horsCadre = true;
     grp.add(tache);
-    // bras : le droit est le symétrique du gauche
-    const piv = v3(...J.bras.pivot), axe = v3(...J.bras.axe), miroir = new T.Group();
-    miroir.scale.x = -1; grp.add(miroir);
-    const bras = [1, -1].map(s => {
-      const q = piece("bras", mbras);
-      q.matrixAutoUpdate = false;
-      if (s < 0) miroir.add(q);
-      return q;
-    });
-    // câbles : pile -> poulie du haut, chariot -> cadre
-    const fil = (g, a, b) => { const r = Rod(0.0032, g === "pile" ? c.fade(MAT.rubber, "cote", droite) : c.fade(MAT.rubber, "dos"), 6); r.castShadow = false; grp.add(r); return { r, a: v3(...a), b: v3(...b) }; };
-    const fp = fil("pile", J.pile.cable, J.pile.haut), fc = J.chariot.cables.map(q => fil("chariot", q.slice(0, 3), q.slice(3)));
-    const M = new T.Matrix4(), M1 = new T.Matrix4();
-    return p => {
-      const t = p.m || 0;
-      M.makeTranslation(piv.x, piv.y, piv.z).multiply(M1.makeRotationAxis(axe, t * J.bras.angle * Math.PI / 180)).multiply(M1.makeTranslation(-piv.x, -piv.y, -piv.z));
-      for (const q of bras) { q.matrix.copy(M); q.matrixWorldNeedsUpdate = true; }
-      const h = t * J.pile.course, b = -t * J.chariot.course;
-      pile.position.y = h; chariot.position.y = b;
-      fp.r.set(fp.a.clone().add(v3(0, h, 0)), fp.b);
-      for (const f of fc) f.r.set(f.a.clone().add(v3(0, b, 0)), f.b);
+    const caout = {}, fil = (g, a, b) => {
+      const cle = fondu[g] ? fondu[g][0] : "";
+      const r = Rod(0.0032, caout[cle] = caout[cle] || (fondu[g] ? c.fade(MAT.rubber, ...fondu[g]) : MAT.rubber), 6);
+      r.castShadow = false; grp.add(r);
+      return { r, a: a && v3(...a), b: b && v3(...b) };
     };
+    if (G.bras) {
+      const piv = v3(...J.bras.pivot), axe = v3(...J.bras.axe), miroir = new T.Group(), M = new T.Matrix4(), M1 = new T.Matrix4();
+      miroir.scale.x = -1; grp.add(miroir);
+      const bras = [piece("bras"), piece("bras", miroir)];
+      for (const q of bras) q.matrixAutoUpdate = false;
+      ups.push(p => {
+        M.makeTranslation(piv.x, piv.y, piv.z).multiply(M1.makeRotationAxis(axe, (p.m || 0) * J.bras.angle * Math.PI / 180)).multiply(M1.makeTranslation(-piv.x, -piv.y, -piv.z));
+        for (const q of bras) { q.matrix.copy(M); q.matrixWorldNeedsUpdate = true; }
+      });
+    }
+    if (G.pile) { // la pile monte, son câble se raccourcit
+      const f = fil("pile", J.pile.cable, J.pile.haut);
+      ups.push(p => { const h = Math.max(0, (p.m || 0) - (c.p0.m || 0)) * J.pile.course; P.pile.position.y = h; f.r.set(f.a.clone().add(v3(0, h, 0)), f.b); });
+    }
+    if (G.chariot) { // les poulies mobiles descendent
+      const fs = J.chariot.cables.map(q => fil("chariot", q.slice(0, 3), q.slice(3)));
+      ups.push(p => { const b = -(p.m || 0) * J.chariot.course; P.chariot.position.y = b; for (const f of fs) f.r.set(f.a.clone().add(v3(0, b, 0)), f.b); });
+    }
+    if (G.bascule) { // pièce qui tourne avec les bras, tirée par ses câbles
+      const { pivot, axe, angle, cables } = J.bascule, piv = v3(...pivot), ax = v3(...axe), g = P.bascule, fs = cables.map(q => fil("bascule", q.slice(0, 3), q.slice(3)));
+      ups.push(p => {
+        const t = (p.m || 0) * angle * Math.PI / 180;
+        g.quaternion.setFromAxisAngle(ax, t); g.position.copy(piv).sub(piv.clone().applyAxisAngle(ax, t));
+        for (const f of fs) f.r.set(f.a, f.b.clone().sub(piv).applyAxisAngle(ax, t).add(piv));
+      });
+    }
+    if (G.barre) {
+      const f = fil(""), poulie = v3(...J.barre.poulie), acc = o.accessoire && o.accessoire(c, poulie.clone().add(pos).add(v3(0, 0, -J.barre.rayon)));
+      if (!acc) P.barre.matrixAutoUpdate = false;
+      ups.push(p => {
+        if (acc) { const q = acc().sub(pos); f.r.set(q, tangente(J, q)); return; }
+        const M = poseBarre(J, p, pos), q = v3(...J.barre.cable).applyMatrix4(M);
+        P.barre.matrix.copy(M); P.barre.matrixWorldNeedsUpdate = true;
+        f.r.set(q, tangente(J, q));
+      });
+    }
+    return p => { for (const u of ups) u(p); };
   };
-  // la main gauche suit la poignée du bras : point de prise et orientation, pour une position p.m du mouvement
+  // point où le câble venu de q quitte la poulie, du côté du pratiquant (dans le plan de symétrie)
+  function tangente(J, q) {
+    const [, y, z] = J.barre.poulie, r = J.barre.rayon, dy = q.y - y, dz = q.z - z, d = Math.hypot(dy, dz);
+    const a = Math.atan2(dz, dy) - Math.acos(r / d), b = Math.atan2(dz, dy) + Math.acos(r / d), t = Math.sin(a) < Math.sin(b) ? a : b;
+    return v3(0, y + r * Math.cos(t), z + r * Math.sin(t));
+  }
+  // place de la barre dans la machine : son milieu est donné par la pose, elle pend dans l'axe du câble
+  function poseBarre(J, p, pos) {
+    const m = v3(0, p.barre[0] - pos.y, p.barre[1] - pos.z), haut = tangente(J, m).sub(m).normalize();
+    return new T.Matrix4().makeTranslation(m.x, m.y, m.z)
+      .multiply(new T.Matrix4().makeRotationX(Math.atan2(haut.z, haut.y)))
+      .multiply(new T.Matrix4().makeTranslation(...J.barre.centre.map(x => -x)));
+  }
+  // la main gauche suit la poignée (du bras ou de la barre) : point de prise et orientation, pour la pose p
   // (d et p de la pose donnent l'orientation souhaitée, ajustée pour que la main entoure la poignée)
-  function prise(nom, pos) {
+  // o.cle : nom de la prise dans le fichier de la machine ; o.retourne : comme pour PROPS.machine
+  function prise(nom, pos, { cle = "prise", retourne } = {}) {
     return p => {
-      const { bras } = parc[nom].J, th = (p.m || 0) * bras.angle * Math.PI / 180, axe = v3(...bras.axe), piv = v3(...bras.pivot);
-      const [a, b] = bras.prise.map(q => v3(...q).sub(piv).applyAxisAngle(axe, th).add(piv));
-      const u = b.clone().sub(a).normalize(), g = a.add(b).multiplyScalar(0.5).add(v3(...pos));
+      const { J } = parc[nom], o = v3(...pos), M = new T.Matrix4();
+      if (J.bras) {
+        const axe = v3(...J.bras.axe), piv = v3(...J.bras.pivot);
+        M.makeTranslation(piv.x, piv.y, piv.z).multiply(new T.Matrix4().makeRotationAxis(axe, (p.m || 0) * J.bras.angle * Math.PI / 180)).multiply(new T.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
+      } else M.copy(poseBarre(J, p, o));
+      const [a, b] = (J.bras || J.barre)[cle].map(q => v3(...q).applyMatrix4(M));
+      if (retourne) { a.z = -a.z; b.z = -b.z; } // demi-tour, puis symétrique : la main gauche tient l'autre bras
+      const u = b.clone().sub(a).normalize(), g = a.add(b).multiplyScalar(0.5).add(o);
       const paume = v3(...p.a.p), d = v3(...p.a.d);
       paume.sub(u.clone().multiplyScalar(paume.dot(u))).normalize();
       d.sub(u.clone().multiplyScalar(d.dot(u))); d.sub(paume.clone().multiplyScalar(d.dot(paume))).normalize();
@@ -175,6 +225,7 @@
 
   // ---------- exercices ----------
   window.Body3D.GRIPS.machine = { f: [58, 80, 50], t: [80, 60, 60] }; // poignée tenue pouce refermé dessous
+  window.Body3D.GRIPS.barre = { f: [66, 88, 56], t: [52, 46, 38] }; // barre épaisse, doigts et pouce refermés
   const CP = [0, 0, -0.665]; // chest press convergente : place de la machine par rapport au bassin
   X["dc-convergent"] = {
     fam: "seat", drive: prise("chest-press", CP),
@@ -182,6 +233,45 @@
     B: { m: 1.22, sh: 0.542, lean: -20, ptilt: -14, nod: 1, st: 0.14, fz: 0.46, a: { e: [1, -0.8, -0.1], p: [0, -0.9, 0.8], d: [0, 0.8, 0.9], grip: "machine", shrug: 0.2, prot: 1 } },
     props: [["machine", "chest-press", { pos: CP }]], zt: ["pec-mil"], zs: ["pec-bas", "pec-haut", "delt-ant", "tri-lat"], view: "34", views: [["face", "Face", 0, 8], ["34", "3/4", -54, 8], ["profil", "Profil", -90, 8], ["dos", "Dos", 180, 8]],
     tech: { mark: { at: "pec-bas", tick: true, sous: true, txt: "Réglez le siège : poignées en face du bas des pectoraux", short: "Bas des pectoraux" }, flare: "L", flareK: 0.35, push: "h" }
+  };
+
+  const TV = [0, 0, 1.05], TVV = [["face", "Face", 0, 8], ["34", "3/4", -130, 8], ["profil", "Profil", -90, 8], ["dos", "Dos", 180, 8]]; // tirage vertical
+  X["tirage-vertical"] = {
+    fam: "seat", drive: prise("tirage-vertical", TV),
+    A: { m: 0, barre: [1.61, 0.22], sh: 0.345, lean: -4, fz: 0.42, fy: 0, st: 0.2, nod: -12, a: { e: [1, 0, -0.1], p: [0, 0.2, 1], d: [0, 1, 0], grip: "barre", shrug: 1 } },
+    B: { m: 1, barre: [0.975, 0.14], sh: 0.345, lean: -14, fz: 0.42, fy: 0, st: 0.2, nod: -6, a: { e: [0.6, -1, -0.5], p: [0, 0.3, 1], d: [0, 1, 0], grip: "barre", shrug: 0 } },
+    props: [["machine", "tirage-vertical", { pos: TV }]], zt: ["dos-larg"], zs: ["biceps", "dos-ep", "delt-post"], view: "34", views: TVV,
+    tech: { mark: { at: "pec-haut", txt: "Tirez la barre jusqu'au haut des pectoraux", short: "Haut des pectoraux", tick: true }, flare: "L", push: "h", pull: true }
+  };
+  X["tirage-serre"] = {
+    fam: "seat",
+    A: { m: 0, sh: 0.345, lean: -4, fz: 0.42, st: 0.2, nod: -12, a: { h: [-0.13, 0.52, 0.27], e: [0.8, -0.3, 0], p: [-1, 0, 0], grip: "machine", shrug: 1 } },
+    B: { m: 1, sh: 0.345, lean: -16, fz: 0.42, st: 0.2, nod: -6, a: { h: [-0.12, -0.12, 0.17], e: [0.2, -1, -0.6], p: [-1, 0, 0], grip: "machine", shrug: 0, prot: 0 } },
+    props: [["machine", "tirage-vertical", { pos: TV, accessoire: (c, P) => A3.K.attach(c, "vbar", P) }]], view: "34", views: TVV,
+    tech: { mark: { at: "pec-haut", txt: "Tirez le triangle jusqu'au haut de la poitrine", short: "Haut de la poitrine", tick: true }, push: "h", pull: true }
+  };
+  const RA = [0, 0, 0.86]; // rowing assis
+  X["rowing-machine"] = {
+    fam: "seat", drive: prise("rowing-assis", RA),
+    A: { m: 0, sh: 0.515, lean: 6, fz: 0.36, st: 0.16, nod: -4, a: { e: [0.6, -0.8, -0.3], p: [0, -1, 0], d: [-0.6, 0, 0.8], grip: "machine", shrug: 0.4, prot: 1 } },
+    B: { m: 1.1, sh: 0.515, lean: 3, fz: 0.36, st: 0.16, nod: -4, a: { e: [0.6, -0.4, -1], p: [0, -1, 0], d: [-0.6, 0, 0.8], grip: "machine", shrug: 0.2, prot: 0 } },
+    props: [["machine", "rowing-assis", { pos: RA }]], zt: ["dos-ep"], zs: ["dos-larg", "delt-post", "biceps"], view: "34", views: [["face", "Face", 0, 8], ["34", "3/4", 128, 8], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 8]],
+    tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas de la poitrine", short: "Bas de la poitrine" }, push: "h", pull: true }
+  };
+  const PF = [0, 0, -0.84], PFR = [0, 0, 0.965]; // pec fly, et oiseau face au dossier
+  X["pec-deck"] = {
+    fam: "seat", drive: prise("pec-fly", PF),
+    A: { m: 0, sh: 0.47, lean: -8, fz: 0.42, st: 0.17, a: { e: [0.3, -0.35, -1], p: [0, 0, 1], d: [1, 0, 0.1], grip: "machine", shrug: 0.4, prot: 0 } },
+    B: { m: 0.97, sh: 0.47, lean: -8, fz: 0.42, st: 0.17, a: { e: [1, -0.45, -0.1], p: [-1, 0, 0.1], d: [0.1, 0, 1], grip: "machine", shrug: 0.4, prot: 1 } },
+    props: [["machine", "pec-fly", { pos: PF }]], zt: ["pec-mil"], zs: ["delt-ant"], view: "34", views: "gauche",
+    tech: { mark: { at: "pec-mil", txt: "Réglez le siège : poignées à hauteur de la poitrine", short: "Hauteur de la poitrine" }, flare: "L" }
+  };
+  X["oiseau-machine"] = {
+    fam: "seat", drive: prise("pec-fly", PFR, { cle: "prise2", retourne: true }),
+    A: { m: -1.2, sh: 0.47, lean: 8, fz: 0.3, st: 0.2, nod: 4, a: { e: [0.8, 0, -0.6], p: [0, -1, 0], d: [0.1, 0, 1], grip: "machine", shrug: 0.5, prot: 1 } },
+    B: { m: -0.2, sh: 0.47, lean: 8, fz: 0.3, st: 0.2, nod: 4, a: { e: [0.2, 0, -1], p: [0, -1, 0], d: [1, 0, 0.1], grip: "machine", shrug: 0.5, prot: 0 } },
+    props: [["machine", "pec-fly", { pos: PFR, retourne: true }]], zt: ["delt-post"], zs: ["dos-ep", "traps"], view: "34", views: [["face", "Face", 0, 8], ["34", "3/4", 145, 10], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 8]],
+    tech: { mark: { at: "epaules", txt: "Réglez le siège : poignées à hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
   };
 
   window.Machines3D = { charge, parc, studio };

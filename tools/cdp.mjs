@@ -175,9 +175,11 @@ try {
   check("un clic masque les données techniques", await evalJs(`getComputedStyle(document.querySelector("#anim-leg")).display === "none"`));
   await click('[data-a="back"]'); await sleep(150);
   const machine3d = nom => evalJs(`!!(window.Machines3D && (Machines3D.parc["${nom}"] || {}).mat)`);
-  await click('[data-a="fiche"][data-id="dc-convergent"]'); await sleep(300);
-  check("fiche : machine modélisée dans Blender chargée (chest press convergente)", (await ready3d()) && await machine3d("chest-press"));
-  await click('[data-a="back"]'); await sleep(150);
+  for (const [id, nom] of [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-vertical"], ["rowing-machine", "rowing-assis"], ["pec-deck", "pec-fly"], ["oiseau-machine", "pec-fly"]]) {
+    await click(`[data-a="fiche"][data-id="${id}"]`); await sleep(300);
+    check(`fiche : machine modélisée dans Blender chargée (${id})`, (await ready3d()) && await machine3d(nom));
+    await click('[data-a="back"]'); await sleep(150);
+  }
   const id2d = await evalJs(`(typeof EXERCISES !== "undefined" ? EXERCISES : []).map(e => e.id).find(id => !View3D.has(id) && window.Anim && Anim.has(id)) || ""`);
   if (id2d) {
     await click('#tabs [data-id="lib"]').catch(() => null); await sleep(150);
@@ -483,9 +485,11 @@ try {
   await click('[data-a="fiche"][data-id="squat"]'); await sleep(300);
   check("hors ligne : personnage 3D chargé", await ready3d());
   await click('[data-a="back"]'); await sleep(150);
-  await click('[data-a="fiche"][data-id="dc-convergent"]'); await sleep(300);
-  check("hors ligne : machine modélisée dans Blender chargée", (await ready3d()) && await machine3d("chest-press"));
-  await click('[data-a="back"]'); await sleep(150);
+  for (const [id, nom] of [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-vertical"], ["rowing-machine", "rowing-assis"], ["pec-deck", "pec-fly"], ["oiseau-machine", "pec-fly"]]) {
+    await click(`[data-a="fiche"][data-id="${id}"]`); await sleep(300);
+    check(`hors ligne : machine modélisée dans Blender chargée (${id})`, (await ready3d()) && await machine3d(nom));
+    await click('[data-a="back"]'); await sleep(150);
+  }
 
   // ---------- choix d'un exercice : filtres à part de ceux de la page Exercices ----------
   check("page Exercices : filtres de la séance non repris", (await pressed()) === "Tous les muscles" && (await val("#q")) === "");

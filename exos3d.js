@@ -850,13 +850,6 @@
     props: [["rowcable"]], view: "profil", views: "dos34",
     tech: { torso: "v", push: "b", pull: true }
   };
-  X["tirage-serre"] = {
-    fam: "seat",
-    A: { sh: 0.47, lean: -6, fz: 0.3, nod: -12, a: { h: [-0.13, 0.5, 0.12], e: [0.6, 0, -0.2], p: [-1, 0, 0], grip: "handle", shrug: 1 } },
-    B: { sh: 0.47, lean: -16, fz: 0.3, nod: -6, a: { h: [-0.12, -0.12, 0.17], e: [0.2, -1, -0.6], p: [-1, 0, 0], grip: "handle", shrug: 0, prot: 0 } },
-    props: [["seatM", 0, true], ["pulldown", { handle: (c, P) => attach(c, "vbar", P) }]], view: "34", views: "dos34",
-    tech: { mark: { at: "pec-haut", txt: "Tirez le triangle jusqu'au haut de la poitrine", short: "Haut de la poitrine", tick: true }, push: "h", pull: true }
-  };
   // Smith machine : trajectoire verticale guidée
   X["dc-smith"] = {
     fam: "lie",
@@ -1145,34 +1138,6 @@
       }
     };
   };
-  // pec deck / oiseau : pivots verticaux au-dessus des épaules, bras noirs qui descendent jusqu'aux poignées verticales ;
-  // rev : assis face à l'appui de poitrine (oiseau), la tour est alors devant
-  PROPS.fly = (c, o = {}) => {
-    const rev = !!o.rev, s0 = mseat(c, rev ? { chest: true, chestL: 0.42 } : { back: true, backL: 0.9 }), F = c.F, st = c.stat;
-    const sh = F.P("upperarm.L"), yT = sh.y + (o.dy ?? 0.5), xP = Math.abs(sh.x) * (o.kx ?? 0.95), zP = sh.z;
-    const mode = rev ? "face" : "dos", kM = c.fade(MAT.black, mode);
-    const zT = rev ? s0.chest.z + 0.5 : s0.back.z - 0.42;
-    stackT(c, 0, zT, rev ? 0 : Math.PI, mode, null, 2.1);
-    // potence : poutre de la tour aux pivots, traverse portant les deux moyeux
-    st.add(oval(v3(0, yT + 0.1, zT + (rev ? -0.1 : 0.1)), v3(0, yT + 0.1, zP), 0.09, 0.07, kM, v3(0, 1, 0)));
-    st.add(oval(v3(-xP - 0.05, yT + 0.1, zP), v3(xP + 0.05, yT + 0.1, zP), 0.08, 0.07, kM, v3(0, 1, 0)));
-    for (const sx of [-1, 1]) st.add(hub(v3(sx * xP, yT + 0.03, zP), UP, 0.06, 0.16, kM), hub(v3(sx * xP, yT + 0.12, zP), UP, 0.035, 0.04, MAT.knob));
-    const arms = {};
-    for (const S of ["L", "R"]) {
-      arms[S] = { h: Rod(0.032, MAT.black), v: Rod(0.03, MAT.black), k: ball(0.032, MAT.black), g: Rod(0.02, MAT.rubber), e: Rod(0.023, MAT.white) };
-      c.dyn.add(...Object.values(arms[S]));
-    }
-    return () => {
-      for (const S of ["L", "R"]) {
-        const g = grip(F, S), sx = S === "L" ? 1 : -1, A = arms[S], P = v3(sx * xP, yT - 0.02, zP);
-        const ax = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1).normalize();
-        const top = g.c.clone().add(ax.clone().multiplyScalar(0.085)), bot = g.c.clone().sub(ax.clone().multiplyScalar(0.075));
-        A.g.set(bot, top); A.e.set(bot, bot.clone().sub(ax.clone().multiplyScalar(0.025)));
-        const H = v3(top.x, P.y, top.z);
-        A.v.set(top, H); A.k.position.copy(H); A.h.set(P, H);
-      }
-    };
-  };
   // élévations latérales : appui de poitrine, pivots devant les épaules (axe avant-arrière), coussins sur le côté des coudes
   PROPS.latM = (c, o = {}) => {
     const s0 = mseat(c, { chest: true, chestL: 0.36, chestUp: -0.02 }), F = c.F, st = c.stat;
@@ -1224,20 +1189,6 @@
     tech: { mark: { at: "yeux", txt: "Réglez le siège : poignées à hauteur des épaules, on redescend jusqu'aux oreilles", short: "Hauteur des oreilles" }, flare: "L", flareK: 0.35, push: "h" }
   };
   // pec deck : bras presque tendus qui décrivent un arc autour des épaules
-  X["pec-deck"] = {
-    fam: "seat",
-    A: { sh: 0.5, lean: -2, fz: 0.4, st: 0.17, a: { r: [78, -8, 0.53], e: [0.2, -1, -0.5], p: [0.15, 0, 1], d: [0, 1, 0], grip: "handle", shrug: 0.4, prot: 0 } },
-    B: { sh: 0.5, lean: -2, fz: 0.4, st: 0.17, a: { r: [80, 108, 0.53], e: [0.6, -1, -0.2], p: [-0.95, 0, -0.3], d: [0, 1, 0], grip: "handle", shrug: 0.4, prot: 1 } },
-    props: [["fly"]], view: "34",
-    tech: { mark: { at: "pec-mil", txt: "Réglez le siège : poignées à hauteur de la poitrine", short: "Hauteur de la poitrine" }, flare: "L" }
-  };
-  X["oiseau-machine"] = {
-    fam: "seat",
-    A: { sh: 0.46, lean: 6, fz: 0.3, st: 0.2, nod: 4, a: { r: [82, 100, 0.54], e: [0.5, 0.2, -1], p: [-0.98, 0, -0.17], d: [0, 1, 0], grip: "handle", shrug: 0.5, prot: 1 } },
-    B: { sh: 0.46, lean: 6, fz: 0.3, st: 0.2, nod: 4, a: { r: [84, -6, 0.54], e: [0.2, 0.2, -1], p: [0.09, 0, 1], d: [0, 1, 0], grip: "handle", shrug: 0.5, prot: 0 } },
-    props: [["fly", { rev: true }]], view: "34", views: "dos34",
-    tech: { mark: { at: "epaules", txt: "Réglez le siège : poignées à hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
-  };
   X["elev-lat-machine"] = {
     fam: "seat",
     A: { sh: 0.5, lean: 4, fz: 0.32, st: 0.2, a: { h: [0.07, -0.263, 0.27], e: [0.3, -1, -0.3], wf: false, p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
@@ -1361,13 +1312,6 @@
     };
   };
 
-  X["rowing-machine"] = {
-    fam: "seat",
-    A: { sh: 0.47, lean: 8, fz: 0.42, st: 0.17, nod: -6, a: { h: [-0.04, -0.14, 0.5], e: [0.3, -1, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4, prot: 1 } },
-    B: { sh: 0.47, lean: 8, fz: 0.42, st: 0.17, nod: -6, a: { h: [0.0, -0.16, 0.13], e: [0.4, -0.5, -1], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.2, prot: 0 } },
-    props: [["rowM", { chest: true, single: true, orange: true, py: 1.95 }]], view: "34", views: "dos34",
-    tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas de la poitrine", short: "Bas de la poitrine" }, push: "h", pull: true }
-  };
   X["rowing-bas"] = {
     fam: "seat",
     A: { sh: 0.45, lean: 6, fz: 0.42, st: 0.17, nod: -6, a: { h: [-0.02, -0.27, 0.46], e: [0.2, -1, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4, prot: 1 } },
@@ -1945,4 +1889,6 @@
     B: { at: [0, -0.42, 0.06], lean: -8, ptilt: 8, nod: 0, l: { A: [0.12, 0.14, 0.25], fq: [-14, 0, 0], kp: [0.15, 0, 1] }, a: HACKA },
     props: [["hackM", { pend: true, plate: 0.25 }]], view: "profil", views: "up", tech: { knee: true }
   };
+
+  A3.K.attach = attach; // accessoires de poulie, aussi pour machines3d.js
 })();
