@@ -1,0 +1,2 @@
+// Écrit par tools/muscles.mjs : calques de zones disponibles de face et de dos.
+const MUSCLES = {"face":["pec-haut","pec-mil","pec-bas","dos-larg","traps","delt-ant","delt-lat","biceps","avbras","quads","fess-moy","adduct","mollets","abdo-haut","abdo-bas","oblic"],"dos":["dos-larg","dos-ep","lomb","traps","delt-lat","delt-post","avbras","tri-lat","tri-long","quads","ischios","fess","fess-moy","adduct","mollets"]};
