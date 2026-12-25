@@ -26,56 +26,46 @@
   const bodyQuat = (up, fwd) => frameQuat(Y0, Z0, up, fwd);
 
   // ---------- chargement ----------
-  // sommets quantifiés (même disposition pour body.bin et accessoires.bin)
-  function geometrie(J, buf) {
-    const L = J.layout, n = J.verts;
-    const qp = new Uint16Array(buf, L.pos[0], n * 3), qn = new Int8Array(buf, L.nor[0], n * 3), qu = new Uint16Array(buf, L.uv[0], n * 2);
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), tan = new Float32Array(n * 4);
-    const qt = new Int8Array(buf, L.tan[0], n * 4);
-    for (let i = 0; i < n * 4; i++) tan[i] = qt[i] / 127;
-    const [b0, b1] = J.bbox;
-    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
-      pos[i * 3 + k] = b0[k] + (b1[k] - b0[k]) * qp[i * 3 + k] / 65535;
-      nor[i * 3 + k] = qn[i * 3 + k] / 127;
-    }
-    for (let i = 0; i < n * 2; i++) uv[i] = qu[i] / 65535;
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.BufferAttribute(pos, 3));
-    g.setAttribute("normal", new T.BufferAttribute(nor, 3));
-    g.setAttribute("uv", new T.BufferAttribute(uv, 2));
-    g.setAttribute("tangent", new T.BufferAttribute(tan, 4));
-    g.setAttribute("skinIndex", new T.BufferAttribute(new Uint8Array(buf, L.ji[0], n * 4), 4));
-    g.setAttribute("skinWeight", new T.BufferAttribute(new Uint8Array(buf, L.jw[0], n * 4), 4, true));
-    if (L.eye) g.setAttribute("color", new T.BufferAttribute(new Uint8Array(buf, L.eye[0], n * 3), 3, true));
-    g.setIndex(new T.BufferAttribute(new Uint16Array(buf, L.index[0], L.index[1] / 2), 1));
-    return g;
-  }
   let bodyP = null;
-  const REV = "4";  // à changer quand les fichiers de 3d/ changent (évite un mélange d'anciens et de nouveaux fichiers en cache)
+  const REV = "3";  // à changer quand les fichiers de 3d/ changent (évite un mélange d'anciens et de nouveaux fichiers en cache)
   function loadBody(base) {
     if (bodyP) return bodyP;
     const u = f => base + f + "?v=" + REV;
     const img = f => new Promise((ok, ko) => new T.TextureLoader().load(u(f), ok, undefined, ko));
-    const lit = (f, k) => fetch(u(f)).then(r => { if (!r.ok) throw new Error(r.status); return r[k](); });
-    const json = f => lit(f, "json"), bin = f => lit(f, "arrayBuffer");
     bodyP = Promise.all([
-      json("body.json"), bin("body.bin"),
-      img("skin.jpg"), img("hair.png"), img("zones.png"), img("normal.png"),
-      json("accessoires.json"), bin("accessoires.bin"), img("accessoires.webp"), img("accessoires-zones.png")
-    ]).then(([J, buf, tex, hair, zmap, nmap, AJ, abuf, atex, azones]) => {
-      for (const t of [tex, hair, atex]) { t.colorSpace = T.SRGBColorSpace; t.flipY = true; t.anisotropy = 4; }
+      fetch(u("body.json")).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch(u("body.bin")).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }),
+      img("skin.jpg"), img("hair.png"), img("zones.png"), img("normal.png")
+    ]).then(([J, buf, tex, hair, zmap, nmap]) => {
+      for (const t of [tex, hair]) { t.colorSpace = T.SRGBColorSpace; t.flipY = true; t.anisotropy = 4; }
       // sillons entre les muscles : carte de normales, dans le repère (tangente, bitangente, normale) des sommets
       nmap.colorSpace = T.NoColorSpace; nmap.flipY = true; nmap.anisotropy = 4;
       // carte des zones : numéro lu texel par texel (pas de filtrage ni de conversion de couleur)
-      for (const t of [zmap, azones]) {
-        t.flipY = true; t.generateMipmaps = false; t.colorSpace = T.NoColorSpace;
-        t.minFilter = t.magFilter = T.NearestFilter;
+      zmap.flipY = true; zmap.generateMipmaps = false; zmap.colorSpace = T.NoColorSpace;
+      zmap.minFilter = zmap.magFilter = T.NearestFilter;
+      const L = J.layout, n = J.verts;
+      const qp = new Uint16Array(buf, L.pos[0], n * 3), qn = new Int8Array(buf, L.nor[0], n * 3), qu = new Uint16Array(buf, L.uv[0], n * 2);
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), tan = new Float32Array(n * 4);
+      const qt = new Int8Array(buf, L.tan[0], n * 4);
+      for (let i = 0; i < n * 4; i++) tan[i] = qt[i] / 127;
+      const [b0, b1] = J.bbox;
+      for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+        pos[i * 3 + k] = b0[k] + (b1[k] - b0[k]) * qp[i * 3 + k] / 65535;
+        nor[i * 3 + k] = qn[i * 3 + k] / 127;
       }
-      const g = geometrie(J, buf);
+      for (let i = 0; i < n * 2; i++) uv[i] = qu[i] / 65535;
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.BufferAttribute(pos, 3));
+      g.setAttribute("normal", new T.BufferAttribute(nor, 3));
+      g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+      g.setAttribute("tangent", new T.BufferAttribute(tan, 4));
+      g.setAttribute("skinIndex", new T.BufferAttribute(new Uint8Array(buf, L.ji[0], n * 4), 4));
+      g.setAttribute("skinWeight", new T.BufferAttribute(new Uint8Array(buf, L.jw[0], n * 4), 4, true));
+      g.setAttribute("color", new T.BufferAttribute(new Uint8Array(buf, L.eye[0], n * 3), 3, true));
+      g.setIndex(new T.BufferAttribute(new Uint16Array(buf, L.index[0], L.index[1] / 2), 1));
       for (const [s, c] of J.groups) g.addGroup(s, c, g.groups.length);
       g.computeBoundingSphere();
-      const acc = { g: geometrie(AJ, abuf), groupes: AJ.groupes, tex: atex, zmap: azones };
-      return { J, g, tex, hair, zmap, nmap, acc };
+      return { J, g, tex, hair, zmap, nmap };
     });
     return bodyP;
   }
@@ -119,10 +109,9 @@ vec3 zonePal(int id) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.10, 0.12), zw.x * 0.75 * k);
   if (zoneDbg > 0.5) { int id = zoneId(ivec2(floor(tz + 0.5))); if (id > 0) diffuseColor.rgb = zonePal(id); }
 }`;
-  // les accessoires passent par la même matière (zu0 : zones allumées, communes avec la peau)
-  function skinMaterial(tex, zmap, nmap, zu0) {
-    const m = new T.MeshStandardMaterial({ map: tex, normalMap: nmap || null, roughness: nmap ? 0.58 : 0.82, metalness: 0 });
-    const zu = { zoneT: { value: new Float32Array(32) }, zoneS: { value: new Float32Array(32) }, zoneDbg: { value: 0 }, ...zu0, zoneMap: { value: zmap } };
+  function skinMaterial(tex, zmap, nmap) {
+    const m = new T.MeshStandardMaterial({ map: tex, normalMap: nmap, roughness: 0.58, metalness: 0 });
+    const zu = { zoneMap: { value: zmap }, zoneT: { value: new Float32Array(32) }, zoneS: { value: new Float32Array(32) }, zoneDbg: { value: 0 } };
     m.userData.zu = zu;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, zu);
@@ -133,11 +122,8 @@ vec3 zonePal(int id) {
   }
 
   // ---------- personnage ----------
-  // Accessoires (3d/accessoires.*) portés par défaut ; la ceinture de force est réservée à certains exercices (ceinture: true).
-  // nu: true : sans vêtements (mannequin des images de muscles).
-  const TENUE = ["chaussures", "short", "gants", "montre"];
   class Figure {
-    constructor(B, { nu = false, ceinture = false } = {}) {
+    constructor(B) {
       this.B = B;
       const J = B.J;
       this.names = J.bones.map(b => b.n);
@@ -166,22 +152,6 @@ vec3 zonePal(int id) {
       this.mesh.castShadow = true;
       this.mesh.frustumCulled = false;
       this.root.add(this.mesh);
-      if (nu) { // la peau cachée par les vêtements est rangée juste après la peau visible
-        const g = B.g.clone(); g.clearGroups();
-        const [vis, eye, hair] = B.J.groups;
-        g.addGroup(vis[0], vis[1] + B.J.cache[1], 0); g.addGroup(...eye, 1); g.addGroup(...hair, 2);
-        this.mesh.geometry = g;
-      } else {
-        const g = B.acc.g.clone(); g.clearGroups();
-        for (const a of B.acc.groupes) if (TENUE.includes(a.nom) || (ceinture && a.nom === "ceinture")) g.addGroup(a.debut, a.nombre, 0);
-        const m = skinMaterial(B.acc.tex, B.acc.zmap, null, this.zu);
-        m.side = T.DoubleSide; // l'intérieur du short se voit par l'ourlet
-        this.tenue = new T.SkinnedMesh(g, [m]);
-        this.tenue.bind(skel, this.mesh.bindMatrix);
-        this.tenue.castShadow = true;
-        this.tenue.frustumCulled = false;
-        this.root.add(this.tenue);
-      }
       this.Qw = this.names.map(() => new T.Quaternion());
       this.Pw = this.h0.map(p => p.clone());
       this.lm = Object.fromEntries(Object.entries(J.landmarks).map(([k, v]) => [k, Array.isArray(v) ? V(v) : v]));
@@ -310,8 +280,7 @@ vec3 zonePal(int id) {
           let ax = curlAx;
           if (f === 1) { // le pouce s'enroule autour d'un axe propre
             const d = this.t0[i].clone().sub(this.h0[i]).normalize();
-            const long = R0.hd.clone().multiplyScalar(R0.side); // symétrique d'une main à l'autre
-            ax = d.clone().cross(R0.palm).normalize().lerp(long, 0.35).normalize();
+            ax = d.clone().cross(R0.palm).normalize().lerp(R0.hd, 0.35).normalize();
           }
           const q = qh.clone().multiply(new T.Quaternion().setFromAxisAngle(ax, acc * R));
           this._set(n, q);
