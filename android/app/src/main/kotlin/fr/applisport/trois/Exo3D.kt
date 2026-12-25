@@ -42,7 +42,10 @@ class Exo3D(
     val id: String, val etapes: Int, val alterne: Boolean, val os: FloatArray, val lots: List<Lot>, val palette: List<Matiere>,
     val nuage: FloatArray, val buste: FloatArray, val cibles: IntArray, val secondaires: IntArray, val angles: List<Angle>, val angle: Angle,
     val allonge: Boolean, val sols: List<Pair<FloatArray, Bitmap>>, val legende: List<LigneTech>, val mesures: List<Pair<String, List<Mesure>>>,
-)
+) {
+    /** Personnage préparé pour cet exercice (voir [Anatomie]). */
+    var tenue: Tenue? = null
+}
 
 class Lecteur3D(private val assets: AssetManager) {
     private val machines = object : LinkedHashMap<String, Machine>(8, 0.75f, true) {
@@ -122,7 +125,7 @@ class Lecteur3D(private val assets: AssetManager) {
         var s = 0
         for (i in 0 until total) {
             val z = (b[i].toInt() and 255) or ((b[total + i].toInt() and 255) shl 8)
-            s = (s + if (z and 1 != 0) -(z + 1) / 2 else z / 2).toShort().toInt() // les écarts sont comptés modulo 65536
+            s = (s + if (z and 1 != 0) -(z + 1) / 2 else z / 2).toShort().toInt() // les écarts sont notés sur 16 bits
             val etape = i % n
             val c = i / n % 7
             r[(etape * nOs + i / n / 7) * 7 + c] = s / if (c < 4) 32767f else 8191f

@@ -5,7 +5,7 @@
 const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
 const RACINE = path.join(__dirname, "..", ".."), OUT = process.argv[2], IDS = process.argv.slice(3), N = 25;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
-const SCRIPTS = ["lib/three-lite.js", "data.js", "exos.js", "anim3d.js", "anims3d.js", "exos3d.js", "machines3d.js", "view3d.js"];
+const SCRIPTS = ["lib/three-lite.js", "data.js", "exos.js", "anim3d.js", "anims3d.js", "exos3d.js", "machines3d.js", "athlete.js", "view3d.js"];
 // deux fonctions internes sont rendues visibles : le nuage de points du cadrage et le calcul des données techniques
 const OUVRE = {
   "anims3d.js": [["return { scene, camera, F, set,", "return { sample, dyn, stat, fades, scene, camera, F, set,"]],
@@ -24,6 +24,7 @@ function prepare() {
     for (const [k, v] of Object.entries(Anim3D.K.MAT)) if (m.color && v.color.getHex() === m.color.getHex() && v.roughness === m.roughness) return k;
     return "";
   };
+  Body3D.sansCorrection = true; // la peau est corrigée dans l'appli (trois/Peau.kt) : ici, seuls les os comptent
   window.releve = async (id, N) => {
     window.enCours = [];
     const B = await Anim3D.load("3d/", id), st = Anim3D.stage(B, id), F = st.F, spec = X[id];

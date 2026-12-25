@@ -33,6 +33,7 @@ class Moteur3D private constructor(contexte: Context) {
         private set
     lateinit var renderer: Renderer
         private set
+    private val anatomie by lazy { Anatomie(lecteur) } // utilisée seulement dans le fil des fichiers
     private var studio: Studio? = null
     private var panne: Throwable? = null
 
@@ -68,7 +69,7 @@ class Moteur3D private constructor(contexte: Context) {
 
     /** Lit un exercice hors du fil d'affichage, puis appelle [suite] sur le fil d'affichage ; null si la 3D est impossible. */
     fun charge(id: String, suite: (Studio?, Exo3D?) -> Unit) = fichiers.execute {
-        val e = try { lecteur.exercice(id) } catch (t: Exception) { Log.e("AppliSport", "3D illisible : $id", t); null }
+        val e = try { lecteur.exercice(id).also { it.tenue = anatomie.tenue(it) } } catch (t: Exception) { Log.e("AppliSport", "3D illisible : $id", t); null }
         ecran.post { suite(studio, e) }
     }
 

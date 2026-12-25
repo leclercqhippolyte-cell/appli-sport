@@ -151,7 +151,7 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
       this.dep = new Uint32Array(m + 1); vo.forEach((s, i) => { this.dep[i + 1] = this.dep[i] + s.size; });
       this.vois = new Uint32Array(this.dep[m]); vo.forEach((s, i) => { let a = this.dep[i]; for (const x of s) this.vois[a++] = x; });
       const R = this.R = new Float32Array(m * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) R[w[i] * 3 + k] = this.p0[i * 3 + k];
-      const S = this.lisse(R), Q = this.reperes(S), D = this.D = new Float32Array(m * 3);
+      const S = this.lisse(R); this.choisit(S); const Q = this.reperes(S), D = this.D = new Float32Array(m * 3);
       for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < 3; j++) s += (R[i * 3 + j] - S[i * 3 + j]) * Q[i * 9 + k * 3 + j]; D[i * 3 + k] = s; }
       this.pos = []; this.nor = [];
     }
@@ -177,10 +177,20 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
       for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
       return N;
     }
-    reperes(X) { // repère local de chaque sommet : normale et première arête
+    choisit(X) { // le voisin le plus écarté dans le plan de la peau orientera le repère local ; une arête presque parallèle à la normale le ferait tourner au hasard
+      const N = this.normales(X); this.ar = new Uint32Array(this.m);
+      for (let i = 0; i < this.m; i++) {
+        let mieux = 0; this.ar[i] = i;
+        for (let v = this.dep[i]; v < this.dep[i + 1]; v++) {
+          const j = this.vois[v], d = [0, 1, 2].map(k => X[j * 3 + k] - X[i * 3 + k]), h = d[0] * N[i * 3] + d[1] * N[i * 3 + 1] + d[2] * N[i * 3 + 2], l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - h * h;
+          if (l > mieux) { mieux = l; this.ar[i] = j; }
+        }
+      }
+    }
+    reperes(X) { // repère local de chaque sommet : normale et arête choisie au repos
       const N = this.normales(X), Q = new Float32Array(this.m * 9);
       for (let i = 0; i < this.m; i++) {
-        const j = this.vois[this.dep[i]] * 3, a = i * 3, n = [N[a], N[a + 1], N[a + 2]];
+        const j = this.ar[i] * 3, a = i * 3, n = [N[a], N[a + 1], N[a + 2]];
         let t = [X[j] - X[a], X[j + 1] - X[a + 1], X[j + 2] - X[a + 2]]; const d = t[0] * n[0] + t[1] * n[1] + t[2] * n[2];
         t = t.map((x, k) => x - d * n[k]); const l = Math.hypot(...t) || 1; t = t.map(x => x / l);
         Q.set([...n, ...t, n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]], i * 9);
@@ -281,6 +291,7 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
     }
     // prépare la peau pour le mouvement de la scène st (poses clés de k = 0 à 1)
     prepare(st) {
+      if (BD.sansCorrection) return; // relevé des poses pour Android
       const g = this.g, zone = this.B2.zoneDe, zt = this.zu.zoneT.value, zs = this.zu.zoneS.value;
       const E = this.B2.etude ||= (() => { const p = new Peau(this.B2.G.skin), t = new Peau(this.B2.G.shorts); t.suit(p); return { p, t }; })();
       this.peau = new Peau(g.skin, E.p); this.tissu = new Peau(g.shorts, E.t); this.tissu.corps = this.peau;
