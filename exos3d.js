@@ -507,8 +507,9 @@
   // extension nuque : un haltère à deux mains, coudes pointés vers le haut
   X["ext-nuque"] = {
     fam: "stand",
-    A: { a: { c: [-126, -0.2, 1, 0.1, 0.5, 0, 1], e: [0.2, 0.5, 1], p: [-1, 0, 0.3], grip: "handle", shrug: 0.7 } },
-    B: { a: { c: [-10, -0.34, 1, -0.12, 0.5, 0, 1], e: [0.2, 0.5, 1], p: [-1, 0, 0.3], grip: "handle", shrug: 0.7 } },
+    A: { a: { h: [-0.13, 0.06, -0.16], e: [0.3, 1, 0.5], p: [-1, 0, 0.3], grip: "handle", shrug: 0.7 } },
+    M: { a: { h: [-0.135, 0.31, -0.2], e: [0.35, 0.8, 0.7], p: [-1, 0, 0.3], grip: "handle", shrug: 0.7 } },
+    B: { a: { h: [-0.135, 0.5, -0.07], e: [0.5, 0.4, 1], p: [-1, 0, 0.3], grip: "handle", shrug: 0.8 } },
     props: [["db2"]], view: "profil"
   };
 
