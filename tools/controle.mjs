@@ -1,5 +1,6 @@
 // Contrôle de l'exécution des exercices en 3D : planches (plusieurs angles, plusieurs instants) et mesures du corps.
 // Usage : node tools/controle.mjs mesures [id…]            écrit les anomalies de chaque exercice
+//         node tools/controle.mjs collisions [id…]        matériel à l'intérieur de la peau, en cm (--min=1, --mains=1 pour compter les prises)
 //         node tools/controle.mjs planche sortie.jpg id…   une ligne par instant, une colonne par angle
 //         options : --k=0,0.5,1  --vues=0/8,90/4,38/12 (azimut/élévation)  --zoom=hand.L:0.35 (os : rayon en m)  --t=300 (taille d'une case)  --cols=2 (exercices côte à côte)
 // Demande Playwright.
@@ -35,6 +36,12 @@ try {
     for (const id of ids) {
       const m = await page.evaluate(id => Controle.mesures(id), id);
       console.log(`${id} : ${m.length ? "\n  " + m.join("\n  ") : "rien à signaler"}`);
+    }
+  } else if (mode === "collisions") {
+    const [i, n] = (opt.part || "0/1").split("/").map(Number);
+    for (const id of (rest.length ? rest : all).filter((_, j) => j % n === i)) {
+      const m = (await page.evaluate(([id, o]) => Controle.collisions(id, o), [id, opt.k ? { ks: opt.k.split(",").map(Number) } : {}])).filter(c => c.cm >= +(opt.min || 1) && (opt.mains || c.membre.slice(0, 4) !== "main"));
+      console.log(`${id} : ${m.length ? "\n  " + m.map(c => `${c.cm} cm dans ${c.membre} [${c.p}] k=${c.k} ${c.piece}`).join("\n  ") : "aucune"}`);
     }
   } else {
     const [out, ...ids] = rest, z = opt.zoom && opt.zoom.split(":");

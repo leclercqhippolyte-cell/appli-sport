@@ -80,6 +80,8 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
 - Changements de page (`move` dans `app.js`) : View Transitions. `vtDir` choisit le mouvement (`fwd`, `back`, `open` depuis une ligne, `flood`
   pour la récup…) ; les éléments `data-vt="fig"` et `data-vt="bar"` voyagent d'une page à l'autre. Sans prise en charge, ou avec le réglage
   « réduire les animations » du téléphone, tout s'affiche sans mouvement. Une action qui change de page s'ajoute à `MOVES`.
+- Collisions : `node tools/controle.mjs collisions [ids]` mesure, sur la peau du personnage, de combien le matériel entre dans chaque membre
+  (viser moins de 0,5 cm pour une barre ou un haltère, environ 3 cm pour un coussin écrasé). À relancer si une pose, une machine ou le corps change.
 - Contrôle des poses : `node tools/controle.mjs mesures [ids]` liste ce qu'un corps humain ne peut pas faire (portée, poignets, coudes,
   épaules, matériel qui traverse le corps, pieds sous le sol) ; `node tools/controle.mjs planche sortie.jpg ids… --vues=0/8,90/6 --k=0,0.5,1`
   dessine l'exercice (`--zoom=hand.L:0.32` pour les mains). À lancer après toute modification d'une pose ou d'une machine.
