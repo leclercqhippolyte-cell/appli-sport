@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Essai du nouveau personnage · Appli Sport</title>
+<meta name="claude:search" content="Essai en 3D d'un nouveau personnage pour une appli de musculation. On compare le personnage actuel, un athlète plus réaliste et ses muscles à nu sur quatre machines, en mouvement, en tournant autour.">
+<style>
+  :root{color-scheme:light dark;--fond:light-dark(#ffffff,#17181b);--carte:light-dark(#f3f4f5,#24262b);--encre:light-dark(#16181c,#f1f2f4);--doux:light-dark(#5a5f68,#a9adb6);--trait:light-dark(#d3d5d9,#3a3d44);--rouge:light-dark(#c8102e,#ff5a6e);--ciel:light-dark(#eceef0,#3d4047);--sol:light-dark(#cfd2d6,#26282c)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 system-ui,sans-serif}
+  main{max-width:920px;margin:0 auto;padding:16px}
+  h1{font-size:22px;line-height:1.2;margin:0 0 4px}
+  .intro{margin:0 0 12px;color:var(--doux)}
+  .vue{position:relative;height:clamp(360px,50vh,620px);border-radius:14px;overflow:hidden;background:linear-gradient(var(--ciel),var(--sol));touch-action:pan-y}
+  canvas{display:block;width:100%;height:100%;cursor:grab}
+  .etat{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center}
+  .etat[hidden]{display:none}
+  .rang{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+  button,select{font:600 15px system-ui,sans-serif;color:var(--encre);background:var(--carte);border:1px solid var(--trait);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+  .choix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+  [aria-pressed=true]{background:var(--encre);color:var(--fond);border-color:var(--encre)}
+  :focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+  select{flex:1 1 100%;min-width:0;text-overflow:ellipsis}#zoom,#lire{flex:1}
+  .cle{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 0;color:var(--doux);font-size:15px}
+  .cle i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .credit{margin:18px 0 0;font-size:13px;color:var(--doux)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Essai du nouveau personnage</h1>
+  <p class="intro">Glissez sur l'image pour tourner autour.</p>
+  <div class="choix" id="modes" role="group" aria-label="Personnage">
+    <button data-m="avant" aria-pressed="false">Actuel</button><button data-m="peau" aria-pressed="true">Athlète</button><button data-m="muscles" aria-pressed="false">Muscles</button>
+  </div>
+  <div class="vue" id="vue"><canvas id="c" aria-label="Personnage 3D sur la machine"></canvas><p class="etat" id="etat">Chargement du personnage…</p></div>
+  <div class="rang" id="vues" role="group" aria-label="Angle de vue"></div>
+  <div class="rang"><select id="exo" aria-label="Exercice"></select><button id="zoom" aria-pressed="false">Zoom</button><button id="lire" style="flex:none">Pause</button></div>
+  <p class="cle"><span><i style="background:#c8202c"></i>Muscle ciblé</span><span><i style="background:#dd9a90"></i>Muscles secondaires</span></p>
+  <p class="credit">Corps : MakeHuman (CC0). Muscles : BodyParts3D, © The Database Center for Life Science (CC BY 4.0), modifiés. Moteur 3D : three.js (MIT).</p>
+</main>
+<script src="../data.js"></script>
+<script src="../exos.js"></script>
+<script src="../lib/three-lite.js"></script>
+<script src="../anim3d.js"></script>
+<script src="athlete.js"></script>
+<script src="../anims3d.js"></script>
+<script src="../exos3d.js"></script>
+<script src="../machines3d.js"></script>
+<script src="essai.js"></script>
+</body>
+</html>
