@@ -833,7 +833,7 @@
     fam: "lie",
     A: { inc: 15.5, bh: 0.21, pz: 0.18, nod: -10, l: { A: [0.12, 0.085, 1.06], fq: [-62, 0, 4], kp: [0, 1, 0] }, a: { W: [0.3, 0.93, -0.02], e: [0.6, -0.3, 0], wf: true, p: [0, 0, -1], d: [0, 1, 0], grip: "bar", shrug: 0.6 } },
     B: { inc: 30.5, bh: 0.43, pz: 0.27, nod: -10, l: { A: [0.12, 0.085, 1.06], fq: [-62, 0, 4], kp: [0, 1, 0] }, a: { W: [0.3, 0.93, -0.02], e: [0.6, -0.3, 0], wf: true, p: [0, 0, -1], d: [0, 1, 0], grip: "bar", shrug: 0.2, prot: 0 } },
-    props: [["machine", "smith", { suit: 1.0, pos: [0, 0, -0.02] }]], view: "profil", views: "up",
+    props: [["machine", "smith", { suit: 1.0, pos: [0, 0, -0.02] }]], view: "34", views: "up",
     tech: { torso: "h", flare: "L" }
   };
 
