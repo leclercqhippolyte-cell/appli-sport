@@ -26,7 +26,7 @@ const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--ena
 const page = await browser.newPage();
 page.on("pageerror", e => console.error("page :", e.message));
 await page.goto(`http://localhost:${server.address().port}/vide`);
-for (const f of ["data.js", "exos.js", "lib/three-lite.js", "anim3d.js", "anims3d.js", "exos3d.js", "machines3d.js", "tools/controle-page.js"]) await page.addScriptTag({ url: "/" + f });
+for (const f of ["data.js", "exos.js", "lib/three-lite.js", "anim3d.js", "anims3d.js", "exos3d.js", "machines3d.js", "athlete.js", "tools/controle-page.js"]) await page.addScriptTag({ url: "/" + f });
 const all = await page.evaluate(() => EXERCISES.map(e => e.id).filter(id => Anim3D.has(id)));
 try {
   if (mode === "mesures") {
