@@ -81,10 +81,11 @@ for s in (-1, 1):
     P("chariot", coussin(contour([(-0.052, -0.030), (0.052, -0.030), (0.052, 0.235), (-0.052, 0.235)], 0.03, 4), 0.085, g + dd * 0.085, X * np.array(-1), dn, 0.012), "sellerie", lisse=60)
     P("chariot", pave(g + dd * 0.095 + dn * 0.090, (0.080, 0.220, 0.016), X, dn, r=0.006), "laque", dens=0.6)
     cintre(P, [o + dd * 0.860 - dn * 0.090 + v(s * 0.130, 0, 0), g + dd * 0.125 - dn * 0.060, g + dd * 0.125 + dn * 0.030, g + dd * 0.110 + dn * 0.120], 0.0200, "chariot", n=14)
-    # poignée latérale
-    a = v(s * 0.330, 1.330, -1.870)
-    cintre(P, [o + dd * 0.560 - dn * 0.095 + v(s * 0.140, 0, 0), a + v(-s * 0.060, -0.040, 0.0), a, a + v(0, 0.080, 0.010)], 0.0150, "chariot", n=12)
-    manche(P, a + v(0, 0.060, 0.008), a + v(0, 0.260, 0.032), 0.0175, "chariot")
+    # poignée : part du dessus de l'épaulière, passe par-dessus l'épaule et pointe vers l'avant, à angle droit du dossier
+    a, b = v(s * 0.330, 1.520, -1.830), v(s * 0.330, 1.610, -1.745)
+    n = unit(b - a)
+    cintre(P, [g + dd * 0.125 + dn * 0.060, g + dd * 0.125 + dn * 0.060 + v(s * 0.150, 0, 0), a - n * 0.085, a - n * 0.020], 0.0150, "chariot", n=12)
+    manche(P, a - n * 0.030, b + n * 0.035, 0.0175, "chariot")
     for t in (1.230, 1.620):  # douilles
         P("chariot", cylindre(rail(t - 0.055, s * 0.330, -0.030), rail(t + 0.055, s * 0.330, -0.030), 0.0270, 18, 0.004), "noir")
         caisson(P, [rail(t, s * 0.330, 0.000), rail(t, s * 0.130, 0.000)], 0.050, 0.045, "chariot")
@@ -94,7 +95,7 @@ for s in (-1, 1):
     charge(P, m, (s, 0, 0), 2, 0.200, "chariot")
 
 INFOS = {
-    "chariot": {"cables": [], "course": 0.80, "dir": arr(-R), "prise": [[0.330, 1.430, -1.858], [0.330, 1.560, -1.842]]},
+    "chariot": {"cables": [], "course": 0.80, "dir": arr(-R), "prise": [[0.330, 1.520, -1.830], [0.330, 1.610, -1.745]]},
     "sol": [-1.0, -2.50, 1.0, 0.30],
 }
 
