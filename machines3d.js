@@ -526,9 +526,9 @@
       B: { m: 0.9, sh: 0.6, lean: 0, nod: 6, l: { ...MAL, B: [0.13, 0.205, 0.615], fq: [23, 0, 0] }, a: MAA },
       props: [["machine", "mollets-assis", { pos: MA }]], view: "profil", views: "up"
     };
-    const HT = [0, 0, 0.7], HTL = { A: [0.17, 0.35, 0.53], fq: [-12, 10, 0], kp: [0.25, 1, 0.3] }, HTA = { e: [1, -0.2, -0.3], grip: "relax", shrug: 0.2, prot: 0.6, wf: true };
+    const HT = [0, 0, 0.7], HTL = { A: [0.17, 0.35, 0.53], fq: [-12, 10, 0], kp: [0.25, 1, 0.3] }, HTA = { e: [0.3, -1, -0.2], grip: "relax", shrug: 0.2, prot: 0.6, wf: true };
     // mains posées sur le boudin, qu'elles accompagnent pendant la montée
-    const boudin = p => { const t = (4.75 - p.m * 35) * Math.PI / 180, r = 0.423, h = 0.09; return { ...p, a: { ...p.a, G: [0.25, 0.875 + r * Math.sin(t) + h, r * Math.cos(t) - 0.32], p: [0, -1, 0], d: [-0.25, 0, 1] } }; };
+    const boudin = p => { const t = (4.75 - p.m * 35) * Math.PI / 180, r = 0.423, h = 0.09; return { ...p, a: { ...p.a, G: [0.2, 0.875 + r * Math.sin(t) + h, r * Math.cos(t) - 0.32], p: [0, -1, 0.35], d: [-0.2, 0.35, 1] } }; };
     X["hip-thrust-machine"] = {
       fam: "lie", drive: boudin,
       A: { m: 0.415, inc: 34, bh: 0.345, pz: 0.06, nod: -14, l: HTL, a: HTA },
@@ -574,8 +574,9 @@
     const LCA = { G: [0.2, 1.115, 0.435], wf: true, e: [0.6, -1, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "machine", shrug: 0.3 };
     X["leg-curl-debout"] = {
       fam: "stand",
-      A: { m: 0, at: [0, 0, -0.05], lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1, z: 0.05 }, lR: { A: [0.1, 0.11, 0.03], fq: [8, 0, 0], kp: [0, 0, 1] }, a: LCA },
-      B: { m: 0.95, at: [0, 0, -0.05], lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1, z: 0.05 }, lR: { A: [0.1, 0.6, -0.4], fq: [96, 0, 0], kp: [0, -0.2, 1] }, a: LCA },
+      A: { m: 0, at: [0, 0, -0.085], lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1, z: 0.05 }, lR: { A: [0.1, 0.11, -0.02], fq: [8, 0, 0], kp: [0, 0, 1] }, a: LCA },
+      M: { m: 0.46, at: [0, 0, -0.085], lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1, z: 0.05 }, lR: { A: [0.1, 0.2, -0.36], fq: [52, 0, 0], kp: [0, 0, 1] }, a: LCA }, // la cheville décrit un arc autour du genou
+      B: { m: 0.95, at: [0, 0, -0.085], lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1, z: 0.05 }, lR: { A: [0.1, 0.56, -0.47], fq: [96, 0, 0], kp: [0, -0.2, 1] }, a: LCA },
       props: [["machine", "leg-curl-debout"]], view: "profil", views: "up", tech: { knee: true }
     };
     // ---------- fin du lot 7 ----------
