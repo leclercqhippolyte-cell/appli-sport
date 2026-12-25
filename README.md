@@ -126,6 +126,13 @@ compléter pour chaque machine).
   (bras, barre, bascule, câbles, pile, chariot). `prise(nom, pos)` donne l'option `drive` d'un exercice : les mains suivent les poignées.
   Se charge après `exos3d.js` et avant `view3d.js`.
 
+## Skill de design pour Claude
+
+`.claude/skills/design-taste-frontend/` : Taste Skill 2.6.0 (github.com/Leonxlnx/taste-skill, commit `bada7b7`, licence MIT),
+des consignes et des outils que Claude utilise pour concevoir ou critiquer un écran. L'appli ne le charge pas et `sw.js` ne le met
+pas en cache. C'est le paquet compact du projet, sans hook ; il se refait avec `node tools/pack.mjs` dans un clone de ce dépôt.
+Ses scripts demandent Node 22 et Chrome (`CHROME_PATH`) et écrivent dans `.taste-skill/`, ignoré par git.
+
 ## Mettre en ligne une nouvelle version
 
 Changer `VERSION` dans `sw.js` (et dans `app.js` pour l'affichage), puis pousser `main` et la même version
