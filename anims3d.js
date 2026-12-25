@@ -390,11 +390,14 @@
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const KEYB = ["head", "neck01", "spine01", "spine03", "pelvis", "upperarm.L", "upperarm.R", "forearm.L", "forearm.R", "hand.L", "hand.R", "thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R", "toes.L", "toes.R"];
 
+  // ceinture de force : charges lourdes debout, sauf si elle cache un muscle affiché (lombaires)
+  const CEINTURE = new Set(["squat-smith", "front-squat", "dev-militaire-barre", "rowing-barre", "rowing-tbar"]);
+
   // ---------- scène ----------
   function stage(B, id) {
     const spec = X[id] || X.repos;
     const fam = FAM[spec.fam];
-    const F = new BD.Figure(B);
+    const F = new BD.Figure(B, { ceinture: CEINTURE.has(id) });
     // muscles en rouge (ciblé) et rose (secondaires) : ceux de la fiche de l'exercice, sauf indication contraire
     const exo = typeof EXERCISES !== "undefined" ? EXERCISES.find(e => e.id === id) : null; // eslint-disable-line no-undef
     F.highlight(spec.zt || (exo ? [exo.z] : []), spec.zs || (exo ? exo.s : []));
@@ -546,7 +549,7 @@
     function dispose() {
       scene.traverse(o => { if (o.geometry && o !== F.mesh) o.geometry.dispose(); });
       for (const m of fades) m.dispose();
-      for (const m of [].concat(F.mesh.material)) m.dispose();
+      for (const m of [].concat(F.mesh.material, F.tenue.material)) m.dispose();
     }
     // exécute fn dans la pose k, puis revient à la pose courante
     function withK(k, fn) { const k0 = curK; set(k); const r = fn(); if (k0 >= 0) set(k0); return r; }

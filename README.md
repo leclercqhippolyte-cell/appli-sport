@@ -94,11 +94,18 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
 
 - `lib/three-lite.js` : three.js r187 réduit aux modules utilisés (licence MIT, `lib/THREE-LICENSE.txt`).
 - `3d/body.bin`, `3d/body.json`, `3d/skin.jpg`, `3d/hair.png`, `3d/zones.png`, `3d/normal.png` : corps (homme musclé et sec),
-  squelette simplifié (60 os), peau avec short peint, cheveux courts, zones musculaires, sillons entre les muscles.
+  squelette simplifié (60 os), peau (bleu nuit sous le short), cheveux courts, zones musculaires, sillons entre les muscles.
   Dérivés de MakeHuman (makehumancommunity.org), actifs CC0 depuis 2020, par
   `python3 -I tools/body/build_body.py <paquet npm makehuman-data> <dossier de sortie>` (numpy, pillow, scipy ;
   `tools/body/mhload.py` lit les fichiers ; `BODY_MORPH='{"muscle": 1, …}'` permet d'essayer d'autres réglages).
   Après une modification, changer `REV` dans `anim3d.js` et le `?v=` des scripts dans `apercu-3d.html`.
+- Tenue : `3d/accessoires.bin` et `.json` (chaussures et chaussettes, short, gants, montre, ceinture de force), `3d/accessoires.webp`
+  (couleur) et `3d/accessoires-zones.png` (muscles sous le short : ils s'allument à travers le tissu). Même disposition que
+  `body.bin`, mêmes os ; `groupes` donne les triangles de chaque accessoire. La peau cachée par les vêtements est rangée
+  à la fin des triangles de peau (`cache` dans `body.json`) et n'est pas dessinée, sauf avec `new Figure(B, { nu: true })`.
+  La ceinture n'apparaît que sur les exercices de la liste `CEINTURE` (`anims3d.js`), jamais où elle cacherait un muscle affiché.
+  À refaire après `build_body.py`, lancé avec `BODY_BASE=base.npz` :
+  `python3 -I tools/body/accessoires.py <paquet npm makehuman-data> base.npz [dossier 3d]`.
 - Muscles dessinés : `tools/body/relief.py` creuse des sillons le long des limites entre muscles voisins (zones ci-dessous)
   et de quelques lignes anatomiques (ligne blanche et « tablettes » des abdominaux, sternum, colonne, quadriceps, mollets) ;
   `build_body.py` en tire une carte de normales (`3d/normal.png`, dans le repère des tangentes rangées dans `body.bin`)

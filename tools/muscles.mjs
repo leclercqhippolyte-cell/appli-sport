@@ -47,7 +47,7 @@ await p.waitForFunction(() => window.View3D && document.querySelector("#host can
 const out = await p.evaluate(async ([VUES, RATIO]) => {
   const T = THREE, v3 = Body3D.v3, R = Math.PI / 180;
   const B = await Body3D.loadBody("3d/"), zones = B.J.zones;
-  const F = new Body3D.Figure(B), [skin, eye, hair] = F.mesh.material;
+  const F = new Body3D.Figure(B, { nu: true }), [skin, eye, hair] = F.mesh.material;
   const peint = { uCol: { value: new T.Color() }, uMask: { value: 0 } };
   const base = skin.onBeforeCompile;
   // mannequin clair, muscle en couleur franche ; en mode calque, la zone seule en blanc sur noir
