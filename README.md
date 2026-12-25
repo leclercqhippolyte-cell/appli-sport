@@ -38,6 +38,18 @@ permet d'exporter une sauvegarde (fichier JSON) et de la restaurer, par exemple 
 - Paramètres : matériel présent dans la salle (les autres exercices sont masqués), réglages par exercice,
   temps de récupération visé, installation, sauvegarde et restauration.
 
+## Page de présentation
+
+`decouvrir/` : page qui présente l'appli, animée par le défilement (adresse prévue : `.../appli-sport/decouvrir/`).
+Elle ne fait pas partie de l'appli installée et n'est pas dans `sw.js`.
+
+- `index.html`, `style.css` : textes et mise en page ; `page.js` : les 9 chapitres et leurs interactions ;
+  `scene.js` : le canevas 3D, avec le personnage en plâtre et le muscle en couleur ; `images/` : secours quand la 3D manque.
+- Elle utilise `data.js`, `exos.js`, `lib/`, `3d/` et les scripts 3D de l'appli : une machine ou un personnage amélioré y
+  apparaît aussi. Après un changement dans ces fichiers, vérifier la page.
+- Pour la servir seule (sans le dossier parent) : copier ces fichiers à côté d'`index.html`, remplacer `../` par rien et
+  mettre `data-trois="3d/"` sur `<body>`.
+
 ## Données enregistrées
 
 Clé `appli-sport-v3` du stockage local, objet `{ v: 3, since, favs, tpls, hist, live, rest, gym, ui, saved }` :
