@@ -211,11 +211,12 @@
   function prise(nom, pos, { cle = "prise", retourne } = {}) {
     return p => {
       const { J } = parc[nom], o = v3(...pos), M = new T.Matrix4();
-      if (J.bras && !J.poignee) {
-        const axe = v3(...J.bras.axe), piv = v3(...J.bras.pivot);
-        M.makeTranslation(piv.x, piv.y, piv.z).multiply(new T.Matrix4().makeRotationAxis(axe, (p.m || 0) * J.bras.angle * Math.PI / 180)).multiply(new T.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
+      const tenu = J.poignee ? null : J.bras || J.bascule; // pièce tenue : un bras, un levier commun aux deux mains, ou la barre
+      if (tenu) {
+        const axe = v3(...tenu.axe), piv = v3(...tenu.pivot);
+        M.makeTranslation(piv.x, piv.y, piv.z).multiply(new T.Matrix4().makeRotationAxis(axe, (p.m || 0) * tenu.angle * Math.PI / 180)).multiply(new T.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
       } else if (J.barre) M.copy(poseBarre(J, p, o));
-      const [a, b] = (J.poignee || (J.bras || J.barre)[cle]).map(q => v3(...q).applyMatrix4(M));
+      const [a, b] = (J.poignee || (tenu || J.barre)[cle]).map(q => v3(...q).applyMatrix4(M));
       if (retourne) { a.z = -a.z; b.z = -b.z; } // demi-tour, puis symétrique : la main gauche tient l'autre bras
       const u = b.clone().sub(a).normalize(), g = a.add(b).multiplyScalar(0.5).add(o);
       const paume = v3(...p.a.p), d = v3(...p.a.d);
@@ -357,6 +358,51 @@
     B: { m: 1, sh: 0.45, lean: -7, ptilt: -4, fz: 0.36, st: 0.2, a: { e: [1, 0, -0.4], p: [0, -1, 0], d: [0, 0, 1], grip: "machine", shrug: 0.8 } },
     props: [["machine", "elevations-laterales", { pos: ELM }]], view: "34", views: cote(-48),
     tech: { flare: "L", mark: { at: "epaules", txt: "Montez les coudes jusqu'à la hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
+  };
+
+  const CB = [0, 0, -0.02], ET = [0, 0, -0.02]; // biceps et triceps au pupitre
+  X["curl-machine"] = {
+    fam: "seat", drive: prise("curl-biceps", CB),
+    A: { m: 0, sh: 0.54, lean: 10, fz: 0.3, st: 0.18, nod: 10, a: { e: [0.1, -1, 0.2], p: [0, 0.8, 0.6], d: [0, -0.6, 0.8], grip: "machine", shrug: 0.4 } },
+    B: { m: 1, sh: 0.54, lean: 10, fz: 0.3, st: 0.18, nod: 10, a: { e: [0.1, -1, 0.2], p: [0, 0.2, -1], d: [0, 1, 0.2], grip: "machine", shrug: 0.4 } },
+    props: [["machine", "curl-biceps", { pos: CB }]], view: "34", views: cote(-52)
+  };
+  X["ext-triceps-machine"] = {
+    fam: "seat", drive: prise("extension-triceps", ET),
+    A: { m: 0, sh: 0.54, lean: 10, fz: 0.3, st: 0.18, nod: 8, a: { e: [0.1, -1, 0.2], p: [-1, 0, 0], d: [0, 1, 0], grip: "machine", shrug: 0.4 } },
+    B: { m: 1, sh: 0.54, lean: 10, fz: 0.3, st: 0.18, nod: 8, a: { e: [0.1, -1, 0.2], p: [-1, 0, 0], d: [0, -0.6, 0.8], grip: "machine", shrug: 0.4 } },
+    props: [["machine", "extension-triceps", { pos: ET }]], view: "34", views: cote(-52)
+  };
+
+  const AB = [0, 0, 0.32], ABA = { e: [0.1, -0.8, 1], p: [-1, 0, 0], d: [0, 0.3, -1], grip: "machine", shrug: 0.7 }; // abdominaux
+  X["crunch-machine"] = {
+    fam: "seat", drive: prise("abdominaux", AB),
+    A: { m: 0, sh: 0.41, lean: -20, ptilt: -8, nod: 14, fz: 0.44, st: 0.15, a: ABA },
+    B: { m: 1, sh: 0.41, lean: 30, ptilt: 2, nod: 10, fz: 0.44, st: 0.15, a: { ...ABA, d: [0, 0.8, -0.6] } },
+    props: [["machine", "abdominaux", { pos: AB }]], view: "34", views: cote(-52), tech: { torso: "v" }
+  };
+  const LO = [0, 0, 0.14], LOA = { e: [0.5, -0.4, -1], p: [-1, 0, 0], d: [0, -0.3, 1], grip: "machine", shrug: 0.4 }; // lombaires
+  const LOL = { A: [0.1, 0.345, 0.7], fq: [-16, 0, 0], kp: [0.1, 1, 0.3] };
+  X["lombaires-machine"] = {
+    fam: "seat", drive: prise("lombaires", LO),
+    A: { m: -0.72, sh: 0.745, lean: 36, ptilt: 12, nod: 2, l: LOL, a: LOA },
+    B: { m: 0.2, sh: 0.745, lean: -10, ptilt: -4, nod: 4, l: LOL, a: LOA },
+    props: [["machine", "lombaires", { pos: LO }]], view: "34", views: cote(-52), tech: { torso: "v" }
+  };
+  const DA = [0, 0, -0.03], DAA = { e: [0.15, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.4], grip: "machine" }; // dips assis
+  X["dips-machine"] = {
+    fam: "seat", drive: prise("dips-assis", DA),
+    A: { m: 0, sh: 0.485, lean: 9, fz: 0.4, st: 0.17, a: { ...DAA, shrug: 0.6, prot: 0.3 } },
+    B: { m: 1, sh: 0.485, lean: 9, fz: 0.4, st: 0.17, a: { ...DAA, shrug: 0, prot: 0.2 } },
+    props: [["machine", "dips-assis", { pos: DA }]], view: "34", views: cote(-52), tech: { flare: "L" }
+  };
+  const RB = [0, 0, 0.1], RBA = { h: [0.12, -0.24, 0.34], e: [0.6, -1, 0], p: [0, -1, 0], d: [-0.4, 0, 0.9], grip: "relax", shrug: 0.5 }; // rotation du buste
+  const RBL = { A: [0.24, 0.24, 0.6], fq: [0, 0, 8], kp: [0.7, 0.6, 0.6] };
+  X["rotation-buste"] = {
+    fam: "seat",
+    A: { m: -1, sh: 0.605, twist: -40, hturn: 25, l: RBL, a: RBA },
+    B: { m: 1, sh: 0.605, twist: 40, hturn: -25, l: RBL, a: RBA },
+    props: [["machine", "rotation-buste", { pos: RB }]], view: "34", views: [["face", "Face", 0, 14], ["34", "3/4", -128, 14], ["profil", "Profil", -90, 8], ["dos", "Dos", 180, 10]]
   };
 
   window.Machines3D = { charge, parc, studio };

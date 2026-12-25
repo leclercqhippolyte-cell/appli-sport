@@ -12,7 +12,8 @@ const FILES = [
   // machines modélisées dans Blender : 4 fichiers par machine
   ...["chest-press", "tirage-vertical", "rowing-assis", "pec-fly",
     "leg-extension", "leg-curl-assis", "leg-curl-allonge", "presse-cuisses",
-    "adducteurs", "abducteurs", "presse-epaules", "elevations-laterales"].flatMap(m => [".json", ".bin", ".webp", "-sol.webp"].map(f => "3d/machines/" + m + f))
+    "adducteurs", "abducteurs", "presse-epaules", "elevations-laterales", "curl-biceps", "extension-triceps",
+    "abdominaux", "lombaires", "dips-assis", "rotation-buste"].flatMap(m => [".json", ".bin", ".webp", "-sol.webp"].map(f => "3d/machines/" + m + f))
 ];
 
 self.addEventListener("install", e => {
