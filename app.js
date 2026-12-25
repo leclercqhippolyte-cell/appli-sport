@@ -293,6 +293,11 @@ function pic(id, big, cls = "") {
   const k = big ? 1 : 216 / Math.max(...d);
   return `<img class="pic ${cls}" data-vt="fig" src="fig/${big ? "" : "p-"}${id}.webp" width="${Math.round(d[0] * k)}" height="${Math.round(d[1] * k)}" alt="" decoding="async"${big ? "" : ' loading="lazy"'} draggable="false">`;
 }
+// mannequin 3D de face et de dos : zone ciblée en couleur franche, muscles secondaires en plus clair
+function corps(e) {
+  const vue = n => `<span><img src="muscles/corps-${n}.webp" width="268" height="520" alt="" draggable="false">${[[e.z, ""], ...e.s.map(z => [z, "sec"])].filter(([z]) => MUSCLES[n].includes(z)).map(([z, c]) => `<i class="${c}" style="--m:url(muscles/${n}-${z}.webp)"></i>`).join("")}</span>`;
+  return `<div class="corps" role="img" aria-label="${esc("Zone ciblée : " + ZONES[e.z][1])}">${vue("face")}${vue("dos")}</div>`;
+}
 const thumb = id => `<span class="th" style="${col(gOf({ ex: id }))}">${pic(id)}</span>`;
 // grande figure posée au bord du champ de couleur ; wide : exercice allongé
 const cutout = id => `<div class="cut${FIG[id] && FIG[id][0] > FIG[id][1] * 1.12 ? " wide" : ""}">${pic(id, true)}</div>`;
@@ -398,9 +403,6 @@ function fillLib() {
   $("#exhid").innerHTML = fr(hid ? `${plural(hid, "exercice")} masqué${hid > 1 ? "s" : ""} : matériel absent de votre salle. <button class="link" data-a="fall">Afficher</button>`
     : all && off ? `Les exercices impossibles dans votre salle sont affichés. <button class="link" data-a="fall">Les masquer</button>` : "");
 }
-// tuile d'un muscle : gros plan de la silhouette, muscle en foncé
-const TILE = { pecs: "22 26 76 56", dos: "22 26 76 56", epaules: "22 26 76 56", biceps: "6 50 58 43", triceps: "6 50 58 43", quads: "24 112 72 54", ischios: "24 112 72 54", fessiers: "24 84 72 54", mollets: "24 166 72 54", abdos: "22 50 76 56" };
-const TILES = GROUPS.map(g => [g, body(g.z, [], SIDE[g.z[0]]).replace(/viewBox="[^"]*"/, `viewBox="${TILE[g.id]}" preserveAspectRatio="xMidYMid slice"`)]);
 const zoneChips = () => {
   const f = flt(), g = f.g && grp(f.g);
   return g && g.z.length > 1 ? `<div class="chips" role="group" aria-label="Zone du muscle">${chip("fz", "", "Toutes les zones", !f.z)}${g.z.map(z => chip("fz", z, ZONES[z][0], f.z === z)).join("")}</div>` : "";
@@ -419,7 +421,7 @@ function refilter() {
 // recherche, filtres et liste (remplie par fillLib)
 const exBrowser = () => `<div class="filters">
     ${searchBox("q", "Rechercher : développé, poulie…", flt().q, "Rechercher un exercice")}
-    <div class="mus" role="group" aria-label="Muscle ciblé">${TILES.map(([g, svg]) => `<button data-a="fg" data-id="${g.id}" style="${col(g.id)}" aria-pressed="${flt().g === g.id}"><i>${svg}</i><span>${g.id === "ischios" ? "Ischios" : g.n}</span></button>`).join("")}</div>
+    <div class="mus" role="group" aria-label="Muscle ciblé">${GROUPS.map(g => `<button data-a="fg" data-id="${g.id}" style="${col(g.id)}" aria-pressed="${flt().g === g.id}"><i><img src="muscles/${g.id}.webp" width="235" height="264" alt="" draggable="false"></i><span>${g.id === "ischios" ? "Ischios" : g.n}</span></button>`).join("")}</div>
     <div id="fz">${zoneChips()}</div><div id="fe">${kitChips()}</div>
   </div><div class="cnt"><p class="mut" id="excount"></p><button class="link${flt().g ? "" : " off"}" id="fall" data-a="fg" data-id="">Tous les muscles</button></div><ul class="list" id="exlist"></ul><p class="note" id="exhid"></p>`;
 function vLib() {
@@ -460,8 +462,8 @@ function vFiche() {
   <p class="mut intro">Rang de l'exercice parmi ceux pour ${esc(g.a)} dans la séance.</p>
   ${ps.length ? `<ul class="pos">${ps.map((p, n) => `<li${p.pos === pp ? ' class="cur"' : ""}><span class="pn"><i style="--s:${Math.max(44, 74 - 12 * n)}px">${ord(p.pos)}</i></span><span class="tx"><b>${fmtSets(p.sets, e.id)}</b><span class="mut">${cap(rel(p.at))}, ${p.n} fois à cette position${p.pos === pp ? (k >= 0 ? " (position actuelle)" : " (position si vous l'ajoutez)") : ""}</span></span></li>`).join("")}</ul>` : `<p class="mut">Pas encore fait : vos ${isTime(e.id) ? "durées" : "charges"} apparaîtront ici après la première séance.</p>`}
   <h2 class="mt">Muscles travaillés</h2>
-  <div class="duo"><div class="fig">${body([e.z], e.s, "fb", "", esc("Zone ciblée : " + ZONES[e.z][1]))}<div class="cap"><span>Face</span><span>Dos</span></div></div>
-    <div class="zl"><p class="mut">Zone ciblée</p><p><b>${esc(ZONES[e.z][1])}</b></p>${e.s.length ? `<p class="mut">Aussi sollicités</p>${e.s.map(z => `<p>${esc(ZONES[z][1])}</p>`).join("")}` : ""}</div></div>
+  <div class="duo" style="--f:var(--${e.g}-fort)"><div class="fig">${corps(e)}<div class="cap"><span>Face</span><span>Dos</span></div></div>
+    <div class="zl"><p class="mut key">Zone ciblée</p><p><b>${esc(ZONES[e.z][1])}</b></p>${e.s.length ? `<p class="mut key sec">Aussi sollicités</p>${e.s.map(z => `<p>${esc(ZONES[z][1])}</p>`).join("")}` : ""}</div></div>
   <h2 class="mt">Bien l'exécuter</h2><ol class="how">${e.how.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
   <p class="warn"><b>À éviter :</b> ${esc(e.err)}</p>
   <h2 class="mt">Mes dernières fois</h2>${mine.length ? `<ul class="last">${mine.map(m => `<li><span class="mut">${esc(dateF(m.at))}, ${ord(m.pos)} exercice pour ${esc(g.a)}</span><b>${fmtSets(m.sets, e.id)}</b></li>`).join("")}</ul>` : '<p class="mut">Pas encore fait.</p>'}

@@ -56,11 +56,13 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
 - `index.html`, `style.css` : page, styles et animations (thèmes clair et sombre).
 - `data.js` : zones musculaires, groupes, matériel, réglages possibles.
 - `exos.js` : les 130 exercices (description, consignes, erreur à éviter, matériel, réglages).
-- `body.js` : silhouette face et dos avec les zones musculaires.
+- `body.js` : silhouette simplifiée, montrée si l'image d'un exercice manque.
 - `anims.js` : poses de chaque animation ; `anim.js` : moteur de dessin et données techniques.
 - `app.js` : état, vues, séance en cours, paramètres, sauvegarde.
 - `sw.js`, `manifest.webmanifest`, `icons/` : appli installable et hors ligne.
 - `fig/`, `figs.js` : image détourée du personnage pour chaque exercice (grande, et petite `p-` pour les listes), dimensions et numéro de série.
+- `muscles/`, `muscles.js` : mannequin 3D avec les muscles en couleur : un gros plan par groupe (filtres), le corps entier et un calque par zone
+  (fiches). Écrits par `node tools/muscles.mjs`, à relancer si le corps 3D ou les couleurs `--<groupe>-fort` de `style.css` changent.
 - `fonts/` : polices Figtree (textes) et Anybody (grands chiffres), SIL Open Font License, voir `fonts/OFL-*.txt`.
 - `tools/cdp.mjs` : test de bout en bout dans Chrome headless :
   `node tools/cdp.mjs <dossier de l'appli> <dossier des captures> [dark]`.

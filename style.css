@@ -8,6 +8,7 @@
  --soft:light-dark(#eef4fa,#1b2940);--act:light-dark(#11213b,#eef3fa);--onact:light-dark(#ffffff,#11213b);--steel:light-dark(#aab8c8,#4d5f7a);--steel2:light-dark(#7f90a4,#7688a3);
  --bad:light-dark(#c01f33,#ff8b97);--sil:light-dark(#e2eaf3,#24344e);--sil2:light-dark(#cbd7e4,#35486a);--veil:rgba(255,255,255,.62);
  --pecs:#ff8370;--dos:#62b8ff;--epaules:#ffcd38;--biceps:#ffa24d;--triceps:#ff9bc6;--quads:#4ad496;--ischios:#b4e04a;--fessiers:#c7a6ff;--mollets:#2fc4b2;--abdos:#52dbe6;--neutre:#c3d2e2;
+ --pecs-fort:#ee3f26;--dos-fort:#0f7be0;--epaules-fort:#eda200;--biceps-fort:#f07a10;--triceps-fort:#ec4a94;--quads-fort:#12a865;--ischios-fort:#7fae0c;--fessiers-fort:#8a55f0;--mollets-fort:#0a9c8b;--abdos-fort:#0aa5b8;--neutre-fort:#5b6b82;
  --c:var(--neutre);
  --eq:light-dark(#d5dee8,#3f4d63);--eqs:light-dark(#a9b8c8,#5a6b85);--eqm:light-dark(#8b9cb0,#71839e);--fig:light-dark(#56606c,#c3c9d1);--figf:light-dark(#a9b0b9,#6a717b);--hair:#2b2f35;--plate:#1d2a40;--plate2:#55637a;--rod:#71777f;
  --num:"Anybody","Arial Black",sans-serif;--sans:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -127,8 +128,8 @@ main.down>.top::after{opacity:1!important}
 .exb{flex-direction:row;align-items:center;gap:14px}
 .exb .tx b{line-height:1.25}
 .th{width:78px;height:78px;border-radius:18px;background:color-mix(in srgb,var(--c) 42%,var(--bg));flex:none;display:grid;place-items:center;overflow:hidden}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .th{background:color-mix(in srgb,var(--c) 78%,var(--bg))}}
-:root[data-theme=dark] .th{background:color-mix(in srgb,var(--c) 78%,var(--bg))}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .th{background:color-mix(in srgb,var(--c) 78%,var(--bg))}:root:not([data-theme=light]) .mus i{background:color-mix(in srgb,var(--c) 24%,var(--bg))}}
+:root[data-theme=dark] .th{background:color-mix(in srgb,var(--c) 78%,var(--bg))}:root[data-theme=dark] .mus i{background:color-mix(in srgb,var(--c) 24%,var(--bg))}
 .th .pic{max-width:92%;max-height:92%;width:auto;height:auto}
 .th .sil{height:70px}
 .add{padding:0 14px;min-height:46px}
@@ -166,10 +167,8 @@ main.down>.top::after{opacity:1!important}
 .mus{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 7px}
 .mus button{display:grid;gap:4px;min-height:0;font-size:12.5px;font-weight:550;line-height:1.2;border-radius:16px;align-content:start}
 .mus span{white-space:nowrap;margin:0 -4px;letter-spacing:-.005em}
-.mus i{display:block;height:52px;border-radius:15px;background:var(--c);overflow:hidden;transition:transform .16s var(--out),box-shadow .2s}
-.mus svg{width:100%;height:100%;display:block}
-.mus .sil .b,.mus .sil [data-z]{fill:rgba(255,255,255,.72);stroke:none}
-.mus .sil .on{fill:#11213b}
+.mus i{display:block;aspect-ratio:64/72;border-radius:16px;background:color-mix(in srgb,var(--c) 42%,var(--bg));overflow:hidden;transition:transform .16s var(--out),box-shadow .2s}
+.mus img{width:100%;height:100%;display:block;object-fit:cover}
 .mus [aria-pressed=true] i{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--ink)}
 .mus [aria-pressed=true]{font-weight:700}
 #fz:empty{display:none}
@@ -228,8 +227,15 @@ h2.mt{margin:30px 0 4px}
 .pos b{font-size:18px;line-height:1.3}
 .pos .mut,.last .mut{font-size:14.5px}
 .duo{display:flex;align-items:center;gap:18px;margin-top:12px}
-.fig{width:158px;flex:none}
-.fig .sil{width:100%;display:block}
+.fig{width:204px;flex:none}
+/* mannequin 3D face et dos : un calque par zone, teinté dans la couleur du groupe (images de tools/muscles.mjs) */
+.corps{display:flex}
+.corps>span{position:relative;isolation:isolate;flex:1}
+.corps img{display:block;width:100%;height:auto}
+.corps i{position:absolute;inset:0;background:var(--f);mix-blend-mode:multiply;-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
+.corps i.sec{opacity:.38}
+.zl .key::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:7px;vertical-align:-1px;background:var(--f)}
+.zl .key.sec::before{background:color-mix(in srgb,var(--f) 42%,#d5dae3)}
 .cap{display:flex;justify-content:space-around;font-size:14px;color:var(--mut)}
 .zl .mut{font-size:14.5px}.zl p+.mut{margin-top:8px}
 .sil .b{fill:var(--sil)}
