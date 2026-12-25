@@ -21,7 +21,7 @@ const MACHINES = [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-
   ["curl-machine", "curl-biceps"], ["ext-triceps-machine", "extension-triceps"], ["crunch-machine", "abdominaux"], ["lombaires-machine", "lombaires"],
   ["dips-machine", "dips-assis"], ["rotation-buste", "rotation-buste"]];
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain" };
 const server = createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (p.endsWith("/")) p += "index.html";
@@ -67,7 +67,11 @@ async function shot(name) {
   const r = await send("Page.captureScreenshot", { format: "png" });
   writeFileSync(`${outDir}/${String(++nShot).padStart(2, "0")}-${name}.png`, Buffer.from(r.data, "base64"));
 }
-const click = sel => evalJs(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) throw new Error("introuvable: " + ${JSON.stringify(sel)}); b.click(); return true; })()`);
+const click = sel => evalJs(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) throw new Error("introuvable: " + ${JSON.stringify(sel)});
+  const vt = document.startViewTransition; let t = null; // changement de page animé : attendre que la nouvelle page soit affichée
+  if (vt) document.startViewTransition = f => (t = vt.call(document, f));
+  try { b.click(); } finally { if (vt) document.startViewTransition = vt; }
+  return t ? t.updateCallbackDone.then(() => true) : true; })()`);
 const has = sel => evalJs(`!!document.querySelector(${JSON.stringify(sel)})`);
 const text = sel => evalJs(`((document.querySelector(${JSON.stringify(sel)}) || {}).textContent || "").replace(/[\\u00a0\\u202f]/g, " ")`);
 const val = sel => evalJs(`document.querySelector(${JSON.stringify(sel)}).value`);
@@ -90,7 +94,7 @@ async function pick(exId) { // depuis la séance : ajouter un exercice précis, 
 // liste d'exercices affichée : libellés des filtres, ids dans l'ordre
 const chips = () => evalJs(`[...document.querySelectorAll(".chips")].map(c => [...c.querySelectorAll(".chip")].map(b => b.textContent).join(",")).join(" / ")`);
 const listed = () => evalJs(`[...document.querySelectorAll('#exlist [data-a="fiche"]')].map(b => b.dataset.id)`);
-const pressed = () => evalJs(`[...document.querySelectorAll('.chip[aria-pressed="true"]')].map(b => b.textContent).join(",")`);
+const pressed = () => evalJs(`[...document.querySelectorAll('.mus button[aria-pressed="true"], .chip[aria-pressed="true"]')].map(b => b.textContent.trim()).join(",")`);
 
 ws = new WebSocket(await connect());
 await new Promise(r => ws.addEventListener("open", r));
@@ -107,7 +111,8 @@ await send("Log.enable");
 await send("DOM.enable");
 await send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dlDir });
 await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-if (theme === "dark") await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+// thème clair : avec les animations ; thème sombre : comme sur un téléphone réglé pour moins d'animations
+if (theme === "dark") await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] });
 
 const results = [];
 const check = (label, cond) => { results.push(`${cond ? "OK  " : "FAIL"} ${label}`); };
@@ -167,6 +172,7 @@ try {
   const lv = await evalJs(`[...document.querySelectorAll("#anim-leg li[data-view]")].map(l => l.dataset.view).find(v => document.querySelector('#anim-3d .v3v button[data-view="' + v + '"][aria-pressed="false"]')) || ""`);
   if (lv) await click(`#anim-leg li[data-view="${lv}"]`); await sleep(700);
   check(`légende : un appui tourne la vue vers l'angle de la mesure (${lv})`, !!lv && await evalJs(`document.querySelector('#anim-3d .v3v button[data-view="${lv}"]').getAttribute("aria-pressed") === "true"`));
+  if (theme === "dark") { await click("#aplay"); await sleep(100); } // moins d'animations : le personnage est à l'arrêt au départ
   await click("#aplay"); await sleep(100);
   check("fiche : pause de l'animation", (await evalJs(`document.querySelector("#aplay").getAttribute("aria-label")`)).includes("Lancer"));
   await click('[data-a="fav"]').catch(() => null); await sleep(200);
@@ -199,7 +205,7 @@ try {
   await click('#tabs [data-id="home"]'); await sleep(150);
   await click('.hero [data-a="free"]'); await sleep(200);
   check("séance libre : choix du premier exercice", (await text(".top h1")).includes("Par quoi commencer"));
-  check("séance libre : recherche et mêmes filtres que la page Exercices", (await has("#q")) && (await chips()) === chipsAll && (await pressed()) === "Tous les muscles");
+  check("séance libre : recherche et mêmes filtres que la page Exercices", (await has("#q")) && (await chips()) === chipsAll && (await pressed()) === "");
   check("séance libre : tous les exercices, le favori d'abord", (await listed()).length === 130 && (await listed())[0] === "curl-marteau" && (await has("#exlist li:first-child .fv")));
   await click('[data-a="fg"][data-id="pecs"]'); await sleep(100);
   await click('[data-a="fe"][data-id="Machine"]'); await sleep(100);
@@ -214,23 +220,23 @@ try {
   check("séance libre : filtres gardés au retour de la fiche", (await pressed()) === "Pectoraux,Toutes les zones" && (await listed()).length === parseInt(nPecs));
   await click('[data-a="pickadd"][data-id="dc-barre"]'); await sleep(200);
   check("séance : développé couché affiché", (await text(".ex-n")).includes("couché"));
-  check("séance : première fois", (await text(".exc")).includes("Première fois"));
+  check("séance : première fois", (await text(".livep")).includes("Première fois"));
   await set(60, 10); await set(60, 8);
   await shot("seance-series");
   // et ensuite : muscle en cours présélectionné, sauf pour une recherche
   await click('[data-a="next"]'); await sleep(150);
-  check("et maintenant : muscle en cours présélectionné, muscles associés ensuite", (await text(".top h1")).includes("Et maintenant") && (await pressed()) === "Pectoraux,Toutes les zones" && (await chips()).startsWith("Tous les muscles,Pectoraux,Épaules,Triceps"));
-  check("et maintenant : zone pas encore faite proposée d'abord", (await text("#exlist li:first-child")).includes("Zone pas encore faite"));
+  check("et maintenant : muscle en cours présélectionné, les dix muscles toujours visibles", (await text(".top h1")).includes("Et maintenant") && (await pressed()) === "Pectoraux,Toutes les zones" && (await evalJs(`document.querySelectorAll(".mus button").length`)) === 10);
+  check("et maintenant : zone pas encore faite proposée d'abord", (await text("#exlist li:first-child")).includes("pas encore fait"));
   check("et maintenant : exercice déjà fait en dernier, avec ses séries", (await listed()).pop() === "dc-barre" && (await text("#exlist li:last-child")).includes("Déjà dans la séance : 60 kg × 10 · 8"));
   await shot("seance-et-maintenant");
   await click('[data-a="pickadd"][data-id="dc-barre"]'); await sleep(150);
-  check("et maintenant : « Y aller » revient à l'exercice déjà fait, sans doublon", (await text(".ex-n")).includes("couché") && (await evalJs(`document.querySelectorAll(".sets li").length`)) === 2 && (await evalJs(`document.querySelectorAll(".pill").length`)) === 2);
+  check("et maintenant : « Y aller » revient à l'exercice déjà fait, sans doublon", (await text(".ex-n")).includes("couché") && (await evalJs(`document.querySelectorAll(".sets li").length`)) === 2 && (await evalJs(`document.querySelectorAll(".plate:not(.more)").length`)) === 1);
   await click('[data-a="next"]'); await sleep(150);
   await type("#q", "curl marteau"); await sleep(100);
-  check("et maintenant : une recherche porte sur tous les muscles", (await pressed()) === "Tous les muscles" && (await listed()).join() === "curl-marteau");
+  check("et maintenant : une recherche porte sur tous les muscles", (await pressed()) === "" && (await listed()).join() === "curl-marteau");
   await type("#q", ""); await sleep(100);
   await pick("di-halteres");
-  check("2e exercice pour les pectoraux", (await text(".exc")).includes("2e exercice pour les pectoraux"));
+  check("2e exercice pour les pectoraux", (await text(".livep")).includes("2e exercice pour les pectoraux"));
   await set(24, 10);
   await pick("gainage");
   check("gainage : saisie en secondes", (await text(".inp")).includes("secondes"));
@@ -242,9 +248,11 @@ try {
   await pick("tractions-assistees");
   check("tractions assistées : charge = aide", (await text(".inp")).includes("kg d'aide"));
   await type("#in-kg", "25"); await type("#in-reps", "8");
-  await click('[data-a="recup"]'); await sleep(200); // dernière série : on finit pendant la récup
+  await click('[data-a="recup"]'); await sleep(900);
+  check("récup : le cadran garde sa taille une fois l'objectif atteint", await evalJs(`(() => { const r = document.querySelector("#rest"), w = () => document.querySelector(".ringw").offsetWidth, a = w(); r.classList.add("go"); const b = w(); r.classList.remove("go"); return a > 200 && a === b; })()`));
+  // dernière série : on finit pendant la récup
   check("tractions assistées : « aide 25 kg × 8 »", (await text(".sets")).includes("aide 25 kg × 8"));
-  await click('[data-a="fin"]'); await sleep(200);
+  await click('[data-a="fin"]'); await sleep(1400); // le total défile jusqu'à sa valeur
   await shot("fin-seance-libre");
   check("fin : 4 exercices, proposition de créer une séance", (await text(".sum")).includes("4") && (await text(".q h2")).includes("Enregistrer ces exercices"));
   check("fin : tonnage sans gainage ni aide (60×10 + 60×8 + 24×10 = 1 320 kg)", (await text(".sum")).replace(/\s/g, "").includes("1320"));
@@ -262,11 +270,11 @@ try {
   check("accueil : programme avec la durée du gainage", (await text(".h-list")).includes("1 × 45 s"));
   await click('.hero [data-a="start"]'); await sleep(250);
   check("pré-remplissage 60 kg en 1re position : " + (await val("#in-kg")), (await val("#in-kg")) === "60");
-  check("référence de la dernière fois à cette position", (await text(".exc")).includes("Dernière fois à cette position"));
-  check("séance prévue affichée", (await text(".exc")).includes("Prévu : 2 × 10 · 60 kg"));
+  check("référence de la dernière fois à cette position", (await text(".livep")).includes("même position"));
+  check("séance prévue affichée", (await text(".livep")).includes("Prévu : 2 × 10 · 60 kg"));
   await set(62.5, 9);
   await click('[data-a="fin"]'); await sleep(200);
-  check("fin : séance pas suivie exactement", (await text(".q h2")).includes("pas suivi exactement"));
+  check("fin : séance pas suivie exactement", (await text(".q h2")).includes("changé la séance prévue"));
   await click("#fc-keep"); await sleep(100);
   await click('[data-a="finish"]'); await sleep(250);
   check("séance gardée telle quelle", (await data()).tpls.find(t => t.name === "Haut du corps").items.length === 4);
@@ -284,7 +292,7 @@ try {
   await click('[data-a="up"][data-k="1"]'); await sleep(150);
   check("éditeur : développé incliné en 2e position → 24 kg", (await text("#main .list li:nth-child(2) .ph")).includes("24 kg"));
   await shot("editeur");
-  await click('[data-a="tplsave"]'); await sleep(200);
+  await click('[data-a="tplsave"]'); await sleep(500);
   check("séance Pecs enregistrée", (await data()).tpls.some(t => t.name === "Pecs" && t.items[0].ex === "dc-barre"));
   await type("#tq", "pecs"); await sleep(100);
   check("séances : recherche", (await evalJs(`document.querySelectorAll("#tlist [data-a=tpl]").length`)) === 1);
@@ -295,7 +303,7 @@ try {
   check("historique : 2 séances", (await text(".intro")).includes("2 séances"));
   await evalJs(`document.querySelectorAll('[data-a="hopen"]')[1].click(); true`); await sleep(150);
   await shot("historique");
-  check("historique : détail avec récup moyenne", (await text(".hd")).includes("Récup moyenne"));
+  check("historique : détail avec récup moyenne", (await text(".hd")).includes("récup moyenne"));
   check("aucune phrase de prototype (historique)", !proto.test(await text("#main")));
 
   // ---------- supprimer une séance de l'historique ----------
@@ -317,9 +325,9 @@ try {
   await click('#tabs [data-id="hist"]'); await sleep(100);
   await hopen(0); await sleep(100);
   await del();
-  check("suppression : la bonne séance est retirée, compteurs à jour", (await hids()) === ids0.split(",")[1] && (await text(".intro")).includes("1 séance en tout"));
+  check("suppression : la bonne séance est retirée, compteurs à jour", (await hids()) === ids0.split(",")[1] && (await text(".intro")).includes("1 en tout"));
   await click('#bar [data-a="resume"]'); await sleep(200);
-  check("séance en cours : charge et référence de la fois d'avant (60 kg)", (await val("#in-kg")) === "60" && (await val("#in-reps")) === "10" && (await text(".exc")).includes("60 kg × 10 · 8"));
+  check("séance en cours : charge et référence de la fois d'avant (60 kg)", (await val("#in-kg")) === "60" && (await val("#in-reps")) === "10" && (await text(".livep")).includes("60 kg × 10 · 8"));
   await click('[data-a="undo"]'); await sleep(200);
   check("suppression annulée : séance remise à sa place, 62,5 kg de nouveau proposés", (await hids()) === ids0 && (await val("#in-kg")) === "62,5");
   await type("#in-kg", "70");
@@ -327,7 +335,7 @@ try {
   await click('#tabs [data-id="hist"]'); await sleep(100);
   await del();
   await click('#bar [data-a="resume"]'); await sleep(200);
-  check("séance en cours : une charge saisie à la main est gardée", (await val("#in-kg")) === "70" && (await text(".exc")).includes("60 kg × 10 · 8"));
+  check("séance en cours : une charge saisie à la main est gardée", (await val("#in-kg")) === "70" && (await text(".livep")).includes("60 kg × 10 · 8"));
   await click('[data-a="undo"]'); await sleep(150);
   await click('[data-a="fin"]'); await sleep(150);
   await click('[data-a="discard"]'); await sleep(100);
@@ -417,10 +425,10 @@ try {
 
   // unités différentes : prévenu avant de confirmer
   await swap(2, "crunch");
-  check("changer un exercice en durée : secondes et répétitions signalées", (await text("#sheet")).includes("vos secondes deviennent des répétitions") && (await text("#sheet .facts")).includes("PDC × 45"));
+  check("changer un exercice en durée : secondes et répétitions signalées", (await text("#sheet")).includes("vos secondes deviennent des répétitions") && (await text("#sheet")).includes("PDC × 45"));
   await click('[data-a="close"]'); await click('[data-a="back"]'); await sleep(150);
   await swap(3, "tirage-vertical");
-  check("changer un exercice assisté : l'aide devient la charge", (await text("#sheet")).includes("L'aide notée devient la charge soulevée") && (await text("#sheet .facts")).includes("25 kg × 8") && !(await text("#sheet .facts")).includes("aide 25"));
+  check("changer un exercice assisté : l'aide devient la charge", (await text("#sheet")).includes("L'aide notée devient la charge soulevée") && (await text("#sheet")).includes("25 kg × 8") && !(await text("#sheet")).includes("aide 25"));
   await click('[data-a="close"]'); await click('[data-a="back"]'); await sleep(150);
   check("historique et séances enregistrées inchangés pour la suite", same(await snap(), avant) && (await data()).live === null);
 
@@ -487,7 +495,7 @@ try {
   server.close(); server.closeAllConnections();
   await load();
   check("hors ligne (serveur arrêté) : l'appli s'ouvre avec ses données", (await evalJs(`document.querySelectorAll("#tabs button").length`)) === 4 && (await text("#main")).includes("Haut du corps"));
-  check("hors ligne : polices chargées", await evalJs(`document.fonts.ready.then(() => document.fonts.check("700 20px 'Barlow Condensed'"))`));
+  check("hors ligne : polices chargées", await evalJs(`document.fonts.ready.then(() => document.fonts.check("700 20px 'Figtree'"))`));
   await click('#tabs [data-id="lib"]'); await sleep(150);
   await click('[data-a="fiche"][data-id="squat"]'); await sleep(300);
   check("hors ligne : personnage 3D chargé", await ready3d());
@@ -499,7 +507,7 @@ try {
   }
 
   // ---------- choix d'un exercice : filtres à part de ceux de la page Exercices ----------
-  check("page Exercices : filtres de la séance non repris", (await pressed()) === "Tous les muscles" && (await val("#q")) === "");
+  check("page Exercices : filtres de la séance non repris", (await pressed()) === "" && (await val("#q")) === "");
 
   // ---------- largeur : pas de défilement horizontal ----------
   for (const v of ["home", "lib", "tpls", "hist"]) {

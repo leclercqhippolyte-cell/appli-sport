@@ -17,7 +17,7 @@ permet d'exporter une sauvegarde (fichier JSON) et de la restaurer, par exemple 
 ## Fonctions
 
 - Bibliothèque de 130 exercices : recherche et filtres par muscle, zone, matériel et favoris ; fiche avec animation du mouvement
-  (muscles ciblés en rouge) et données techniques affichables d'un geste (angles du coude et de l'épaule,
+  (muscles ciblés colorés) et données techniques affichables d'un geste (angles du coude et de l'épaule,
   inclinaison du buste, direction du mouvement) ; nom précis des machines et réglages habituels.
 - Séances enregistrées (recherche, filtre par groupe musculaire) et séance libre.
 - En séance : saisie série par série (charge et répétitions, ou durée pour le gainage, ou aide pour les machines
@@ -53,20 +53,36 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
 
 ## Fichiers
 
-- `index.html`, `style.css` : page et styles (thèmes clair et sombre).
+- `index.html`, `style.css` : page, styles et animations (thèmes clair et sombre).
 - `data.js` : zones musculaires, groupes, matériel, réglages possibles.
 - `exos.js` : les 130 exercices (description, consignes, erreur à éviter, matériel, réglages).
-- `body.js` : silhouette face et dos avec les zones musculaires.
+- `body.js` : silhouette simplifiée, montrée si l'image d'un exercice manque.
 - `anims.js` : poses de chaque animation ; `anim.js` : moteur de dessin et données techniques.
 - `app.js` : état, vues, séance en cours, paramètres, sauvegarde.
 - `sw.js`, `manifest.webmanifest`, `icons/` : appli installable et hors ligne.
-- `fonts/` : polices Barlow et Barlow Condensed (SIL Open Font License, voir `fonts/OFL.txt`).
+- `fig/`, `figs.js` : image détourée du personnage pour chaque exercice (grande, et petite `p-` pour les listes), dimensions et numéro de série.
+- `muscles/`, `muscles.js` : mannequin 3D avec les muscles en couleur : un gros plan par groupe (filtres), le corps entier et un calque par zone
+  (fiches). Écrits par `node tools/muscles.mjs`, à relancer si le corps 3D ou les couleurs `--<groupe>-fort` de `style.css` changent.
+- `fonts/` : polices Figtree (textes) et Anybody (grands chiffres), SIL Open Font License, voir `fonts/OFL-*.txt`.
 - `tools/cdp.mjs` : test de bout en bout dans Chrome headless :
   `node tools/cdp.mjs <dossier de l'appli> <dossier des captures> [dark]`.
 - `tools/shot.mjs` : capture d'une page HTML quelconque.
 - `tools/poses.html` : planche des animations (paramètres `f` = ids, `k` = instants de 0 à 1, `t=1` = données techniques, `c` = colonnes),
   par exemple `node tools/shot.mjs "$PWD/tools/poses.html?f=squat,dc-barre&k=0,0.5,1&t=1" /tmp/poses.png 1400 700` ;
   `tools/rig.js` : positions des articulations d'une animation (`node tools/rig.js squat 0.5`).
+
+## Design (version 5)
+
+- Une couleur par muscle (`--pecs`, `--dos`… dans `style.css`), toujours accompagnée du nom ; le bleu nuit est réservé au texte et aux actions.
+  `.field` est un champ de couleur : son texte reste foncé dans les deux thèmes.
+- La barre chargée (`plates`, `liveBar` dans `app.js`) : une séance = une barre, un disque par exercice, hauteur = nombre de séries,
+  plein = fait, contour = à faire.
+- Changements de page (`move` dans `app.js`) : View Transitions. `vtDir` choisit le mouvement (`fwd`, `back`, `open` depuis une ligne, `flood`
+  pour la récup…) ; les éléments `data-vt="fig"` et `data-vt="bar"` voyagent d'une page à l'autre. Sans prise en charge, ou avec le réglage
+  « réduire les animations » du téléphone, tout s'affiche sans mouvement. Une action qui change de page s'ajoute à `MOVES`.
+- Images des exercices : `node tools/vignettes.mjs [ids]` (Playwright) les refait depuis la 3D ; à relancer pour les exercices dont la machine
+  ou la pose change. `tools/vignettes.json` : instant du mouvement montré, si la fin ne convient pas. Le service worker les garde dans un cache
+  à part, renouvelé quand `FIGV` change.
 
 ## Personnage 3D (aperçu, en cours de validation)
 
