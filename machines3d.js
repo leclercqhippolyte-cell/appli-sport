@@ -489,7 +489,7 @@
       A: { ...pend(8), ptilt: -14, nod: 8, l: PSL, a: PSA },
       M: { ...pend(-2), ptilt: -26, nod: 14, l: PSL, a: PSA },
       B: { ...pend(-12), ptilt: -38, nod: 22, l: PSL, a: PSA },
-      props: [["machine", "pendulum", { pos: PS }]], view: "profil", views: "up", tech: { knee: true }
+      props: [["machine", "pendulum", { pos: PS }]], view: "34", views: "up", tech: { knee: true }
     };
     // ---------- lot 6 : jambes, mollets et fessiers ----------
     // presse 45° : les chevilles suivent le plateau, qui coulisse le long des rails
@@ -568,7 +568,7 @@
       A: { ...PO, m: 0, nod: 6, a: { e: [1, 0.6, 0.4], p: [0, 1, 0], d: [0, 0, -1], grip: "machine", shrug: 1 } },
       M: { ...PO, m: 0.55, nod: 8, a: { e: [1, 0, 1], p: [0, 0, 1], d: [0, 1, 0], grip: "machine", shrug: 0.4 } },
       B: { ...PO, m: 1, nod: 10, a: { e: [1, -0.6, -0.4], p: [0, -1, 0], d: [0, 0, 1], grip: "machine", shrug: 0 } },
-      props: [["machine", "pullover"]], view: "profil", views: "up", tech: { torso: "v" }
+      props: [["machine", "pullover"]], view: "34", views: "up", tech: { torso: "v" }
     };
     const LCA = { G: [0.2, 1.115, 0.435], wf: true, e: [0.6, -1, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "machine", shrug: 0.3 };
     X["leg-curl-debout"] = {
