@@ -62,7 +62,7 @@ private fun ColumnScope.Contenu(p: Pilote, f: Feuille) {
         is Feuille.Prenom -> {
             var nom by remember(f) { mutableStateOf(p.etat.nom ?: "") }
             Titre(if (f.premier) "Comment vous appelez-vous ?" else "Votre prénom")
-            Texte("Il sert seulement à vous saluer sur l'accueil et reste sur ce téléphone.")
+            Texte("Votre prénom sert seulement à vous saluer sur l'accueil et reste sur ce téléphone.")
             Champ("Prénom", nom, "", max = 30, fin = { p.nomme(nom) }) { nom = it }
             BoutonLarge("Enregistrer", true) { p.nomme(nom) }
             Bouton(if (f.premier) "Passer" else "Annuler", Modifier.fillMaxWidth(), f = ::ferme)

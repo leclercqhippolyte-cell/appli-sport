@@ -22,7 +22,7 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /**
- * Mises à jour de l'appli : lit version.json dans la dernière version publiée sur GitHub, télécharge l'APK, vérifie son
+ * Mises à jour de l'appli : lit version.json sur le site du projet, télécharge l'APK, vérifie son
  * empreinte et le confie à l'installateur d'Android, qui refuse tout APK signé avec une autre clé.
  */
 class MiseAJour private constructor(private val c: Context) {
@@ -56,7 +56,7 @@ class MiseAJour private constructor(private val c: Context) {
         etat = Etat.Cherche
         fil.execute {
             val r = try {
-                val t = ouvre("$ADRESSE/version.json").run { inputStream.use { it.readBytes().decodeToString() } }
+                val t = ouvre("${ADRESSE}version.json").run { inputStream.use { it.readBytes().decodeToString() } }
                 val v = lis(t)
                 if (v.code > BuildConfig.VERSION_CODE) Etat.Prete(v) else Etat.Rien(System.currentTimeMillis())
             } catch (e: Exception) {
@@ -151,19 +151,18 @@ class MiseAJour private constructor(private val c: Context) {
     }
 
     companion object {
-        /** Fichiers de la dernière version publiée ; écrits par outils/publie.py. */
-        const val ADRESSE = "https://github.com/leclercqhippolyte-cell/appli-sport/releases/latest/download"
-        private const val DEPOT = "https://github.com/leclercqhippolyte-cell/appli-sport/releases/download/"
+        /** Dossier apk/ du site du projet : la dernière version publiée, écrite par outils/publie.py. */
+        private const val ADRESSE = BuildConfig.PUBLICATION
 
         private var unique: MiseAJour? = null
         /** À n'appeler que depuis le fil d'affichage. */
         fun de(c: Context) = unique ?: MiseAJour(c.applicationContext).also { unique = it }
 
-        /** Lit version.json ; l'APK ne peut venir que des versions publiées du dépôt. */
+        /** Lit version.json ; l'APK ne peut venir que du même dossier. */
         fun lis(texte: String): Version {
             val o = JSONObject(texte)
             val v = Version(o.getInt("code"), o.getString("nom"), o.getString("url"), o.getLong("taille"), o.getString("sha256").lowercase(), o.optString("nouveautes"))
-            require(v.url.startsWith(DEPOT) && ".." !in v.url && v.sha256.length == 64 && v.taille in 1..500_000_000L)
+            require(v.url.startsWith(ADRESSE) && ".." !in v.url && v.sha256.length == 64 && v.taille in 1..500_000_000L)
             return v
         }
     }

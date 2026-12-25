@@ -20,7 +20,9 @@ android {
         targetSdk = 36
         versionCode = 60000 // 6.0.0 : à augmenter à chaque version publiée, sinon l'appli ne la propose pas
         versionName = "6.0"
-        ndk { abiFilters += (project.findProperty("abis") as String? ?: "arm64-v8a,armeabi-v7a").split(",") }
+        // où l'appli cherche ses mises à jour ; -Ppublication=… pour un essai
+        buildConfigField("String", "PUBLICATION", "\"${project.findProperty("publication") ?: "https://leclercqhippolyte-cell.github.io/appli-sport/apk/"}\"")
+        ndk { abiFilters += (project.findProperty("abis") as String? ?: "arm64-v8a").split(",") }
     }
     signingConfigs {
         if (cle != null) create("appli") {

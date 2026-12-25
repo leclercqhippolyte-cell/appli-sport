@@ -125,7 +125,7 @@ for f in ("skin.jpg", "hair.png", "zones.png", "normal.png"):
 b64 = lambda t, d: np.frombuffer(base64.b64decode(t), d)  # noqa: E731
 deux = lambda a: (a & 255).astype(np.uint8).tobytes() + (a >> 8 & 255).astype(np.uint8).tobytes()  # noqa: E731
 zig = lambda a: np.where(a < 0, -2 * a - 1, 2 * a)  # noqa: E731
-suite16 = lambda a: deux(zig(np.diff(a.astype(np.int64), prepend=0)))  # noqa: E731
+suite16 = lambda a: deux(zig((np.diff(a.astype(np.int64), prepend=0) + 32768 & 65535) - 32768))  # écart modulo 65536  # noqa: E731
 mm = lambda l: None if l is None else [round(x * 1000) for x in l]  # noqa: E731
 
 

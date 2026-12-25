@@ -158,7 +158,7 @@ class ReglesTest {
 
     @Test fun versionPubliee() {
         val o = JSONObject().put("code", 60100).put("nom", "6.1").put("taille", 1000).put("sha256", "a".repeat(64))
-        assertEquals(60100, MiseAJour.lis(o.put("url", "https://github.com/leclercqhippolyte-cell/appli-sport/releases/download/v6.1/a.apk").toString()).code)
+        assertEquals(60100, MiseAJour.lis(o.put("url", "https://leclercqhippolyte-cell.github.io/appli-sport/apk/a.apk").toString()).code)
         assertThrows(IllegalArgumentException::class.java) { MiseAJour.lis(o.put("url", "https://exemple.fr/a.apk").toString()) }
     }
 

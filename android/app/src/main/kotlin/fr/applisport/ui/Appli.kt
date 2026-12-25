@@ -91,7 +91,7 @@ fun Appli(p: Pilote) = CompositionLocalProvider(LocalPilote provides p) {
                 AnimatedContent(p.page, transitionSpec = { passage(p.sens) }, label = "page") { page ->
                     CompositionLocalProvider(LocalVoyage provides (this@SharedTransitionLayout to this@AnimatedContent)) {
                         Box(Modifier.fillMaxSize().background(coul.fond)) {
-                            garde.SaveableStateProvider(page.toString()) { Contenu(page) }
+                            garde.SaveableStateProvider(remember { p.cle(page) }) { Contenu(page) }
                         }
                     }
                 }

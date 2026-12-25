@@ -83,8 +83,13 @@ class Pilote(val depot: Depot) {
     /** Les chiffres de l'accueil montent de zéro une fois par lancement. */
     var accueilli = false
 
+    private val visites = HashMap<Page, Int>()
+    /** Ce qu'une page retient (défilement, liste dépliée) vaut pour une visite : on le retrouve en revenant, pas en la rouvrant. */
+    fun cle(p: Page) = "$p ${visites[p] ?: 0}"
+
     fun va(p: Page, reset: Boolean = false, s: Sens = Sens.AVANT) {
         if (page == p && !reset) return
+        if (s == Sens.AVANT || p == Page.Accueil && page !in ONGLETS) visites.merge(p, 1, Int::plus)
         sens = s
         if (reset) retour.clear() else retour += page
         if (p in ONGLETS) onglet = p

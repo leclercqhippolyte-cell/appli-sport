@@ -1,35 +1,49 @@
-# Essai 3D natif (Android)
+# Appli Sport pour Android
 
-Petite appli Kotlin qui affiche le personnage animé sur la chest press, pour comparer avec la 3D web.
-Seule dépendance : [Filament](https://github.com/google/filament), le moteur 3D de Google. L'interface utilise
-directement les vues d'Android.
+Appli native : Kotlin et Jetpack Compose, 3D avec Filament. Elle reprend les vues, les règles et le format de sauvegarde
+de l'appli web 5.0. Bibliothèques : seulement celles de Google et de JetBrains (Compose, Room, Filament).
 
 ## Fabriquer l'APK
 
-Il faut un JDK 17 ou plus et le SDK Android (`platforms/android-37`), indiqué par `ANDROID_HOME` ou `local.properties`.
+Il faut un JDK 17 ou plus, Node avec Playwright, Python avec numpy, et le SDK Android (`platforms;android-37.1`), indiqué
+par `ANDROID_HOME` ou `local.properties`.
 
-    cd android && ./gradlew :app:assembleRelease
+    android/outils/prepare.sh                       # exercices, 3D et images, relevés dans l'appli web (6 s)
+    cd android && ./gradlew :app:assembleRelease    # app/build/outputs/apk/release/
+    ./gradlew :app:testDebugUnitTest                # essais des règles
 
-L'APK sort dans `app/build/outputs/apk/release/`. Sans clé, il est signé avec la clé de débogage de la machine. Pour
-pouvoir installer une version par-dessus une autre, donner toujours la même clé (alias `essai`) avec les variables
-`APPLI_SPORT_CLE` (fichier) et `APPLI_SPORT_CLE_MDP` (mot de passe). La clé ne va jamais dans le dépôt.
+La clé de signature n'est jamais dans le dépôt : `APPLI_SPORT_CLE` (fichier, alias `essai`) et `APPLI_SPORT_CLE_MDP`
+(mot de passe). Android refuse une mise à jour signée avec une autre clé : la garder précieusement.
+`-Pabis=x86_64` fabrique l'APK pour un téléphone virtuel ; par défaut, `arm64-v8a` seulement.
 
-## Code
+## Publier une mise à jour
 
-- `MainActivity.kt` : écran, boutons d'angle, cadence affichée.
-- `Vue3D.kt` : boucle d'affichage et gestes (glisser, pincer, deux doigts, toucher, toucher deux fois).
-- `Studio.kt` : scène Filament (corps, machine, matières, lumière, caméra). Même cadrage et même cadence que `view3d.js`.
-- `Donnees.kt` : lecture de `assets/3d`.
-- `materiaux/*.mat` : matières (peau, machine, sol…), compilées dans `assets/materiaux`.
+L'appli lit `apk/version.json` sur le site du projet (au plus toutes les six heures, ou à la demande dans Paramètres),
+télécharge l'APK, vérifie son empreinte et le confie à l'installateur d'Android.
 
-Le mouvement est relevé dans l'appli web (41 poses, interpolées) : le calcul des poses de `anim3d.js` n'est pas porté en Kotlin.
+1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`, fabriquer l'APK avec la clé.
+2. `python3 android/outils/publie.py "Ce qui change."` écrit `apk/appli-sport-<version>.apk` et `apk/version.json`.
+3. Mettre ces fichiers en ligne avec le site (branche `gh-pages`). C'est ce geste qui propose la version aux téléphones.
 
-## Refaire les ressources
+Pour essayer sans publier : `-Ppublication=https://…/apk/` change l'adresse lue par l'appli.
 
-Outils `matc` et `cmgen` de Filament : Maven Central, `com.google.android.filament:matc` et `:cmgen`, de la même version
-que `filament-android` dans `app/build.gradle.kts`. Changer de version impose de recompiler les matières.
+## Code (`app/src/main/kotlin/fr/applisport`)
 
-    node android/outils/releve_poses.cjs /tmp/poses              # mouvement, depuis l'appli web (Playwright)
-    python android/outils/machine_hd.py chest_press /tmp/machine # machine deux fois plus fine (bpy), environ 2 min
-    python android/outils/emballe.py /tmp/poses /tmp/machine <cmgen>
-    android/materiaux/compile.sh <matc>
+- `donnees/` : `Catalogue` (exercices), `Etat` (toutes les données), `Regles` (calculs, sans affichage), `Base` (Room),
+  `Depot` (état en mémoire, écrit aussitôt en base), `Sauvegarde` (JSON de l'appli web, plus `ui.nom`, le prénom).
+- `ui/` : `Pilote` (navigation et actions), une page par fichier, `Composants`, `Theme`.
+- `trois/` : `Exo3D` (lecture d'un exercice), `Studio` (scène Filament), `Vue3D` (affichage et gestes).
+- `systeme/` : `Chrono` (notification et vibration de la récup), `MiseAJour`.
+
+Accueil : une ouverture qui salue, avec des chiffres, le calendrier, puis la prochaine séance. La couleur d'un jour est
+celle du muscle du premier exercice réellement fait (`Regles.couleur`).
+
+## 3D
+
+L'appli web reste l'outil d'écriture des poses et des machines. `outils/releve.cjs` l'ouvre, monte chaque exercice et
+relève la place des os et des pièces ; `outils/emballe.py` les compacte dans `assets/3d` ; `outils/donnees.cjs` écrit
+`donnees.json`. Ces fichiers ne sont pas dans le dépôt : relancer `prepare.sh` dès qu'une pose, une machine, le corps ou
+une image change.
+
+Les matières (`materiaux/*.mat`) sont compilées avec l'outil `matc` de la même version que `filament-android` :
+`sh android/materiaux/compile.sh <matc>`. Changer de version de Filament impose de les recompiler.
