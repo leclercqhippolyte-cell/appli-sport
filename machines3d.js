@@ -309,17 +309,17 @@
   const PG = { e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.4], grip: "machine", shrug: 0.4 }; // mains sur les poignées du siège
   const LE = [0, 0, -0.45]; // leg extension
   X["leg-ext"] = {
-    fam: "seat", drive: levier("leg-extension", LE, [0.1, 0.245, 0.55], [0, 0, 0]),
-    A: { m: 0, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 0.3, 1] }, a: PG },
-    B: { m: 1, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 1, 0.2] }, a: PG },
+    fam: "seat", drive: levier("leg-extension", LE, [0.1, 0.275, 0.52], [0, 0, 0]),
+    A: { m: 0, sh: 0.51, lean: -25, ptilt: -10, nod: 14, sz: 0.065, l: { kp: [0, 0.3, 1] }, a: PG },
+    B: { m: 1, sh: 0.51, lean: -25, ptilt: -10, nod: 14, sz: 0.065, l: { kp: [0, 1, 0.2] }, a: PG },
     props: [["machine", "leg-extension", { pos: LE }]], view: "34", views: cote(-48), tech: { knee: true }
   };
 
   const LC = [0, 0, -0.45], PGC = { e: [0.6, -1, -0.4], p: [-1, 0, 0], d: [0, 0.2, 1], grip: "machine", shrug: 0.3 }; // leg curl assis
   X["leg-curl-assis"] = {
-    fam: "seat", drive: levier("leg-curl-assis", LC, [0.1, 0.655, 0.95], [-78, 0, 0]),
-    A: { m: 0, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 1, 0.1] }, a: PGC },
-    B: { m: 1, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 0.3, 1] }, a: PGC },
+    fam: "seat", drive: levier("leg-curl-assis", LC, [0.1, 0.665, 0.96], [-78, 0, 0]),
+    A: { m: 0, sh: 0.48, lean: -25, ptilt: -10, nod: 14, sz: 0.06, l: { kp: [0, 1, 0.1] }, a: PGC },
+    B: { m: 1, sh: 0.48, lean: -25, ptilt: -10, nod: 14, sz: 0.06, l: { kp: [0, 0.3, 1] }, a: PGC },
     props: [["machine", "leg-curl-assis", { pos: LC }]], view: "34", views: cote(-48), tech: { knee: true }
   };
 
