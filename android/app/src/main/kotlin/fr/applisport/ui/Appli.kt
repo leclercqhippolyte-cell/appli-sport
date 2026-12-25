@@ -152,7 +152,8 @@ private fun Onglets(p: Pilote) {
                     Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
                 ) {
                     Icone(icone, couleur = if (ici) c.encre else c.discret, trait = if (ici) 2.4f else 2f, plein = if (ici) c.encre.copy(alpha = .18f) else null)
-                    Texte(nom, taille = 13.sp, couleur = if (ici) c.encre else c.discret, poids = FontWeight(if (ici) 680 else 500), lignes = 1)
+                    // les quatre noms tiennent côte à côte, même avec les textes agrandis au maximum
+                    Texte(nom, taille = (13 * (1.2f / androidx.compose.ui.platform.LocalDensity.current.fontScale).coerceAtMost(1f)).sp, couleur = if (ici) c.encre else c.discret, poids = FontWeight(if (ici) 680 else 500), lignes = 1)
                 }
             }
         }

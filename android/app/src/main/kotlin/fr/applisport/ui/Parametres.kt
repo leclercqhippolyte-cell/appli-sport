@@ -91,6 +91,7 @@ fun PageParametres() {
                     p.feuille = Feuille.Confirme("Tout effacer ?", "Séances enregistrées, historique, favoris, réglages et prénom seront supprimés de ce téléphone. Le matériel coché pour votre salle reste. Exportez d'abord une sauvegarde si vous voulez pouvoir les retrouver.", "Tout effacer", p::efface)
                 }
                 Discret("Appli Sport, version ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth().padding(top = 24.dp), aligne = TextAlign.Center)
+                Discret("Personnage : MakeHuman (CC0). Muscles d'après BodyParts3D, © The Database Center for Life Science, CC BY 4.0, modifiés.", Modifier.fillMaxWidth().padding(top = 8.dp), 13.sp, TextAlign.Center)
             }
         }
     }
