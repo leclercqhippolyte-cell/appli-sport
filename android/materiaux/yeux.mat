@@ -1,0 +1,17 @@
+material {
+    name : yeux,
+    shadingModel : lit,
+    requires : [ color, tangents ],
+    variantFilter : [ fog, stereo ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec3 c = getColor().rgb;
+        material.baseColor.rgb = c * c * 0.9;
+        material.roughness = 0.12;
+        material.metallic = 0.0;
+        material.reflectance = 0.45;
+        material.ambientOcclusion = 0.7;
+    }
+}

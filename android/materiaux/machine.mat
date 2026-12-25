@@ -1,0 +1,55 @@
+// Machine entière : la matière de chaque sommet (numéro rangé dans la couleur) donne teinte, rugosité, métal, vernis et grain.
+// Compilé deux fois par compile.sh : opaque, et estompé (pièces entre la caméra et le personnage).
+material {
+    name : ${NOM},
+    shadingModel : lit,
+    requires : [ uv0, color, tangents ],
+    parameters : [
+        { type : float4[16], name : teintes },    // couleur linéaire, rugosité
+        { type : float4[16], name : reglages },   // métal, vernis, force du grain, finesse du grain
+        { type : sampler2d, name : ombre },
+        { type : sampler2d, name : grain },
+        { type : float, name : opacite }
+    ],
+    variables : [ teinte, reglage, place ],
+    blending : ${MELANGE},
+    transparency : ${PASSES},
+    depthWrite : true,
+    variantFilter : [ fog, stereo, skinning ],
+    specularAntiAliasing : true
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        int i = int(material.color.r * 255.0 + 0.5);
+        material.teinte = materialParams.teintes[i];
+        material.reglage = materialParams.reglages[i];
+        material.place = vec4(getPosition().xyz, 1.0);
+    }
+}
+fragment {
+    vec2 relief(highp vec2 p) { return texture(materialParams_grain, p).xy * 2.0 - 1.0; }
+    void material(inout MaterialInputs material) {
+        vec4 teinte = variable_teinte, r = variable_reglage;
+        if (r.z > 0.01) { // grain projeté selon les trois axes : aucune couture
+            mat3 T = getWorldTangentFrame();
+            vec3 n = T[2], w = pow(abs(n), vec3(4.0));
+            w /= w.x + w.y + w.z;
+            highp vec3 p = variable_place.xyz * r.w;
+            vec2 gx = relief(p.zy), gy = relief(p.xz), gz = relief(p.xy);
+            vec3 d = w.x * vec3(0.0, gx.y, gx.x) + w.y * vec3(gy.x, 0.0, gy.y) + w.z * vec3(gz.x, gz.y, 0.0);
+            material.normal = normalize((n + d * r.z) * T);
+        }
+        prepareMaterial(material);
+        float ao = texture(materialParams_ombre, getUV0()).r;
+        material.baseColor = vec4(teinte.rgb * mix(0.55, 1.0, ao), materialParams.opacite);
+#if defined(BLEND_MODE_FADE) || defined(BLEND_MODE_TRANSPARENT)
+        material.baseColor.rgb *= material.baseColor.a;
+#endif
+        material.roughness = teinte.a;
+        material.metallic = r.x;
+        material.reflectance = 0.5;
+        material.clearCoat = r.y;
+        material.clearCoatRoughness = 0.07;
+        material.ambientOcclusion = ao;
+    }
+}

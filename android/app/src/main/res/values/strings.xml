@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">Essai 3D</string>
+    <string name="exercice">Chest press convergente</string>
+    <string name="aide">Glissez pour tourner, pincez pour zoomer, touchez pour mettre en pause.</string>
+    <string name="chargement">Chargement de la 3D…</string>
+    <string name="echec">La 3D n\'a pas pu démarrer sur ce téléphone.\n%1$s</string>
+    <string name="cadence">%1$d images/s</string>
+    <string name="pause">En pause</string>
+    <string name="scene">Personnage sur la chest press, vue 3D orientable</string>
+</resources>
