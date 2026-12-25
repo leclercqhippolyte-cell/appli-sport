@@ -245,7 +245,7 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
 
   // ---------- personnage ----------
   const PINCE = [[0.5, 0.7, 0.35], [0.55, 0.75, -0.25], [0.75, 0.05, -0.65]];
-  const SERRE = { bar: PINCE, handle: PINCE, machine: PINCE, barre: PINCE, fist: PINCE };
+  const SERRE = { bar: PINCE, handle: PINCE, machine: PINCE, barre: PINCE, fist: PINCE, poteau: [[0.5, 0.7, 0.5], [0.7, 0.7, -0.05], [0.95, 0.3, -0.1]] };
   class Figure extends Ancien {
     constructor(B) {
       super(B);

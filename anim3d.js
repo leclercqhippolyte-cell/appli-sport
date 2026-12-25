@@ -344,6 +344,7 @@ vec3 zonePal(int id) {
     open: { f: [0, 2, 2], t: [0, 0, 0] },
     bar: { f: [68, 88, 56], t: [26, 34, 30] },
     handle: { f: [58, 80, 50], t: [24, 32, 28] },
+    poteau: { f: [42, 62, 40], t: [26, 34, 30] }, // montant épais tenu à pleine main
     fist: { f: [82, 96, 66], t: [30, 40, 32] },
     flat: { f: [-4, 0, 0], t: [-6, 0, 0] }
   };

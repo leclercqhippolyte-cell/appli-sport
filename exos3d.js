@@ -770,8 +770,8 @@
   // élévation latérale à la poulie basse : bras droit, câble venant de la gauche
   X["elev-lat-poulie"] = {
     fam: "stand",
-    A: { st: 0.13, roll: 4, aR: { r: [19, 96, 0.53, -0.12], e: [0.3, -0.1, -1], p: [-1, 0, 0.2], grip: "handle", shrug: 0.4, fl: 18 }, aL: { W: [0.5, 1.05, 0.26], e: [0.3, -1, 0], p: [0, 0, 1], grip: "handle" } },
-    B: { st: 0.13, roll: 4, aR: { r: [86, 18, 0.53], e: [0, 0.35, -1], p: [0, -1, 0.2], grip: "handle", shrug: 0.8, fl: 16 }, aL: { W: [0.5, 1.05, 0.26], e: [0.3, -1, 0], p: [0, 0, 1], grip: "handle" } },
+    A: { st: 0.13, roll: 4, aR: { r: [19, 96, 0.53, -0.12], e: [0.3, -0.1, -1], p: [-1, 0, 0.2], grip: "handle", shrug: 0.4, fl: 18 }, aL: { G: [0.638, 1.14, 0.256], wf: true, e: [0.3, -1, -0.2], p: [-0.5, 0, 0.85], d: [0.85, -0.1, 0.5], grip: "poteau", shrug: 0.4 } },
+    B: { st: 0.13, roll: 4, aR: { r: [86, 18, 0.53], e: [0, 0.35, -1], p: [0, -1, 0.2], grip: "handle", shrug: 0.8, fl: 16 }, aL: { G: [0.638, 1.14, 0.256], wf: true, e: [0.3, -1, -0.2], p: [-0.5, 0, 0.85], d: [0.85, -0.1, 0.5], grip: "poteau", shrug: 0.4 } },
     props: [["pulley", { at: [0.82, 0.34], y: 0.18, att: "handle", S: "R", fade: ["cote", v3(1, 0, 0)] }]], view: "face",
     tech: { flare: "R", mark: { at: "epaules", txt: "Montez la main jusqu'à la hauteur de l'épaule", short: "Hauteur des épaules", span: 0.8 } }
   };
@@ -793,8 +793,8 @@
   // kickback fessier : sangle à la cheville droite, mains sur la tour
   X["kickback-poulie"] = {
     fam: "stand",
-    A: { lean: 22, ptilt: 12, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.13, 0.08], fq: [10, 0, 0], kp: [0, 0, 1] }, a: { W: [0.17, 1.2, 0.52], e: [0.3, -1, -0.3], p: [0, 0, 1], grip: "handle" } },
-    B: { lean: 28, ptilt: 16, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.27, -0.52], fq: [42, 0, 0], kp: [0, 0, 1] }, a: { W: [0.17, 1.2, 0.52], e: [0.3, -1, -0.3], p: [0, 0, 1], grip: "handle" } },
+    A: { lean: 22, ptilt: 12, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.13, 0.08], fq: [10, 0, 0], kp: [0, 0, 1] }, aL: { G: [0.012, 1.24, 0.59], wf: true, e: [1, -0.4, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "poteau", shrug: 0.3 }, aR: { G: [0.012, 1.11, 0.59], wf: true, e: [1, -0.4, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "poteau", shrug: 0.3 } },
+    B: { lean: 28, ptilt: 16, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.27, -0.52], fq: [42, 0, 0], kp: [0, 0, 1] }, aL: { G: [0.012, 1.24, 0.59], wf: true, e: [1, -0.4, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "poteau", shrug: 0.3 }, aR: { G: [0.012, 1.11, 0.59], wf: true, e: [1, -0.4, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "poteau", shrug: 0.3 } },
     props: [["pulley", { at: [0, 0.78], y: 0.15, att: "strap", S: "R", fade: ["face"] }]], view: "profil", tech: { torso: "v" }
   };
 
