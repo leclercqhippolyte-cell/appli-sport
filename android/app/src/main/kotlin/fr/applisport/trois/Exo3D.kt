@@ -41,7 +41,7 @@ class Mesure(
 class Exo3D(
     val id: String, val etapes: Int, val alterne: Boolean, val os: FloatArray, val lots: List<Lot>, val palette: List<Matiere>,
     val nuage: FloatArray, val buste: FloatArray, val cibles: IntArray, val secondaires: IntArray, val angles: List<Angle>, val angle: Angle,
-    val allonge: Boolean, val ceinture: Boolean, val sols: List<Pair<FloatArray, Bitmap>>, val legende: List<LigneTech>, val mesures: List<Pair<String, List<Mesure>>>,
+    val allonge: Boolean, val sols: List<Pair<FloatArray, Bitmap>>, val legende: List<LigneTech>, val mesures: List<Pair<String, List<Mesure>>>,
 )
 
 class Lecteur3D(private val assets: AssetManager) {
@@ -87,7 +87,7 @@ class Lecteur3D(private val assets: AssetManager) {
         return Exo3D(
             id, n, j.getBoolean("alterne"), os, lots, palette, j.getJSONArray("nuage").let { a -> FloatArray(a.length() * 3) { a.getJSONArray(it / 3).getInt(it % 3) / 1000f } },
             j.getJSONArray("buste").flottants(), j.getJSONArray("cibles").entiers(), j.getJSONArray("secondaires").entiers(), angles, angles.first { it.cle == j.getString("vue") },
-            j.getBoolean("allonge"), j.getBoolean("ceinture"), List(sols.length()) { sols.getJSONArray(it).flottants() to lues.getValue(noms[it]).sol },
+            j.getBoolean("allonge"), List(sols.length()) { sols.getJSONArray(it).flottants() to lues.getValue(noms[it]).sol },
             j.getJSONArray("legende").objets { LigneTech(it.getString("k"), it.getString("lab"), it.getString("note"), if (it.isNull("view")) null else it.getString("view")) },
             j.getJSONArray("mesures").objets { m -> m.getString("cle") to m.getJSONArray("etapes").objets(::mesure) },
         )

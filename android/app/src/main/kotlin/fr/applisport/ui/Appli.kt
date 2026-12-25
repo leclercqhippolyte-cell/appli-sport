@@ -144,7 +144,7 @@ private fun Onglets(p: Pilote) {
         Trait()
         Row(Modifier.fillMaxWidth().padding(8.dp, 6.dp).navigationBarsPadding()) {
             for ((page, nom, icone) in listOf(
-                Triple(Page.Accueil, "Accueil", Ic.ACCUEIL), Triple(Page.Exercices(null), "Exercices", Ic.HALTERE), Triple(Page.Seances, "Séances", Ic.LISTE), Triple(Page.Historique, "Historique", Ic.HORLOGE),
+                Triple(Page.Accueil, "Accueil", Ic.ACCUEIL), Triple(Page.Seances, "Séances", Ic.LISTE), Triple(Page.Historique, "Historique", Ic.HORLOGE), Triple(Page.Exercices(null), "Exercices", Ic.HALTERE),
             )) {
                 val ici = p.onglet == page
                 Column(

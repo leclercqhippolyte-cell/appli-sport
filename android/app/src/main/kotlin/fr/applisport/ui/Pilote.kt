@@ -361,7 +361,7 @@ class Pilote(val depot: Depot) {
     }
 
     companion object {
-        val ONGLETS = listOf(Page.Accueil, Page.Exercices(null), Page.Seances, Page.Historique)
+        val ONGLETS = listOf(Page.Accueil, Page.Seances, Page.Historique, Page.Exercices(null))
     }
 }
 
