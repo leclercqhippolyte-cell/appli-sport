@@ -1,0 +1,58 @@
+// Peau du personnage : muscles ciblés en rouge (zones.png), sillons musculaires, pores, lumière diffusée sous la peau ;
+// le short, peint sur le même maillage, est rendu comme une toile.
+material {
+    name : peau,
+    shadingModel : subsurface,
+    requires : [ uv0, tangents ],
+    parameters : [
+        { type : sampler2d, name : couleur },
+        { type : sampler2d, name : sillons },
+        { type : sampler2d, name : grain },
+        { type : sampler2d, name : toile },
+        { type : sampler2d, name : zones, precision : high },
+        { type : float4[32], name : muscles }
+    ],
+    variantFilter : [ fog, stereo ],
+    specularAntiAliasing : true
+}
+fragment {
+    // x = part de muscle ciblé, y = de muscle secondaire, z = de short, pour un texel
+    vec3 zoneEn(ivec2 p) {
+        vec4 c = texelFetch(materialParams_zones, clamp(p, ivec2(0), textureSize(materialParams_zones, 0) - 1), 0);
+        vec4 m = materialParams.muscles[clamp(int(c.r * 25.5 + 0.5), 0, 31)];
+        return vec3(m.x, m.y, c.g);
+    }
+    vec3 zoneLisse(highp vec2 t) {
+        vec2 f = fract(t);
+        ivec2 i = ivec2(floor(t));
+        return mix(mix(zoneEn(i), zoneEn(i + ivec2(1, 0)), f.x), mix(zoneEn(i + ivec2(0, 1)), zoneEn(i + ivec2(1, 1)), f.x), f.y);
+    }
+    void material(inout MaterialInputs material) {
+        highp vec2 uv = getUV0();
+        highp vec2 t = uv * vec2(textureSize(materialParams_zones, 0)) - 0.5;
+        highp vec2 ex = 0.35 * dFdx(t), ey = 0.35 * dFdy(t);
+        vec3 z = 0.25 * (zoneLisse(t + ex + ey) + zoneLisse(t + ex - ey) + zoneLisse(t - ex + ey) + zoneLisse(t - ex - ey));
+        float tissu = smoothstep(0.35, 0.65, z.z);
+
+        vec3 n = texture(materialParams_sillons, uv).xyz * 2.0 - 1.0;
+        vec3 g = texture(materialParams_grain, uv * 34.0).xyz * 2.0 - 1.0;
+        vec3 k = texture(materialParams_toile, uv * 60.0).xyz * 2.0 - 1.0;
+        n.xy += mix(g.xy * 0.22, k.xy * 0.55, tissu);
+        material.normal = normalize(n);
+        prepareMaterial(material);
+
+        vec3 c = texture(materialParams_couleur, uv).rgb;
+        float bord = 1.0 - 0.15 * z.z;
+        c = mix(c, vec3(0.86, 0.20, 0.20), z.y * 0.46 * bord);
+        c = mix(c, vec3(0.71, 0.012, 0.018), z.x * 0.74 * bord);
+        material.baseColor.rgb = c;
+        material.metallic = 0.0;
+        material.roughness = mix(0.50, 0.92, tissu);
+        material.reflectance = mix(0.42, 0.25, tissu);
+        // creux des sillons légèrement plus sombres
+        material.ambientOcclusion = mix(1.0, 0.75, clamp((1.0 - texture(materialParams_sillons, uv).z) * 4.0, 0.0, 1.0));
+        material.subsurfaceColor = mix(vec3(0.20, 0.045, 0.02), vec3(0.0), tissu);
+        material.subsurfacePower = 9.0;
+        material.thickness = 0.55;
+    }
+}

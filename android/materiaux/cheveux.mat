@@ -1,0 +1,21 @@
+material {
+    name : cheveux,
+    shadingModel : lit,
+    requires : [ uv0, tangents ],
+    parameters : [ { type : sampler2d, name : couleur } ],
+    blending : masked,
+    maskThreshold : 0.42,
+    doubleSided : true,
+    alphaToCoverage : true,
+    variantFilter : [ fog, stereo ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec4 c = texture(materialParams_couleur, getUV0());
+        material.baseColor = vec4(c.rgb * 0.9, c.a);
+        material.roughness = 0.7;
+        material.metallic = 0.0;
+        material.reflectance = 0.25;
+    }
+}

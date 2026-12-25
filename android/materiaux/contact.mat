@@ -1,0 +1,23 @@
+// Ombre de contact calculée d'avance sous une machine (3d/machines/<nom>-sol.webp).
+material {
+    name : contact,
+    shadingModel : unlit,
+    blending : transparent,
+    depthWrite : false,
+    parameters : [
+        { type : sampler2d, name : contact },
+        { type : float4, name : cadre },   // centre x, z, demi-largeur, demi-profondeur ; largeur négative : machine retournée
+        { type : float4, name : teinte }
+    ],
+    variantFilter : [ fog, stereo, skinning, shadowReceiver ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec2 p = (getUserWorldPosition().xz - materialParams.cadre.xy) / materialParams.cadre.zw * 0.5 + 0.5;
+        p.y = 1.0 - p.y; // première ligne de l'image : avant de la machine
+        vec2 dedans = step(vec2(0.0), p) * step(p, vec2(1.0));
+        float o = texture(materialParams_contact, p).r * dedans.x * dedans.y;
+        material.baseColor = vec4(materialParams.teinte.rgb, 1.0) * (materialParams.teinte.a * o);
+    }
+}

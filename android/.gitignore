@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.keystore
+*.apk
+# écrits par outils/prepare.sh à partir de l'appli web
+app/src/main/assets/donnees.json
+app/src/main/assets/fig/
+app/src/main/assets/muscles/
+app/src/main/assets/3d/*
+!app/src/main/assets/3d/studio.*
+!app/src/main/assets/3d/grain-*.png
