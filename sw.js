@@ -15,7 +15,12 @@ const FILES = [
   "view3d.css", "lib/three-lite.js", "anim3d.js", "anims3d.js", "exos3d.js", "machines3d.js", "view3d.js",
   "3d/body.json", "3d/body.bin", "3d/skin.jpg", "3d/normal.png", "3d/zones.png", "3d/hair.png",
   // machines modélisées dans Blender : 4 fichiers par machine
-  ...["chest-press", "tirage-vertical", "rowing-assis", "pec-fly"].flatMap(m => [".json", ".bin", ".webp", "-sol.webp"].map(f => "3d/machines/" + m + f))
+  ...["chest-press", "tirage-vertical", "rowing-assis", "pec-fly",
+    "leg-extension", "leg-curl-assis", "leg-curl-allonge", "presse-cuisses",
+    "adducteurs", "abducteurs", "presse-epaules", "elevations-laterales", "curl-biceps", "extension-triceps",
+    "abdominaux", "lombaires", "dips-assis", "rotation-buste",
+    "chest-press-haut", "tirage-leviers", "tractions-assistees",
+    "rowing-haut", "rowing-bas", "barre-t", "pendulum", "presse-45", "hack-squat", "mollets-debout", "mollets-assis", "hip-thrust", "fessiers"].flatMap(m => [".json", ".bin", ".webp", "-sol.webp"].map(f => "3d/machines/" + m + f))
 ];
 
 self.addEventListener("install", e => {

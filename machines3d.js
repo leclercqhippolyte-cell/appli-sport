@@ -6,8 +6,9 @@
   const T = window.THREE, A3 = window.Anim3D;
   if (!T || !A3) return;
   const { v3, Rod, MAT } = A3.K, X = A3.X;
-  const REV = 1; // à changer quand un fichier de 3d/machines change
+  const REV = 2; // à changer quand un fichier de 3d/machines change
   const parc = {}; // machines chargées, par nom
+  const H0 = 0.986; // hauteur du bassin debout
 
   // ---------- lecture ----------
   async function ouvre(url) {
@@ -130,7 +131,7 @@
     const mt = g => { // un matériau par façon de s'estomper
       const f = fondu[g], cle = f ? f[0] : "";
       if (mats[cle]) return mats[cle];
-      const m = mats[cle] = f ? c.fade(mat, ...f) : mat.clone(); // clone() ne reprend pas la modification du programme
+      const m = mats[cle] = f ? c.fade(mat, f[0], Array.isArray(f[1]) ? v3(...f[1]) : f[1]) : mat.clone(); // clone() ne reprend pas la modification du programme
       m.onBeforeCompile = mat.userData.compile; m.customProgramCacheKey = () => "machine" + J.palette.length;
       return m;
     };
@@ -144,36 +145,40 @@
     grp.add(tache);
     const caout = {}, fil = (g, a, b) => {
       const cle = fondu[g] ? fondu[g][0] : "";
-      const r = Rod(0.0032, caout[cle] = caout[cle] || (fondu[g] ? c.fade(MAT.rubber, ...fondu[g]) : MAT.rubber), 6);
+      const r = Rod(0.0032, caout[cle] = caout[cle] || (fondu[g] ? c.fade(MAT.rubber, fondu[g][0], Array.isArray(fondu[g][1]) ? v3(...fondu[g][1]) : fondu[g][1]) : MAT.rubber), 6);
       r.castShadow = false; grp.add(r);
       return { r, a: a && v3(...a), b: b && v3(...b) };
     };
     if (G.bras) {
       const piv = v3(...J.bras.pivot), axe = v3(...J.bras.axe), miroir = new T.Group(), M = new T.Matrix4(), M1 = new T.Matrix4();
       miroir.scale.x = -1; grp.add(miroir);
-      const bras = [piece("bras"), piece("bras", miroir)];
+      const bras = [piece("bras"), piece("bras", miroir)], fs = (J.bras.cables || []).flatMap(q => [1, -1].map(s => ({ s, ...fil("bras", [s * q[0], q[1], q[2]], q.slice(3)) })));
       for (const q of bras) q.matrixAutoUpdate = false;
       ups.push(p => {
         M.makeTranslation(piv.x, piv.y, piv.z).multiply(M1.makeRotationAxis(axe, (p.m || 0) * J.bras.angle * Math.PI / 180)).multiply(M1.makeTranslation(-piv.x, -piv.y, -piv.z));
         for (const q of bras) { q.matrix.copy(M); q.matrixWorldNeedsUpdate = true; }
+        for (const f of fs) { const b = f.b.clone().applyMatrix4(M); b.x *= f.s; f.r.set(f.a, b); }
       });
     }
     if (G.pile) { // la pile monte, son câble se raccourcit
       const f = fil("pile", J.pile.cable, J.pile.haut);
-      ups.push(p => { const h = Math.max(0, (p.m || 0) - (c.p0.m || 0)) * J.pile.course; P.pile.position.y = h; f.r.set(f.a.clone().add(v3(0, h, 0)), f.b); });
+      ups.push(p => { const h = Math.max(0, (p.m || 0) - (J.pile.suit ? 0 : c.p0.m || 0)) * J.pile.course; // suit : la hauteur dépend de la seule pose (assistance)
+        P.pile.position.y = h; f.r.set(f.a.clone().add(v3(0, h, 0)), f.b); });
     }
-    if (G.chariot) { // les poulies mobiles descendent
+    if (G.chariot) { // poulies mobiles qui descendent, ou chariot guidé le long de rails (dir)
+      const sens = v3(...(J.chariot.dir || [0, -1, 0]));
       const fs = J.chariot.cables.map(q => fil("chariot", q.slice(0, 3), q.slice(3)));
-      ups.push(p => { const b = -(p.m || 0) * J.chariot.course; P.chariot.position.y = b; for (const f of fs) f.r.set(f.a.clone().add(v3(0, b, 0)), f.b); });
+      ups.push(p => { const b = sens.clone().multiplyScalar((p.m || 0) * J.chariot.course); P.chariot.position.copy(b); for (const f of fs) f.r.set(f.a.clone().add(b), f.b); });
     }
-    if (G.bascule) { // pièce qui tourne avec les bras, tirée par ses câbles
-      const { pivot, axe, angle, cables } = J.bascule, piv = v3(...pivot), ax = v3(...axe), g = P.bascule, fs = cables.map(q => fil("bascule", q.slice(0, 3), q.slice(3)));
+    for (const nom of ["bascule", "bascule2"]) if (G[nom]) { // pièce qui tourne autour d'un axe, tirée par ses câbles
+      const { pivot, axe, angle, cables } = J[nom], piv = v3(...pivot), ax = v3(...axe), g = P[nom], fs = cables.map(q => fil(nom, q.slice(0, 3), q.slice(3)));
       ups.push(p => {
         const t = (p.m || 0) * angle * Math.PI / 180;
         g.quaternion.setFromAxisAngle(ax, t); g.position.copy(piv).sub(piv.clone().applyAxisAngle(ax, t));
         for (const f of fs) f.r.set(f.a, f.b.clone().sub(piv).applyAxisAngle(ax, t).add(piv));
       });
     }
+    if (G.plateau) ups.push(p => P.plateau.position.copy(avance(J, p))); // porté par des bielles parallèles : il se déplace sans tourner
     if (G.barre) {
       const f = fil(""), poulie = v3(...J.barre.poulie), acc = o.accessoire && o.accessoire(c, poulie.clone().add(pos).add(v3(0, 0, -J.barre.rayon)));
       if (!acc) P.barre.matrixAutoUpdate = false;
@@ -186,6 +191,11 @@
     }
     return p => { for (const u of ups) u(p); };
   };
+  // déplacement du plateau d'une presse : son attache tourne avec la bielle, le plateau garde son inclinaison
+  function avance(J, p) {
+    const { pivot, axe, angle } = J.bascule, a = v3(...J.plateau), piv = v3(...pivot);
+    return a.clone().sub(piv).applyAxisAngle(v3(...axe), (p.m || 0) * angle * Math.PI / 180).add(piv).sub(a);
+  }
   // point où le câble venu de q quitte la poulie, du côté du pratiquant (dans le plan de symétrie)
   function tangente(J, q) {
     const [, y, z] = J.barre.poulie, r = J.barre.rayon, dy = q.y - y, dz = q.z - z, d = Math.hypot(dy, dz);
@@ -205,17 +215,32 @@
   function prise(nom, pos, { cle = "prise", retourne } = {}) {
     return p => {
       const { J } = parc[nom], o = v3(...pos), M = new T.Matrix4();
-      if (J.bras) {
-        const axe = v3(...J.bras.axe), piv = v3(...J.bras.pivot);
-        M.makeTranslation(piv.x, piv.y, piv.z).multiply(new T.Matrix4().makeRotationAxis(axe, (p.m || 0) * J.bras.angle * Math.PI / 180)).multiply(new T.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
-      } else M.copy(poseBarre(J, p, o));
-      const [a, b] = (J.bras || J.barre)[cle].map(q => v3(...q).applyMatrix4(M));
+      const tenu = J.poignee ? null : J.bras || J.bascule; // pièce tenue : un bras, un levier commun aux deux mains, ou la barre
+      if (tenu) {
+        const axe = v3(...tenu.axe), piv = v3(...tenu.pivot);
+        M.makeTranslation(piv.x, piv.y, piv.z).multiply(new T.Matrix4().makeRotationAxis(axe, (p.m || 0) * tenu.angle * Math.PI / 180)).multiply(new T.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
+      } else if (J.barre) M.copy(poseBarre(J, p, o));
+      else if (J.chariot && J.chariot.prise) M.makeTranslation(...J.chariot.dir.map(x => x * (p.m || 0) * J.chariot.course)); // poignées portées par le chariot
+      const [a, b] = (J.poignee || (tenu || J.barre || J.chariot)[cle]).map(q => v3(...q).applyMatrix4(M));
       if (retourne) { a.z = -a.z; b.z = -b.z; } // demi-tour, puis symétrique : la main gauche tient l'autre bras
       const u = b.clone().sub(a).normalize(), g = a.add(b).multiplyScalar(0.5).add(o);
       const paume = v3(...p.a.p), d = v3(...p.a.d);
       paume.sub(u.clone().multiplyScalar(paume.dot(u))).normalize();
       d.sub(u.clone().multiplyScalar(d.dot(u))); d.sub(paume.clone().multiplyScalar(d.dot(paume))).normalize();
       return { ...p, a: { ...p.a, G: g.toArray(), p: paume.toArray(), d: d.toArray(), wf: true } };
+    };
+  }
+
+  // machine à jambes : les mains tiennent les poignées fixes, les chevilles suivent le levier (groupe « bascule » ou « bras »).
+  // Sur une presse, les pieds suivent le plateau. cheville : place de la cheville gauche et pied.fq [tangage, roulis, lacet] quand p.m = 0
+  function levier(nom, pos, cheville, fq) {
+    const mains = prise(nom, pos);
+    return p => {
+      const { J } = parc[nom];
+      if (J.plateau) return { ...mains(p), l: { ...p.l, A: v3(...cheville).add(avance(J, p)).toArray(), fq } };
+      const { pivot, axe, angle } = J.bascule || J.bras, t = (p.m || 0) * angle, piv = v3(...pivot).add(v3(...pos));
+      const a = v3(...cheville).sub(piv).applyAxisAngle(v3(...axe), t * Math.PI / 180).add(piv);
+      return { ...mains(p), l: { ...p.l, A: a.toArray(), fq: [fq[0] + axe[0] * t, fq[1], fq[2] + axe[1] * t] } };
     };
   }
 
@@ -273,6 +298,247 @@
     props: [["machine", "pec-fly", { pos: PFR, retourne: true }]], zt: ["delt-post"], zs: ["dos-ep", "traps"], view: "34", views: [["face", "Face", 0, 8], ["34", "3/4", 145, 10], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 8]],
     tech: { mark: { at: "epaules", txt: "Réglez le siège : poignées à hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
   };
+
+  // vues de trois quarts et de profil prises du côté gauche : la tour, à droite du pratiquant, reste derrière lui
+  const cote = (az, haut = 8) => [["face", "Face", 0, haut], ["34", "3/4", az, haut + 2], ["profil", "Profil", -90, 8], ["dos", "Dos", 180, haut + 2]];
+  const PG = { e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.4], grip: "machine", shrug: 0.4 }; // mains sur les poignées du siège
+  const LE = [0, 0, -0.45]; // leg extension
+  X["leg-ext"] = {
+    fam: "seat", drive: levier("leg-extension", LE, [0.1, 0.245, 0.55], [0, 0, 0]),
+    A: { m: 0, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 0.3, 1] }, a: PG },
+    B: { m: 1, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 1, 0.2] }, a: PG },
+    props: [["machine", "leg-extension", { pos: LE }]], view: "34", views: cote(-48), tech: { knee: true }
+  };
+
+  const LC = [0, 0, -0.45], PGC = { e: [0.6, -1, -0.4], p: [-1, 0, 0], d: [0, 0.2, 1], grip: "machine", shrug: 0.3 }; // leg curl assis
+  X["leg-curl-assis"] = {
+    fam: "seat", drive: levier("leg-curl-assis", LC, [0.1, 0.655, 0.95], [-78, 0, 0]),
+    A: { m: 0, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 1, 0.1] }, a: PGC },
+    B: { m: 1, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 0.3, 1] }, a: PGC },
+    props: [["machine", "leg-curl-assis", { pos: LC }]], view: "34", views: cote(-48), tech: { knee: true }
+  };
+
+  const PC = [0, 0, 0.13]; // presse à cuisses assise
+  X["presse-horizontale"] = {
+    fam: "seat", drive: levier("presse-cuisses", PC, [0.12, 0.9, 0.525], [-88, 0, 0]),
+    A: { m: 0, sh: 0.53, lean: -30, ptilt: -14, nod: 16, l: { kp: [0.1, 1, 0.2] }, a: PG },
+    B: { m: 1, sh: 0.53, lean: -30, ptilt: -14, nod: 16, l: { kp: [0.1, 1, 0.2] }, a: PG },
+    props: [["machine", "presse-cuisses", { pos: PC }]], view: "34", views: cote(-62), tech: { knee: true }
+  };
+
+  const LA = [0, 0, -0.02], PGL = { e: [0.5, -1, -0.3], p: [-1, 0, 0], d: [0, 0.2, 1], grip: "machine", shrug: 0.5 }; // leg curl allongé
+  X["leg-curl"] = {
+    fam: "lie", drive: levier("leg-curl-allonge", LA, [0.09, 0.41, -0.6], [115, 0, 0]),
+    A: { m: 0, inc: 180, bh: 0.69, pz: 0.3, nod: -14, l: { kp: [0, -1, 0] }, a: PGL },
+    B: { m: 1, inc: 180, bh: 0.69, pz: 0.3, nod: -14, l: { kp: [0, -1, 0] }, a: PGL },
+    props: [["machine", "leg-curl-allonge", { pos: LA }]], view: "34", views: cote(-62, 14), tech: { knee: true }
+  };
+
+  const HA = [0, 0, -0.06], VH = [["face", "Face", 0, 22], ["34", "3/4", 38, 14], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 14]]; // adducteurs et abducteurs
+  const PGH = { e: [0.6, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.4], grip: "machine", shrug: 0.3 };
+  X.adduction = {
+    fam: "seat", drive: levier("adducteurs", HA, [0.44, 0.36, 0.69], [-6, 0, 20]),
+    A: { m: -0.35, sh: 0.6, lean: -24, ptilt: -8, nod: 12, l: { kp: [0.75, 0.6, 1] }, a: PGH },
+    B: { m: 0.7, sh: 0.6, lean: -24, ptilt: -8, nod: 12, l: { kp: [0.05, 0.6, 1] }, a: PGH },
+    props: [["machine", "adducteurs", { pos: HA }]], view: "34", views: VH
+  };
+  X.abduction = {
+    fam: "seat", drive: levier("abducteurs", HA, [0.2, 0.36, 0.72], [-6, 0, 15]),
+    A: { m: 0, sh: 0.6, lean: -24, ptilt: -8, nod: 12, l: { kp: [0.05, 0.6, 1] }, a: PGH },
+    B: { m: 1, sh: 0.6, lean: -24, ptilt: -8, nod: 12, l: { kp: [0.75, 0.6, 1] }, a: PGH },
+    props: [["machine", "abducteurs", { pos: HA }]], view: "34", views: VH
+  };
+
+  const PE = [0, 0, 0.09], ELM = [0, 0, 0.03];  // presse épaules, élévations latérales
+  X["presse-epaules"] = {
+    fam: "seat", drive: prise("presse-epaules", PE),
+    A: { m: 0, sh: 0.46, lean: -18, ptilt: -8, fz: 0.42, st: 0.18, nod: 8, a: { e: [0.7, -1, 0.35], p: [0, 0.1, 1], d: [0, 1, 0], grip: "machine", shrug: 0.4 } },
+    B: { m: 1, sh: 0.46, lean: -18, ptilt: -8, fz: 0.42, st: 0.18, nod: 8, a: { e: [1, -0.2, 0.1], p: [0, 0.1, 1], d: [0, 1, 0], grip: "machine", shrug: 1 } },
+    props: [["machine", "presse-epaules", { pos: PE }]], view: "34", views: cote(-48),
+    tech: { mark: { at: "yeux", txt: "Réglez le siège : poignées à hauteur des épaules, on redescend jusqu'aux oreilles", short: "Hauteur des oreilles" }, flare: "L", flareK: 0.35, push: "h" }
+  };
+  X["elev-lat-machine"] = {
+    fam: "seat", drive: prise("elevations-laterales", ELM),
+    A: { m: 0, sh: 0.45, lean: -7, ptilt: -4, fz: 0.36, st: 0.2, a: { e: [0.4, -1, -0.4], p: [-1, 0, 0], d: [0, 0.2, 1], grip: "machine", shrug: 0.3 } },
+    B: { m: 1, sh: 0.45, lean: -7, ptilt: -4, fz: 0.36, st: 0.2, a: { e: [1, 0, -0.4], p: [0, -1, 0], d: [0, 0, 1], grip: "machine", shrug: 0.8 } },
+    props: [["machine", "elevations-laterales", { pos: ELM }]], view: "34", views: cote(-48),
+    tech: { flare: "L", mark: { at: "epaules", txt: "Montez les coudes jusqu'à la hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
+  };
+
+  const CB = [0, 0, -0.02], ET = [0, 0, -0.02]; // biceps et triceps au pupitre
+  X["curl-machine"] = {
+    fam: "seat", drive: prise("curl-biceps", CB),
+    A: { m: 0, sh: 0.54, lean: 10, fz: 0.3, st: 0.18, nod: 10, a: { e: [0.1, -1, 0.2], p: [0, 0.8, 0.6], d: [0, -0.6, 0.8], grip: "machine", shrug: 0.4 } },
+    B: { m: 1, sh: 0.54, lean: 10, fz: 0.3, st: 0.18, nod: 10, a: { e: [0.1, -1, 0.2], p: [0, 0.2, -1], d: [0, 1, 0.2], grip: "machine", shrug: 0.4 } },
+    props: [["machine", "curl-biceps", { pos: CB }]], view: "34", views: cote(-52)
+  };
+  X["ext-triceps-machine"] = {
+    fam: "seat", drive: prise("extension-triceps", ET),
+    A: { m: 0, sh: 0.54, lean: 10, fz: 0.3, st: 0.18, nod: 8, a: { e: [0.1, -1, 0.2], p: [-1, 0, 0], d: [0, 1, 0], grip: "machine", shrug: 0.4 } },
+    B: { m: 1, sh: 0.54, lean: 10, fz: 0.3, st: 0.18, nod: 8, a: { e: [0.1, -1, 0.2], p: [-1, 0, 0], d: [0, -0.6, 0.8], grip: "machine", shrug: 0.4 } },
+    props: [["machine", "extension-triceps", { pos: ET }]], view: "34", views: cote(-52)
+  };
+
+  const AB = [0, 0, 0.32], ABA = { e: [0.1, -0.8, 1], p: [-1, 0, 0], d: [0, 0.3, -1], grip: "machine", shrug: 0.7 }; // abdominaux
+  X["crunch-machine"] = {
+    fam: "seat", drive: prise("abdominaux", AB),
+    A: { m: 0, sh: 0.41, lean: -20, ptilt: -8, nod: 14, fz: 0.44, st: 0.15, a: ABA },
+    B: { m: 1, sh: 0.41, lean: 30, ptilt: 2, nod: 10, fz: 0.44, st: 0.15, a: { ...ABA, d: [0, 0.8, -0.6] } },
+    props: [["machine", "abdominaux", { pos: AB }]], view: "34", views: cote(-52), tech: { torso: "v" }
+  };
+  const LO = [0, 0, 0.14], LOA = { e: [0.5, -0.4, -1], p: [-1, 0, 0], d: [0, -0.3, 1], grip: "machine", shrug: 0.4 }; // lombaires
+  const LOL = { A: [0.1, 0.345, 0.7], fq: [-16, 0, 0], kp: [0.1, 1, 0.3] };
+  X["lombaires-machine"] = {
+    fam: "seat", drive: prise("lombaires", LO),
+    A: { m: -0.72, sh: 0.745, lean: 36, ptilt: 12, nod: 2, l: LOL, a: LOA },
+    B: { m: 0.2, sh: 0.745, lean: -10, ptilt: -4, nod: 4, l: LOL, a: LOA },
+    props: [["machine", "lombaires", { pos: LO }]], view: "34", views: cote(-52), tech: { torso: "v" }
+  };
+  const DA = [0, 0, -0.03], DAA = { e: [0.15, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.4], grip: "machine" }; // dips assis
+  X["dips-machine"] = {
+    fam: "seat", drive: prise("dips-assis", DA),
+    A: { m: 0, sh: 0.485, lean: 9, fz: 0.4, st: 0.17, a: { ...DAA, shrug: 0.6, prot: 0.3 } },
+    B: { m: 1, sh: 0.485, lean: 9, fz: 0.4, st: 0.17, a: { ...DAA, shrug: 0, prot: 0.2 } },
+    props: [["machine", "dips-assis", { pos: DA }]], view: "34", views: cote(-52), tech: { flare: "L" }
+  };
+  const RB = [0, 0, 0.1], RBA = { h: [0.12, -0.24, 0.34], e: [0.6, -1, 0], p: [0, -1, 0], d: [-0.4, 0, 0.9], grip: "relax", shrug: 0.5 }; // rotation du buste
+  const RBL = { A: [0.24, 0.24, 0.6], fq: [0, 0, 8], kp: [0.7, 0.6, 0.6] };
+  X["rotation-buste"] = {
+    fam: "seat",
+    A: { m: -1, sh: 0.605, twist: -40, hturn: 25, l: RBL, a: RBA },
+    B: { m: 1, sh: 0.605, twist: 40, hturn: -25, l: RBL, a: RBA },
+    props: [["machine", "rotation-buste", { pos: RB }]], view: "34", views: [["face", "Face", 0, 14], ["34", "3/4", -128, 14], ["profil", "Profil", -90, 8], ["dos", "Dos", 180, 10]]
+  };
+
+  const CH = [0, 0, 0.3]; // chest press classique, bras suspendus à un axe au-dessus de la tête
+  X["chest-press"] = {
+    fam: "seat", drive: prise("chest-press-haut", CH),
+    A: { m: 0, sh: 0.5, lean: -18, ptilt: -8, nod: 8, st: 0.15, fz: 0.4, a: { e: [0.8, -0.8, -0.6], p: [0, -0.2, 1], d: [0, 1, 0.2], grip: "machine", shrug: 0.2, prot: 0.2 } },
+    B: { m: 1, sh: 0.5, lean: -18, ptilt: -8, nod: 8, st: 0.15, fz: 0.4, a: { e: [1, -0.7, -0.1], p: [0, -0.3, 1], d: [0, 1, 0.3], grip: "machine", shrug: 0.2, prot: 1 } },
+    props: [["machine", "chest-press-haut", { pos: CH }]], view: "34", views: cote(-52),
+    tech: { mark: { at: "pec-mil", to: "L", txt: "Réglez le siège : poignées à hauteur du milieu de la poitrine", short: "Milieu de la poitrine" }, flare: "L", flareK: 0.35, push: "h" }
+  };
+  // tour devant le pratiquant : trois quarts arrière
+  const DV = [["face", "Face", 0, 14], ["34", "3/4", -128, 12], ["profil", "Profil", -90, 8], ["dos", "Dos", 180, 10]];
+  const TC = [0, 0, 0.05]; // tirage vertical à leviers
+  X["tirage-convergent"] = {
+    fam: "seat", drive: prise("tirage-leviers", TC),
+    A: { m: 0.16, sh: 0.42, lean: 2, fz: 0.34, st: 0.17, nod: -10, a: { e: [1, 0, 0.3], p: [0, 0.2, 1], d: [0, 1, 0], grip: "machine", shrug: 1 } },
+    B: { m: 1, sh: 0.42, lean: -14, fz: 0.34, st: 0.17, nod: -4, a: { e: [0.6, -1, -0.4], p: [0, 0.3, 1], d: [0, 1, 0], grip: "machine", shrug: 0, prot: 0 } },
+    props: [["machine", "tirage-leviers", { pos: TC }]], view: "34", views: DV,
+    tech: { mark: { at: "epaules", txt: "Tirez jusqu'à ce que les mains arrivent près des épaules", short: "Hauteur des épaules", span: 0.8 }, flare: "L", push: "h", pull: true }
+  };
+  // tractions et dips assistés : à genoux sur le plateau, face à la tour ; p.m = descente du plateau
+  const TA = [0, 0, -0.02], genoux = (y, z) => ({ A: [0.1, y, z], fq: [70, 0, 0], kp: [0, -0.2, 1] });
+  X["tractions-assistees"] = {
+    fam: "stand",
+    A: { m: 0.98, at: [0, 0.155, -0.03], nod: -4, l: genoux(0.65, -0.46), a: { G: [0.51, 2.167, 0.024], e: [1, 0, 0], p: [0, 0, 1], d: [0, 1, 0], wf: true, grip: "bar", shrug: 0.7 } },
+    B: { m: 0, at: [0, 0.6, -0.03], lean: -10, nod: -10, l: genoux(1.095, -0.46), a: { G: [0.51, 2.167, 0.024], e: [1, -0.6, 0], p: [0, 0, 1], d: [0, 1, 0], wf: true, grip: "bar", shrug: 0.3, prot: 0 } },
+    props: [["machine", "tractions-assistees", { pos: TA }]], view: "34", views: DV,
+    tech: { flare: "L", torso: "v" }
+  };
+  const DP = [0, 0, 0.14], DPA = { G: [0.355, 1.312, 0.05], p: [-0.25, -1, 0], d: [1, -0.25, 0], wf: true, grip: "machine" };
+  X["dips-assistes"] = {
+    fam: "stand",
+    A: { m: 0.3, at: [0, 0.47, -0.066], lean: 15, ptilt: 6, nod: 6, l: genoux(0.965, -0.51), a: { ...DPA, e: [0.35, 0, -1], shrug: 0, prot: 0.3 } },
+    B: { m: 0.76, at: [0, 0.262, 0.036], lean: 30, ptilt: 14, nod: 10, l: genoux(0.757, -0.41), a: { ...DPA, e: [0.35, 0, -1], shrug: 0.3, prot: 0 } },
+    props: [["machine", "tractions-assistees", { pos: DP }]], view: "34", views: DV,
+    tech: { torso: "v", flare: "L" }
+  };
+
+  // ---------- machines à disques ----------
+  {
+    const VAP = [["face", "Face", 0, 10], ["34", "3/4", 145, 12], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 10]]; // appui devant le pratiquant
+    const RH = [0, 0, -0.04]; // rowing haut
+    X["rowing-haut"] = {
+      fam: "seat", drive: prise("rowing-haut", RH),
+      A: { m: 0.27, sh: 0.545, lean: 12, fz: 0.4, st: 0.17, nod: -14, a: { e: [1, -0.2, 0.2], p: [0, 0, 1], d: [0, 1, 0.2], grip: "machine", shrug: 1, prot: 1 } },
+      B: { m: 1, sh: 0.545, lean: -2, fz: 0.4, st: 0.17, nod: -4, a: { e: [0.7, -1, -0.8], p: [0, -0.6, 1], d: [0, 1, 0.6], grip: "machine", shrug: 0.1, prot: 0 } },
+      props: [["machine", "rowing-haut", { pos: RH }]], view: "34", views: [["face", "Face", 0, 10], ["34", "3/4", 58, 12], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 10]],
+      tech: { push: "h", pull: true, flare: "L" }
+    };
+    const RB = [0, 0, 0.55]; // rowing bas
+    X["rowing-bas"] = {
+      fam: "seat", drive: prise("rowing-bas", RB),
+      A: { m: 0.12, sh: 0.52, lean: 13, fz: 0.36, st: 0.17, nod: -8, a: { e: [0.8, -0.6, -0.2], p: [0, -1, 0], d: [0, 0, 1], grip: "machine", shrug: 0.4, prot: 1 } },
+      B: { m: 1, sh: 0.52, lean: 4, fz: 0.36, st: 0.17, nod: -4, a: { e: [0.6, -0.5, -1], p: [0, -1, 0.4], d: [0, 0.4, 1], grip: "machine", shrug: 0.1, prot: 0 } },
+      props: [["machine", "rowing-bas", { pos: RB }]], view: "34", views: VAP,
+      tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas des côtes", short: "Bas des côtes" }, push: "h", pull: true }
+    };
+    const BT = [0, 0, -0.32], BTL = { A: [0.24, 0.345, -0.02], fq: [-5, 12, 0], kp: [0.2, 0, 1] }; // barre en T, debout sur les plateaux
+    X["rowing-tbar"] = {
+      fam: "stand", drive: prise("barre-t", BT),
+      A: { m: 0.26, at: [0, 0.05, -0.24], lean: 62, ptilt: 52, nod: -34, l: BTL, a: { e: [0.3, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.2], grip: "machine", shrug: 0.4, prot: 1 } },
+      B: { m: 1, at: [0, 0.05, -0.24], lean: 58, ptilt: 50, nod: -32, l: BTL, a: { e: [0.4, 0.3, -1], p: [-1, 0, 0], d: [0, -0.8, 0.6], grip: "machine", shrug: 0.2, prot: 0 } },
+      props: [["machine", "barre-t", { pos: BT }]], view: "profil", views: "up",
+      tech: { torso: "v", knee: true }
+    };
+    // squat au pendulum : le bassin et le buste suivent le balancier (t = angle du bras, en degrés, vers le haut)
+    const PS = [0, 0, 0.3], pend = t => {
+      const r = t * Math.PI / 180, y = -0.80, z = -1.124;
+      return { m: t / 45, at: [0, 1.64 + y * Math.cos(r) - z * Math.sin(r) - H0, 0.74 + y * Math.sin(r) + z * Math.cos(r) + PS[2]], lean: -19.8 + t };
+    };
+    const PSL = { A: [0.14, 0.39, 0.425], fq: [-40, 8, 0], kp: [0.2, 1, 0.5] }, PSA = { e: [0.8, -1, 0.1], p: [-0.6, 0, 1], d: [0, 1, 0.2], grip: "machine", shrug: 0.4 };
+    X["pendulum-squat"] = {
+      fam: "stand", drive: prise("pendulum", PS),
+      A: { ...pend(8), ptilt: -14, nod: 8, l: PSL, a: PSA },
+      M: { ...pend(-2), ptilt: -26, nod: 14, l: PSL, a: PSA },
+      B: { ...pend(-12), ptilt: -38, nod: 22, l: PSL, a: PSA },
+      props: [["machine", "pendulum", { pos: PS }]], view: "profil", views: "up", tech: { knee: true }
+    };
+    // ---------- lot 6 : jambes, mollets et fessiers ----------
+    // presse 45° : les chevilles suivent le plateau, qui coulisse le long des rails
+    const P45 = [0, 0, -0.64], PRESSV = [["profil", "Profil", 90, 8], ["34", "3/4", 120, 22], ["dessus", "Dessus", 95, 55], ["gauche", "Gauche", -120, 22]];
+    const P45L = { inc: 27, bh: 0.215, pz: 0, nod: 16 }, P45A = { W: [0.41, 0.372, 0.19], wf: true, e: [0.6, -0.4, -1], p: [0, -1, 0], d: [0, 0, 1], grip: "machine", shrug: 0.2 };
+    const pousse = m => ({ ...P45L, m, l: { A: [0.13, 1.074 - 0.4784 * m, 0.886 - 0.3621 * m], fq: [-120, 8, 0], kp: [0.35, 0.8, -0.6] }, a: P45A });
+    X.presse = { fam: "lie", A: pousse(0.98), B: pousse(0.47), props: [["machine", "presse-45", { pos: P45 }]], view: "profil", views: PRESSV, tech: { knee: true } };
+    X["mollets-presse"] = {
+      fam: "lie",
+      A: { ...P45L, m: 0.5, l: { B: [0.12, 0.708, 0.806], fq: [-140, 0, 0], kp: [0.15, 0.8, -0.6] }, a: P45A },
+      B: { ...P45L, m: 0.4, l: { B: [0.12, 0.756, 0.842], fq: [-92, 0, 0], kp: [0.15, 0.8, -0.6] }, a: P45A },
+      props: [["machine", "presse-45", { pos: P45 }]], view: "profil", views: PRESSV
+    };
+    // hack squat : le corps descend avec le chariot, le long des rails
+    const HS = [0, 0, 1.0], hack = m => ({ m, at: [0, 1.127 - 0.5372 * m - H0, -0.56 + 0.5927 * m], lean: -46 });
+    const HSL = { A: [0.14, 0.552, 0.57], fq: [-54, 8, 0], kp: [0.2, 1, 0.5] }, HSA = { e: [1, -0.6, 0.2], p: [-1, 0, 0.3], d: [0, 0.3, 1], grip: "machine", shrug: 0.4 };
+    X["hack-squat"] = {
+      fam: "stand", drive: prise("hack-squat", HS),
+      A: { ...hack(0.5), ptilt: -44, nod: 26, l: HSL, a: HSA },
+      B: { ...hack(1), ptilt: -38, nod: 30, l: HSL, a: HSA },
+      props: [["machine", "hack-squat", { pos: HS }]], view: "profil", views: "up", tech: { knee: true }
+    };
+    const MDL = { B: [0.11, 0.25, 0.19], kp: [0, 0, 1] }, MDA = { e: [0.8, -1, 0.3], p: [-0.5, 0, 1], d: [0, 1, 0], grip: "machine", shrug: 0.4, wf: true };
+    X["mollets-debout"] = {
+      fam: "stand",
+      A: { m: 0.42, at: [0, 0.205, 0.08], l: { ...MDL, fq: [-22, 0, 0] }, a: { ...MDA, W: [0.185, 1.655, 0.27] } },
+      B: { m: 0.78, at: [0, 0.28, 0.08], l: { ...MDL, fq: [32, 0, 0] }, a: { ...MDA, W: [0.185, 1.73, 0.27] } },
+      props: [["machine", "mollets-debout"]], view: "profil", views: "up"
+    };
+    const MA = [0, 0, -0.17], MAL = { B: [0.13, 0.171, 0.585], kp: [0, 0.3, 1] }, MAA = { e: [0.8, -0.8, -0.3], p: [0, -1, 0], d: [0, 0, 1], grip: "machine", shrug: 0.2 };
+    X["mollets-assis"] = {
+      fam: "seat", drive: prise("mollets-assis", MA),
+      A: { m: -0.3, sh: 0.6, lean: 4, nod: 6, l: { ...MAL, fq: [-22, 0, 0] }, a: MAA },
+      B: { m: 0.9, sh: 0.6, lean: 0, nod: 6, l: { ...MAL, fq: [30, 0, 0] }, a: MAA },
+      props: [["machine", "mollets-assis", { pos: MA }]], view: "profil", views: "up"
+    };
+    const HT = [0, 0, 0.7], HTL = { A: [0.17, 0.35, 0.53], fq: [-12, 10, 0], kp: [0.25, 1, 0.3] }, HTA = { e: [0.8, -0.3, -0.4], p: [-0.3, -1, 0], d: [-1, 0, 0.5], grip: "machine", shrug: 0.2 };
+    X["hip-thrust-machine"] = {
+      fam: "lie", drive: prise("hip-thrust", HT),
+      A: { m: 0.79, inc: 40, bh: 0.455, pz: -0.06, nod: -14, l: HTL, a: HTA },
+      B: { m: -0.3, inc: 3, bh: 0.69, pz: 0.05, nod: 26, l: HTL, a: HTA },
+      props: [["machine", "hip-thrust", { pos: HT }]], view: "profil", views: "up", tech: { knee: true, torso: "h" }
+    };
+    // fessiers debout : la jambe droite pousse la barre vers l'arrière, avant-bras sur les coussins
+    const FE = { at: [0, 0.11, 0], lean: 32, ptilt: 24, nod: -16 }, FEA = { W: [0.185, 1.32, 0.81], wf: true, e: [0.3, -1, -0.4], p: [-1, 0, 0], d: [0, 0, 1], grip: "machine", shrug: 0.3 };
+    const FEL = { A: [0.1, 0.2, -0.03], fq: [0, 6, 0], kp: [0.1, 0, 1] };
+    X["fessiers-machine"] = {
+      fam: "stand",
+      A: { ...FE, m: 0, lL: FEL, lR: { A: [0.09, 0.63, -0.225], fq: [80, 0, 0], kp: [0, -0.4, 1] }, a: FEA },
+      B: { ...FE, m: 0.9, ptilt: 34, lL: FEL, lR: { A: [0.09, 0.8, -0.76], fq: [118, 0, 0], kp: [0, -1, 0.4] }, a: FEA },
+      props: [["machine", "fessiers"]], view: "gauche", views: [["gauche", "Profil", -90, 8], ["34", "3/4", -50, 14], ["face", "Face", 0, 10], ["dos", "Dos", 180, 10]]
+    };
+    // ---------- fin du lot 6 ----------
+  }
 
   window.Machines3D = { charge, parc, studio };
 })();
