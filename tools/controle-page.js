@@ -50,7 +50,7 @@
     const cibles = {};
     const cotes = spec.alt || !["aL", "aR", "lL", "lR"].some(c => spec.A[c] || (spec.B && spec.B[c])) ? ["L"] : ["L", "R"]; // pose symétrique : un côté suffit
     const arm0 = F._arm.bind(F), leg0 = F._leg.bind(F);
-    F._arm = (S, A, q) => { cibles["a" + S] = A.w.clone(); arm0(S, A, q); };
+    F._arm = (S, A, q) => { const w = A.w.clone(); arm0(S, A, q); cibles["a" + S] = spec.drive ? w : A.w.clone(); } /* coude imposé (fl) : la main libre a une cible recalculée */;
     F._leg = (S, L, q) => { cibles["l" + S] = L.a.clone(); leg0(S, L, q); };
     const ks = spec.alt ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
     let prev = null; const ecarts = [], pt = v3();

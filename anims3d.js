@@ -93,7 +93,7 @@
       const palm = a.p && !palmMode ? vec(a.p) : null;
       const dir = a.d ? vec(a.d) : null;
       if (a.G) w = wristFor(F, S, mir(a.G, S), dir.clone().normalize(), palm.clone().normalize());
-      P.arms[S] = { w, pole, palm, palmMode, dir, grip: a.grip || p.grip || "relax", shrug: a.shrug ?? 1, prot: a.prot ?? 1, lift: a.lift || 0 };
+      P.arms[S] = { w, pole, palm, palmMode, dir, grip: a.grip || p.grip || "relax", shrug: a.shrug ?? 1, prot: a.prot ?? 1, lift: a.lift || 0, fl: a.fl };
     }
     for (const S of ["L", "R"]) {
       const l = p["l" + S] || p.l || {};
@@ -356,8 +356,8 @@
   };
   X["elev-lat"] = {
     fam: "stand",
-    A: { lean: 6, a: { r: [20, 50, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle" }, sq: 0.02 },
-    B: { lean: 6, a: { r: [88, 20, 0.54], e: [0, 0.35, -1], p: [0, -1, 0.15], grip: "handle", shrug: 0.8 }, sq: 0.02 },
+    A: { lean: 6, a: { r: [20, 50, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle", fl: 16 }, sq: 0.02 },
+    B: { lean: 6, a: { r: [88, 20, 0.54], e: [0, 0.35, -1], p: [0, -1, 0.15], grip: "handle", shrug: 0.8, fl: 16 }, sq: 0.02 },
     props: [["db", "L"], ["db", "R"]], zt: ["delt-lat"], zs: ["delt-ant", "traps"], view: "face",
     tech: { flare: "L", mark: { at: "epaules", txt: "Montez les mains jusqu'à la hauteur des épaules, pas plus haut", short: "Hauteur des épaules", span: 0.8 } }
   };
@@ -370,8 +370,9 @@
   };
   X["dc-barre"] = {
     fam: "lie",
-    A: { bh: 0.43, pz: 0.2, st: 0.27, fz: 0.66, nod: -6, a: { h: [0.17, -0.1, 0.13], e: [0.8, -0.55, -0.45], p: [0, -1, 0.25], grip: "bar", shrug: 0, prot: 0 } },
-    B: { bh: 0.43, pz: 0.2, st: 0.27, fz: 0.66, nod: -6, a: { h: [0.16, -0.03, 0.5], e: [1, -0.35, -0.2], p: [0, -1, 0.25], grip: "bar", shrug: 0, prot: 0.6 } },
+    A: { bh: 0.43, pz: 0.2, st: 0.27, fz: 0.66, nod: -6, a: { h: [0.215, -0.14, 0.14], e: [0.8, -0.55, -0.45], p: [0, -1, 0.25], grip: "bar", shrug: 0, prot: 0 } },
+    B: { bh: 0.43, pz: 0.2, st: 0.27, fz: 0.66, nod: -6, a: { h: [0.2, -0.03, 0.52], e: [1, -0.35, -0.2], p: [0, -1, 0.25], grip: "bar", shrug: 0, prot: 0.6 } },
+    M: { bh: 0.43, pz: 0.2, st: 0.27, fz: 0.66, nod: -6, a: { h: [0.227, -0.085, 0.33], e: [0.9, -0.45, -0.325], p: [0, -1, 0.25], grip: "bar", shrug: 0, prot: 0.3 } },
     props: [["bench"], ["barhands"], ["rack"]], zt: ["pec-mil"], zs: ["pec-bas", "pec-haut", "delt-ant", "tri-lat"], view: "34",
     tech: { mark: { at: "pec-bas", txt: "La barre descend sur le bas des pectoraux", short: "Bas des pectoraux", tick: true }, flare: "L", flareK: 0.35, push: "b" }
   };
@@ -435,7 +436,9 @@
     }
     function poseAt(k) {
       const A = spec.A, Bk = spec.B || spec.A;
-      const at = t => (spec.M ? (t < 0.5 ? mix(A, spec.M, ease(t * 2)) : mix(spec.M, Bk, ease(t * 2 - 1))) : mix(A, Bk, ease(t)));
+      // avec un temps M : courbe qui passe par M à mi-course sans s'y arrêter (C : point de contrôle, 2M - (A + B) / 2)
+      const C = spec.M && mix(mix(A, Bk, 0.5), spec.M, 2);
+      const at = t => { const s = ease(t); return C ? mix(mix(A, C, s), mix(C, Bk, s), s) : mix(A, Bk, s); };
       if (spec.alt) { // bras alternés : k de 0 à 1 pour le bras gauche, de 2 à 3 pour le droit (sans ambiguïté en k = 1)
         const kl = k <= 1 ? k : 0, kr = k >= 2 ? k - 2 : 0;
         const pl = at(kl), pr = at(kr);

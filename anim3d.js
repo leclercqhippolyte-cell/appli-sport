@@ -241,6 +241,8 @@ vec3 zonePal(int id) {
       const elevH = Math.acos(clamp(-hu.y, -1, 1)) / R;
       const tot = clamp((elevH - 25) * 0.42, -3, 32) * (A.shrug ?? 1) + (A.lift || 0); // lift : haussement d'épaules voulu
       const Sw = this._girdle(S, qc, tot * 0.4, tot * 0.6, pr);
+      // flexion du coude imposée (écartés, élévations) : la main garde sa direction depuis l'épaule réelle, à la distance voulue
+      if (A.fl != null) A.w = Sw.clone().add(A.w.clone().sub(Sw).setLength(Math.sqrt(R0.a * R0.a + R0.b * R0.b + 2 * R0.a * R0.b * Math.cos(A.fl * R))));
       // IK à deux segments
       const { E, W, pole, u } = this._ik2(R0, Sw, A.w, A.pole);
       let n = E.clone().sub(Sw).cross(W.clone().sub(E));
@@ -340,7 +342,7 @@ vec3 zonePal(int id) {
   const GRIPS = {
     relax: { f: [12, 16, 10], t: [4, 8, 6] },
     open: { f: [0, 2, 2], t: [0, 0, 0] },
-    bar: { f: [62, 82, 52], t: [26, 34, 30] },
+    bar: { f: [68, 88, 56], t: [26, 34, 30] },
     handle: { f: [58, 80, 50], t: [24, 32, 28] },
     fist: { f: [82, 96, 66], t: [30, 40, 32] },
     flat: { f: [-4, 0, 0], t: [-6, 0, 0] }

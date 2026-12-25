@@ -244,6 +244,8 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
   }
 
   // ---------- personnage ----------
+  const PINCE = [[0.5, 0.7, 0.35], [0.55, 0.75, -0.25], [0.75, 0.05, -0.65]];
+  const SERRE = { bar: PINCE, handle: PINCE, machine: PINCE, barre: PINCE, fist: PINCE };
   class Figure extends Ancien {
     constructor(B) {
       super(B);
@@ -267,16 +269,24 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
       }
       this.B2 = B;
     }
-    // pouce : mêmes angles que dans anim3d.js, mais symétriques (l'axe d'origine n'est juste qu'à gauche)
+    // pouce : autour d'une poignée, il passe sous la prise et se referme sur l'index ; sinon, mêmes angles que dans anim3d.js,
+    // mais symétriques (l'axe d'origine n'est juste qu'à gauche)
     _fingers(S, qh, grip) {
       super._fingers(S, qh, grip);
-      const G = BD.GRIPS[grip] || BD.GRIPS.relax, R0 = this.arm[S], long = R0.hd.clone().multiplyScalar(R0.side);
+      const G = BD.GRIPS[grip] || BD.GRIPS.relax, R0 = this.arm[S], long = R0.hd.clone().multiplyScalar(R0.side), serre = SERRE[grip];
+      const cote = this.h0[this.ix["finger2-1." + S]].clone().sub(this.h0[this.ix["finger5-1." + S]]); // vers le pouce
+      cote.addScaledVector(R0.hd, -cote.dot(R0.hd)).addScaledVector(R0.palm, -cote.dot(R0.palm)).normalize();
       let a = 0;
       for (let p = 1; p <= 3; p++) {
-        const n = `finger1-${p}.${S}`, i = this.ix[n];
-        const axe = this.t0[i].clone().sub(this.h0[i]).cross(R0.palm).normalize().lerp(long, 0.35).normalize();
-        a += G.t[p - 1] * Math.PI / 180;
-        this._set(n, qh.clone().multiply(new T.Quaternion().setFromAxisAngle(axe, a)));
+        const n = `finger1-${p}.${S}`, i = this.ix[n], os = this.t0[i].clone().sub(this.h0[i]).normalize(), q = new T.Quaternion();
+        if (serre) { // direction de chaque phalange : [vers les doigts, côté paume, côté pouce]
+          const [x, y, z] = serre[p - 1];
+          q.setFromUnitVectors(os, R0.hd.clone().multiplyScalar(x).addScaledVector(R0.palm, y).addScaledVector(cote, z).normalize());
+        } else {
+          a += G.t[p - 1] * Math.PI / 180;
+          q.setFromAxisAngle(os.cross(R0.palm).normalize().lerp(long, 0.35).normalize(), a);
+        }
+        this._set(n, qh.clone().multiply(q));
       }
     }
     // prépare la peau pour le mouvement de la scène st (poses clés de k = 0 à 1)
