@@ -22,7 +22,9 @@ const MACHINES = [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-
   ["dips-machine", "dips-assis"], ["rotation-buste", "rotation-buste"],
   ["chest-press", "chest-press-haut"], ["tirage-convergent", "tirage-leviers"], ["tractions-assistees", "tractions-assistees"], ["dips-assistes", "tractions-assistees"],
   ["rowing-haut", "rowing-haut"], ["rowing-bas", "rowing-bas"], ["rowing-tbar", "barre-t"], ["pendulum-squat", "pendulum"], ["presse", "presse-45"], ["mollets-presse", "presse-45"],
-  ["hack-squat", "hack-squat"], ["mollets-debout", "mollets-debout"], ["mollets-assis", "mollets-assis"], ["hip-thrust-machine", "hip-thrust"], ["fessiers-machine", "fessiers"]];
+  ["hack-squat", "hack-squat"], ["mollets-debout", "mollets-debout"], ["mollets-assis", "mollets-assis"], ["hip-thrust-machine", "hip-thrust"], ["fessiers-machine", "fessiers"],
+  ["di-machine", "developpe-incline"], ["dd-machine", "developpe-decline"], ["pullover-machine", "pullover"], ["leg-curl-debout", "leg-curl-debout"],
+  ["dc-smith", "smith"], ["di-smith", "smith"], ["dev-smith", "smith"], ["squat-smith", "smith"], ["tractions-australiennes", "smith"]];
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain" };
 const server = createServer((req, res) => {

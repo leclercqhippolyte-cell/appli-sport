@@ -20,7 +20,8 @@ const FILES = [
     "adducteurs", "abducteurs", "presse-epaules", "elevations-laterales", "curl-biceps", "extension-triceps",
     "abdominaux", "lombaires", "dips-assis", "rotation-buste",
     "chest-press-haut", "tirage-leviers", "tractions-assistees",
-    "rowing-haut", "rowing-bas", "barre-t", "pendulum", "presse-45", "hack-squat", "mollets-debout", "mollets-assis", "hip-thrust", "fessiers"].flatMap(m => [".json", ".bin", ".webp", "-sol.webp"].map(f => "3d/machines/" + m + f))
+    "rowing-haut", "rowing-bas", "barre-t", "pendulum", "presse-45", "hack-squat", "mollets-debout", "mollets-assis", "hip-thrust", "fessiers",
+    "developpe-incline", "developpe-decline", "smith", "pullover", "leg-curl-debout"].flatMap(m => [".json", ".bin", ".webp", "-sol.webp"].map(f => "3d/machines/" + m + f))
 ];
 
 self.addEventListener("install", e => {

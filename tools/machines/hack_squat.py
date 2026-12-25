@@ -78,7 +78,7 @@ for s in (-1, 1):
     caisson(P, [o + dd * 0.020 - dn * 0.100 + v(s * 0.130, 0, 0), o + dd * 0.860 - dn * 0.100 + v(s * 0.130, 0, 0)], 0.050, 0.055, "chariot", haut=X)
     # épaulière : coussin épais, à angle droit du dossier, face d'appui vers le bas
     g = o + dd * 0.790 + v(s * 0.165, 0, 0)
-    P("chariot", coussin(contour([(-0.052, -0.030), (0.052, -0.030), (0.052, 0.235), (-0.052, 0.235)], 0.03, 4), 0.085, g + dd * 0.085, X, dn * 1.0, 0.012) if False else coussin(contour([(-0.052, -0.030), (0.052, -0.030), (0.052, 0.235), (-0.052, 0.235)], 0.03, 4), 0.085, g + dd * 0.085, X * np.array(-1), dn, 0.012), "sellerie", lisse=60)
+    P("chariot", coussin(contour([(-0.052, -0.030), (0.052, -0.030), (0.052, 0.235), (-0.052, 0.235)], 0.03, 4), 0.085, g + dd * 0.085, X * np.array(-1), dn, 0.012), "sellerie", lisse=60)
     P("chariot", pave(g + dd * 0.095 + dn * 0.090, (0.080, 0.220, 0.016), X, dn, r=0.006), "laque", dens=0.6)
     cintre(P, [o + dd * 0.860 - dn * 0.090 + v(s * 0.130, 0, 0), g + dd * 0.125 - dn * 0.060, g + dd * 0.125 + dn * 0.030, g + dd * 0.110 + dn * 0.120], 0.0200, "chariot", n=14)
     # poignée latérale
