@@ -52,8 +52,8 @@ def chassis(M):
     P("fixe", tube(lisse(ja, pas=7), 0.0325, 16, (None, None)), "noir")
     P("fixe", plaque(contour([(-0.075, 0.850), (0.075, 0.850), (0.075, 0.985), (-0.075, 0.985)], 0.014, 3), 0.012, (0, 0.007, 0), X, Z), "noir")
     # longeron oblique du bloc d'axe au poteau arrière, traverse vers la tour
-    P("fixe", balaye([(-0.085, 0.452, 0.985), (-0.030, 0.265, 0.470)], rect(0.058, 0.066, 0.014), Y, (None, None)), "orange")
-    P("fixe", balaye([loc(-0.268, 0.480, 0.010), (-0.120, 0.448, 0.950)], rect(0.050, 0.080, 0.012), Y, (None, None)), "orange")
+    P("fixe", balaye([(-0.085, 0.370, 0.760), (-0.030, 0.265, 0.470)], rect(0.058, 0.066, 0.014), Y, (None, None)), "orange")
+    P("fixe", balaye([loc(-0.268, 0.480, 0.010), (-0.095, 0.375, 0.750)], rect(0.050, 0.080, 0.012), Y, (None, None)), "orange")
 
     # siège : assise relevée vers les genoux, un peu moins et plus courte que sur l'image pour laisser le creux du genou libre
     hs = courbe([(0.440, 0.452), (0.560, 0.476), (0.700, 0.507), (0.770, 0.527), (0.810, 0.534), (0.850, 0.521)])
