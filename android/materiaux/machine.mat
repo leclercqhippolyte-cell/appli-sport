@@ -5,8 +5,8 @@ material {
     shadingModel : lit,
     requires : [ uv0, color, tangents ],
     parameters : [
-        { type : float4[16], name : teintes },    // couleur linéaire, rugosité
-        { type : float4[16], name : reglages },   // métal, vernis, force du grain, finesse du grain
+        { type : float4[32], name : teintes },    // couleur linéaire, rugosité
+        { type : float4[32], name : reglages },   // métal, vernis, force du grain, finesse du grain
         { type : sampler2d, name : ombre },
         { type : sampler2d, name : grain },
         { type : float, name : opacite }

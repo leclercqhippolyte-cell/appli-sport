@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="decor">#D7D7D7</color>
-    <color name="accent">#D62230</color>
-    <color name="encre">#1B1C1F</color>
-    <color name="discret">#55585E</color>
-    <style name="Essai" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">@color/accent</item>
-        <item name="android:windowBackground">@color/decor</item>
+    <style name="Appli" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fond</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
     </style>
+    <color name="fond">#FFFFFF</color>
 </resources>

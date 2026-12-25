@@ -1,25 +1,29 @@
-"""Range le personnage, la machine, le mouvement et l'éclairage dans les ressources de l'appli Android.
+"""Range le personnage, les 130 exercices et l'éclairage dans les ressources de l'appli Android.
 
-    python android/outils/emballe.py <dossier poses> <dossier machine> <cmgen> [ressources]
+    python android/outils/emballe.py <dossier de releve.cjs> [cmgen] [ressources]
 
-- <dossier poses> : poses.json de releve_poses.cjs ; <dossier machine> : fichiers de machine_hd.py ;
-- <cmgen> : outil de Filament (com.google.android.filament:cmgen, même version que la bibliothèque).
-Tous les fichiers binaires sont en petit-boutiste. scene.json décrit leur contenu. Demande numpy et Pillow.
+- <dossier de releve.cjs> : un fichier JSON par exercice ;
+- [cmgen] : outil de Filament, seulement pour refaire l'éclairage et les grains (sinon « - » : ils sont gardés).
+Tous les fichiers binaires sont en petit-boutiste. corps.json et exos/<id>.json décrivent leur contenu. Demande numpy, scipy et Pillow.
 """
+import base64
+import glob
 import json
 import os
 import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
+from scipy.spatial import ConvexHull
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(ICI, "..", "..", "3d")
-POSES, MACH, CMGEN = sys.argv[1:4]
-OUT = sys.argv[4] if len(sys.argv) > 4 else os.path.join(ICI, "..", "app", "src", "main", "assets", "3d")
+POSES, CMGEN = sys.argv[1], (sys.argv + ["-"])[2]
+OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ICI, "..", "app", "src", "main", "assets", "3d")
 os.makedirs(OUT, exist_ok=True)
 ecrit = lambda nom, b: open(os.path.join(OUT, nom), "wb").write(b)  # noqa: E731
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)  # noqa: E731
@@ -106,52 +110,86 @@ print("personnage", len(pos), "sommets", sum(map(len, I)) // 3, "triangles")
 for f in ("skin.jpg", "hair.png", "zones.png", "normal.png"):
     ecrit(f, open(os.path.join(WEB, f), "rb").read())
 
-# ---------- mouvement ----------
-D = json.load(open(os.path.join(POSES, "poses.json")))
-Q = np.array(D["poses"], "<f4").reshape(D["n"], -1, 7)
-for i in range(1, len(Q)):  # même hémisphère d'une pose à l'autre, pour l'interpolation
-    s = (Q[i, :, :4] * Q[i - 1, :, :4]).sum(-1) < 0
-    Q[i, s, :4] *= -1
-ecrit("poses.bin", Q.tobytes())
-CP = np.array(D["place"])
-scene["poses"] = D["n"]
-scene["nuage"] = [round(x, 4) for x in D["nuage"]]
-scene.update(buste=D["buste"], cibles=D["cibles"], secondaires=D["secondaires"], m=D["m"], vues=D["vues"])
+# ---------- exercices : place des os et des pièces, matériel dessiné par le code, cadrage, données techniques ----------
+b64 = lambda t, d: np.frombuffer(base64.b64decode(t), d)  # noqa: E731
+deux = lambda a: (a & 255).astype(np.uint8).tobytes() + (a >> 8 & 255).astype(np.uint8).tobytes()  # noqa: E731
+zig = lambda a: np.where(a < 0, -2 * a - 1, 2 * a)  # noqa: E731
+suite16 = lambda a: deux(zig(np.diff(a.astype(np.int64), prepend=0)))  # noqa: E731
+mm = lambda l: None if l is None else [round(x * 1000) for x in l]  # noqa: E731
 
-# ---------- machine (repère de la scène ; le bras droit est le symétrique du gauche) ----------
-MJ = json.load(open(os.path.join(MACH, "chest-press.json")))
-Z = np.load(os.path.join(MACH, "chest-press.npz"))
-lots, V, I = {}, [], []
-for g in dict.fromkeys(k[:-2] for k in Z.files):
-    for miroir in ([False, True] if g == "bras" else [False]):
-        S, ix = Z[g + ".S"].astype(np.float64), Z[g + ".I"].astype(np.int64)
-        p, nn = S[:, :3] + CP, S[:, 3:6]
-        if miroir:
-            p, nn, ix = p * [-1, 1, 1], nn * [-1, 1, 1], ix.reshape(-1, 3)[:, ::-1].ravel()
-        ref = np.where(np.abs(nn[:, 1:2]) < 0.9, [[0.0, 1, 0]], [[1.0, 0, 0]])
-        lots["bras_d" if miroir else g] = {"debut": sum(map(len, I)), "indices": len(ix), "min": p.min(0).round(4).tolist(), "max": p.max(0).round(4).tolist()}
-        I.append(ix + sum(map(len, V)))
-        V.append(np.c_[p, nn, np.cross(ref, nn), S[:, 6:]])
-V = np.concatenate(V)
-m4 = np.zeros((len(V), 4), "u1")
-m4[:, 0] = V[:, 11]
-ecrit("machine.vtx", entrelace(V[:, :3].astype("<f4"), quaternions(V[:, 3:6], V[:, 6:9], np.ones(len(V))),
-                               np.round(np.clip(V[:, 9:11], 0, 1) * 65535).astype("<u2"), m4))
-ecrit("machine.idx", np.concatenate(I).astype("<u4").tobytes())
-br, pi, ch = MJ["bras"], MJ["pile"], MJ["chariot"]
-dec = lambda a: (np.array(a) + CP).round(4).tolist()  # noqa: E731
-sx, sz = CP[0], CP[2]
-scene["machine"] = {"sommets": len(V), "indices": int(sum(map(len, I))), "lots": lots, "matieres": MJ["palette"],
-                    "bras": {"pivot": dec(br["pivot"]), "axe": br["axe"], "angle": br["angle"]},
-                    "pile": {"cable": dec(pi["cable"]), "haut": dec(pi["haut"]), "course": pi["course"]},
-                    "chariot": {"cables": [dec(c[:3]) + dec(c[3:]) for c in ch["cables"]], "course": ch["course"]},
-                    "sol": [MJ["sol"][0] + sx, MJ["sol"][1] + sz, MJ["sol"][2] + sx, MJ["sol"][3] + sz]}
-print("machine", len(V), "sommets", sum(map(len, I)) // 3, "triangles")
-for s, q in (("ombre", 88), ("sol", 85)):
-    f = os.path.join(MACH, f"chest-press-{s}.png")
-    if os.path.exists(f):
-        Image.open(f).convert("L").save(os.path.join(OUT, f"machine-{s}.webp"), quality=q, method=6)
 
+def geometrie(lots):
+    """Même codage que les machines (exporte() de tools/machines/atelier.py) : relu par le même code dans l'appli."""
+    P = [b64(l["P"], "<f4").reshape(-1, 3).astype(np.float64) for l in lots]
+    b0, b1 = np.min([p.min(0) for p in P], 0), np.max([p.max(0) for p in P], 0)
+    b1 = np.maximum(b1, b0 + 1e-3)
+    IND, SOM, groupes = [], [], []
+    for l, p in zip(lots, P):
+        ix = b64(l["I"], "<u4").astype(np.int64)
+        rec = np.c_[np.round((p - b0) / (b1 - b0) * 16383), np.round(b64(l["N"], "<f4").reshape(-1, 3) * 127), b64(l["C"], "u1"), np.zeros((len(p), 2))].astype(np.int32)[ix]
+        _, prem, inv = np.unique(rec, axis=0, return_index=True, return_inverse=True)
+        ordre = np.argsort(prem)
+        rang = np.empty_like(ordre)
+        rang[ordre] = np.arange(len(ordre))
+        ind = rang[inv.ravel()]
+        assert len(ordre) < 65536
+        IND.append(np.r_[0, np.maximum.accumulate(ind)[:-1] + 1] - ind)
+        SOM.append(rec[prem[ordre]])
+        groupes.append([f"lot{len(groupes)}", len(ordre), len(ind)])
+    som, brut = np.concatenate(SOM), deux(np.concatenate(IND))
+    for k in range(9):
+        brut += suite16(som[:, k]) if k in (0, 1, 2, 7, 8) else (np.diff(som[:, k], prepend=0) & 255).astype(np.uint8).tobytes()
+    return brut, [b0.round(5).tolist(), b1.round(5).tolist()], groupes
+
+
+os.makedirs(os.path.join(OUT, "exos"), exist_ok=True)
+total = 0
+for f in sorted(glob.glob(os.path.join(POSES, "*.json"))):
+    D = json.load(open(f, encoding="utf-8"))
+    n = D["n"]
+    Q = b64(D["os"], "<f4").reshape(n, -1, 7).copy()
+    for i in range(1, n):  # même hémisphère d'une pose à l'autre, pour l'interpolation
+        s = (Q[i, :, :4] * Q[i - 1, :, :4]).sum(-1) < 0
+        Q[i, s, :4] *= -1
+    assert np.abs(Q[..., 4:]).max() < 4, D["id"]
+    E = np.round(Q * ([32767] * 4 + [8191] * 3)).astype(np.int32)
+    blocs = [suite16(E.transpose(1, 2, 0).ravel())]  # suite des poses, os par os
+    M = np.concatenate([b64(l["M"], "<f4") for l in D["lots"] if l["M"]] or [np.zeros(0, "<f4")])
+    propres = [l for l in D["lots"] if "P" in l]
+    lots, at = [], 0
+    for l in D["lots"]:
+        m = len(b64(l["M"], "<f4")) // 12 if l["M"] else 0
+        lots.append({**({"machine": l["machine"], "groupe": l["groupe"]} if "machine" in l else {"groupe": f"lot{propres.index(l)}"}),
+                     "ombre": l["ombre"], "fondu": l["fondu"], "places": m, "debut": at})
+        at += m
+    blocs.append(M.astype("<f4").tobytes())
+    geo = None
+    if propres:
+        g, bbox, groupes = geometrie(propres)
+        blocs.append(g)
+        geo = {"bbox": bbox, "groupes": groupes}
+    P = np.unique(b64(D["nuage"], "<f4").reshape(-1, 3).round(3), axis=0).astype(np.float64)
+    P = P[ConvexHull(P, qhull_options="QJ").vertices]
+    for m in D["mesures"]:  # les textes qui ne changent pas ne sont écrits qu'une fois
+        for e in m["etapes"]:
+            for k in ("traits", "pointilles", "arcs", "fleches"):
+                e[k] = [mm(x) for x in e[k]]
+            for k in ("plan", "en", "bouts", "pointe", "hanche"):
+                e[k] = mm(e[k])
+            for k in [k for k, v in e.items() if v is None or v == []]:
+                del e[k]
+    J = {"n": n, "alterne": D["alterne"], "tailles": [len(b) for b in blocs], "lots": lots, "geo": geo, "palette": D["palette"], "nuage": [mm(p) for p in P],
+         "buste": D["buste"], "cibles": D["cibles"], "secondaires": D["secondaires"], "vues": D["vues"], "vue": D["vue"], "allonge": D["allonge"],
+         "machines": D["machines"], "sols": D["sols"], "legende": D["legende"], "mesures": D["mesures"]}
+    ecrit(f"exos/{D['id']}.bin", b"".join(blocs))
+    t = json.dumps(J, ensure_ascii=False, separators=(",", ":")).encode()
+    ecrit(f"exos/{D['id']}.json", t)
+    total += len(zlib.compress(t)) + len(zlib.compress(b"".join(blocs)))
+print("exercices", total // 1024, "Ko compressés")
+
+if CMGEN == "-":
+    json.dump(scene, open(os.path.join(OUT, "corps.json"), "w"), separators=(",", ":"))
+    sys.exit()
 
 # ---------- grains (cartes de normales qui se répètent) : similicuir et pores de la peau, toile du short ----------
 def carte(h, force):
@@ -226,6 +264,5 @@ with tempfile.TemporaryDirectory() as tmp:
     ecrit("studio.bin", blocs)
     scene["studio"] = {"taille": px, "niveaux": niveaux, "sh": [round(float(x), 6) for x in sh]}
     print("studio", px, niveaux, hex(typ), hex(fmt), hex(interne), scene["studio"]["sh"][:3])
-json.dump(scene, open(os.path.join(OUT, "scene.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-for f in sorted(os.listdir(OUT)):
-    print(f"{f:22s}{os.path.getsize(os.path.join(OUT, f)) / 1024:9.1f} Ko")
+json.dump(scene.pop("studio"), open(os.path.join(OUT, "studio.json"), "w"), separators=(",", ":"))
+json.dump(scene, open(os.path.join(OUT, "corps.json"), "w"), separators=(",", ":"))
