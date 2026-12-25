@@ -123,19 +123,21 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
 - `tools/body/apercu.cjs` : captures de l'aperçu sous tous les angles (`node tools/body/apercu.cjs <dossier> [dark] [ids] [phase]`) ;
   `tools/body/mesure.cjs` : angles mesurés au départ et à la fin de chaque exercice ; `tools/body/look.html` + `look.cjs` : planche de poses.
 
-## Nouveau personnage (essai, pas encore dans l'appli)
+## Personnage « Athlète »
 
-Page `essai-athlete/index.html` : le personnage actuel, un corps d'athlète plus réaliste et ses muscles à nu, sur quatre
-machines. L'appli ne charge rien de ce dossier.
+Corps d'athlète aux muscles visibles à travers la peau. L'appli Android l'affiche, ainsi que `apercu-3d.html`, les vignettes et
+le contrôle des poses. L'appli web en ligne (`index.html`) garde l'ancien corps (`3d/body.bin`).
 
-- Même squelette et mêmes poses que `anim3d.js` et `anims3d.js` : les exercices existants fonctionnent sans être réécrits.
-- `essai-athlete/athlete.js` : lecture du corps, matières (peau, muscles visibles à travers, cheveux ras), correction des
-  plis et des volumes. Pour six poses clés de chaque exercice, la peau est lissée au chargement (« delta mush ») ; pendant
-  le mouvement, on mélange ces corrections. Les muscles ciblés gonflent quand ils se contractent.
-- `essai-athlete/essai.js` : la page d'essai et le réglage de pose de la chest press.
-- `essai-athlete/3d/` : géométrie et textures, refaites par `bash tools/body/athlete/fabrique.sh [dossier de travail]`
-  (npm, et `pip install bpy numpy scipy pillow`). Étapes : corps, recalage sur l'atlas, muscle situé sous chaque point de
-  la peau, textures, pièces, petites textures.
+- Même squelette et mêmes poses que `anim3d.js` et `anims3d.js` : les exercices ne sont pas réécrits. Les chevilles sont
+  relevées de l'épaisseur des semelles.
+- `athlete.js`, chargé après `machines3d.js`, remplace le corps partout ; sans lui, l'ancien revient. Pour quelques poses clés de
+  chaque exercice, la peau est lissée puis retrouve son relief (« delta mush »), ce qui évite les plis pincés ; le short
+  est écarté de la peau. Les muscles ciblés gonflent à l'effort, et le short se teinte au-dessus de ceux qu'il cache.
+- Android : `trois/Peau.kt` fait la même correction (hors du fil d'affichage), `trois/Corps.kt` dessine le personnage,
+  `android/outils/emballe.py` range ses fichiers, `android/materiaux/` contient ses matières (peau, short, piece, cils, cheveux).
+- `3d/athlete/` : géométrie et textures, refaites par `bash tools/body/athlete/fabrique.sh [dossier de travail]` (npm, et
+  `pip install bpy numpy scipy pillow`). Étapes : corps, recalage sur l'atlas, muscle situé sous chaque point de la peau,
+  textures, pièces, petites textures.
 - Sources : MakeHuman et ses textures (CC0) ; muscles BodyParts3D, © The Database Center for Life Science, CC BY 4.0,
   modifiés. Ce crédit doit rester visible partout où ce personnage est affiché.
 

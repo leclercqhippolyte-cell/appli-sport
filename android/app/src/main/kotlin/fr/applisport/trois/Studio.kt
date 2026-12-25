@@ -34,13 +34,11 @@ import kotlin.math.tan
 
 /** Fichiers communs à tous les exercices : personnage, lumière, matériaux. À lire hors du fil d'affichage. */
 class BaseStudio(l: Lecteur3D) {
-    val corps = l.json("3d/corps.json").getJSONObject("corps")
-    val sommets = l.tampon("3d/corps.vtx")
-    val triangles = l.tampon("3d/corps.idx")
+    val corps = FichiersCorps(l)
     val studio = l.json("3d/studio.json")
     val reflets = l.tampon("3d/studio.bin")
-    val images = listOf("skin.jpg", "hair.png", "zones.png", "normal.png", "grain-cuir.png", "grain-peau.png", "grain-toile.png").associateWith { l.image("3d/$it") }
-    val materiaux = listOf("peau", "yeux", "cheveux", "machine", "machine-estompee", "sol", "contact").associateWith { l.tampon("materiaux/$it.filamat") }
+    val grain = l.image("3d/grain-cuir.png")
+    val materiaux = listOf("peau", "short", "piece", "cils", "cheveux", "machine", "machine-estompee", "sol", "contact").associateWith { l.tampon("materiaux/$it.filamat") }
 }
 
 /** Scène Filament : personnage, matériel de l'exercice montré, lumière et caméra. À n'utiliser que depuis le fil d'affichage. */
@@ -57,18 +55,16 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
 
     private val lisse = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.REPEAT)
         .apply { anisotropy = 4f }
-    private val net = TextureSampler(TextureSampler.MagFilter.NEAREST)
     private val borde = TextureSampler(TextureSampler.MinFilter.LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.CLAMP_TO_EDGE)
 
-    private val nOs = base.corps.getInt("os")
+    private val nOs = base.corps.infos.getInt("os")
     private val os = FloatArray(nOs * 8)
-    private lateinit var peau: MaterialInstance
-    private val corps = personnage()
+    private val corps = Corps(engine, base.corps, ::materiau, { b, couleur -> texture(b, couleur) }, lisse).also { scene.addEntity(it.entite) }
 
     private val opaque = materiau("machine")
     private val estompee = materiau("machine-estompee")
     private val contact = materiau("contact")
-    private val grain = texture(image("grain-cuir.png"), couleur = false)
+    private val grain = texture(base.grain, couleur = false)
     private val blanc = texture(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }, couleur = false, reduites = false)
     private val carre = carre()
 
@@ -92,7 +88,6 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
     }
 
     // ---------- lecture ----------
-    private fun image(nom: String) = base.images.getValue(nom)
     private fun materiau(nom: String): Material = base.materiaux.getValue(nom).let { Material.Builder().payload(it, it.remaining()).build(engine) }
 
     private fun texture(b: Bitmap, couleur: Boolean, reduites: Boolean = true): Texture {
@@ -104,39 +99,6 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
         TextureHelper.setBitmap(engine, t, 0, b)
         if (reduites) t.generateMipmaps(engine)
         return t
-    }
-
-    // ---------- personnage ----------
-    private fun personnage(): Int {
-        val pas = 36
-        val sommets = VertexBuffer.Builder().bufferCount(1).vertexCount(base.corps.getInt("sommets"))
-            .attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3, 0, pas)
-            .attribute(VertexAttribute.TANGENTS, 0, AttributeType.SHORT4, 12, pas).normalized(VertexAttribute.TANGENTS)
-            .attribute(VertexAttribute.UV0, 0, AttributeType.USHORT2, 20, pas).normalized(VertexAttribute.UV0)
-            .attribute(VertexAttribute.BONE_INDICES, 0, AttributeType.UBYTE4, 24, pas)
-            .attribute(VertexAttribute.BONE_WEIGHTS, 0, AttributeType.UBYTE4, 28, pas).normalized(VertexAttribute.BONE_WEIGHTS)
-            .attribute(VertexAttribute.COLOR, 0, AttributeType.UBYTE4, 32, pas).normalized(VertexAttribute.COLOR)
-            .build(engine)
-        sommets.setBufferAt(engine, 0, base.sommets)
-        val triangles = IndexBuffer.Builder().indexCount(base.triangles.remaining() / 4).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
-        triangles.setBuffer(engine, base.triangles)
-        peau = materiau("peau").createInstance().apply {
-            setParameter("couleur", texture(image("skin.jpg"), couleur = true), lisse)
-            setParameter("sillons", texture(image("normal.png"), couleur = false), lisse)
-            setParameter("grain", texture(image("grain-peau.png"), couleur = false), lisse)
-            setParameter("toile", texture(image("grain-toile.png"), couleur = false), lisse)
-            setParameter("zones", texture(image("zones.png"), couleur = false, reduites = false), net)
-        }
-        val yeux = materiau("yeux").createInstance()
-        val cheveux = materiau("cheveux").createInstance().apply { setParameter("couleur", texture(image("hair.png"), couleur = true), lisse) }
-
-        val groupes = base.corps.getJSONArray("groupes")
-        val e = entites.create()
-        val b = RenderableManager.Builder(groupes.length()).boundingBox(Box(0f, 1f, 0f, 1.4f, 1.4f, 1.4f)).culling(false).skinning(nOs).castShadows(true).receiveShadows(true)
-        listOf(peau, yeux, cheveux).forEachIndexed { i, m -> groupes.getJSONArray(i).entiers().let { b.material(i, m).geometry(i, PrimitiveType.TRIANGLES, sommets, triangles, it[0], it[1]) } }
-        b.build(engine, e)
-        scene.addEntity(e)
-        return e
     }
 
     // ---------- matériel de l'exercice ----------
@@ -166,10 +128,7 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
         if (e === exo) return
         vide()
         exo = e
-        val muscles = FloatArray(32 * 4) // x = ciblé, y = secondaire
-        for (z in e.secondaires) muscles[z * 4 + 1] = 1f
-        for (z in e.cibles) { muscles[z * 4] = 1f; muscles[z * 4 + 1] = 0f }
-        peau.setParameter("muscles", MaterialInstance.FloatElement.FLOAT4, muscles, 0, 32)
+        corps.montre(checkNotNull(e.tenue))
 
         val ombres = HashMap<Machine?, Texture>().apply { put(null, blanc) }
         val pleins = HashMap<Machine?, MaterialInstance>()
@@ -358,7 +317,7 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
             n = 1 / sqrt(n)
             for (c in 0..3) os[j * 8 + c] *= n
         }
-        rendus.setBonesAsQuaternions(rendus.getInstance(corps), os, nOs)
+        corps.pose(f, os)
         for (x in pieces) x.lot.places?.let { if (it.size > 12) place(x, it, i, i + 1, u) }
     }
 

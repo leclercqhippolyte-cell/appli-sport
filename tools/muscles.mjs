@@ -14,6 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
 const server = createServer((q, r) => {
   const f = join(root, decodeURIComponent(new URL(q.url, "http://x").pathname));
+  if (q.url.startsWith("/athlete.js")) { r.writeHead(404); return r.end(); } // le mannequin des images de muscles reste le corps de 3d/body.bin
   if (!f.startsWith(root) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" });
   r.end(readFileSync(f));

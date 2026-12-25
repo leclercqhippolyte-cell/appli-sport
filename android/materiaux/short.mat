@@ -1,0 +1,35 @@
+// Short : toile et plis. Il se teinte au-dessus des muscles travaillés (couleur du sommet : r ciblé, g secondaire).
+material {
+    name : short,
+    shadingModel : lit,
+    requires : [ color, custom0, tangents ],
+    variables : [ repos ],
+    doubleSided : true,
+    variantFilter : [ fog, stereo ],
+    specularAntiAliasing : true
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.repos = vec4(getCustom0().xyz, 1.0);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        highp vec3 p = variable_repos.xyz;
+        float a = atan(p.x - sign(p.x) * 0.11, p.z);
+        float pli = sin(a * 7.0 + p.y * 26.0 + 2.0 * sin(p.y * 19.0)) * 0.13 + sin(a * 15.0 - p.y * 40.0) * 0.06;
+        material.normal = normalize(vec3(pli, 0.0, 1.0));
+        prepareMaterial(material);
+        vec3 c = vec3(0.026, 0.029, 0.037);
+        highp vec2 t = vec2(p.y, p.x + p.z) * 2600.0;
+        float loin = clamp(1.5 - max(fwidth(t.x), fwidth(t.y)), 0.0, 1.0);
+        c *= 0.92 + 0.08 * loin * sin(t.x) * sin(t.y);
+        vec2 z = smoothstep(vec2(0.3), vec2(0.7), getColor().rg);
+        c = mix(c, vec3(0.34, 0.11, 0.11), z.y * 0.6);
+        c = mix(c, vec3(0.44, 0.015, 0.02), z.x * 0.82);
+        material.baseColor.rgb = c;
+        material.metallic = 0.0;
+        material.roughness = 0.86;
+        material.reflectance = 0.3;
+    }
+}

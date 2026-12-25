@@ -56,76 +56,68 @@ def entrelace(*cols):
     return np.concatenate([np.ascontiguousarray(c).view(np.uint8).reshape(len(c), -1) for c in cols], 1).tobytes()
 
 
-# ---------- personnage : maillage du web, affiné une fois (silhouette et visage plus lisses) ----------
-J = json.load(open(os.path.join(WEB, "body.json")))
-buf = open(os.path.join(WEB, "body.bin"), "rb").read()
-L, n = J["layout"], J["verts"]
-lit = lambda k, t, d: np.frombuffer(buf, t, n * d, L[k][0]).reshape(n, d).astype(np.float64)  # noqa: E731
-b0, b1 = np.array(J["bbox"])
-pos = b0 + (b1 - b0) * lit("pos", "<u2", 3) / 65535
-nor, tan, uv = unit(lit("nor", "i1", 3)), lit("tan", "i1", 4) / 127, lit("uv", "<u2", 2) / 65535
-ji, jw, oeil = lit("ji", "u1", 4).astype(int), lit("jw", "u1", 4) / 255, lit("eye", "u1", 3) / 255
-W = np.zeros((n, len(J["bones"])))
-np.add.at(W, (np.arange(n)[:, None], ji), jw)
-idx = np.frombuffer(buf, "<u2", L["index"][1] // 2, L["index"][0]).astype(np.int64)
+# ---------- personnage « Athlète » (3d/athlete, fait par tools/body/athlete) ----------
+# Peau et short, que l'appli corrige à chaque pose (trois/Peau.kt) : corps-souple.vtx ; le reste, qui suit seulement les os : corps-fixe.vtx.
+ATHLETE = os.path.join(WEB, "athlete")
+J = json.load(open(os.path.join(ATHLETE, "athlete.json")))
+buf = open(os.path.join(ATHLETE, "athlete.bin"), "rb").read()
+# gonflement des muscles à l'effort (mm), comme FORT dans athlete.js
+FORCE = {"pec-mil": 7, "pec-bas": 7, "pec-haut": 5, "biceps": 9, "tri-lat": 6, "tri-long": 6, "dos-larg": 6, "delt-ant": 4, "delt-lat": 4, "delt-post": 4,
+         "dos-ep": 4, "quads": 6, "ischios": 5, "mollets": 5, "fess": 5}
 
 
-def affine(tri):
-    """Coupe chaque triangle en quatre ; les nouveaux sommets suivent la courbure donnée par les normales (Phong)."""
-    global pos, nor, tan, uv, W, oeil
-    e = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
-    u, inv = np.unique(np.sort(e, 1), axis=0, return_inverse=True)
-    a, b = u.T
-    m = (pos[a] + pos[b]) / 2
-    pa = m - nor[a] * ((m - pos[a]) * nor[a]).sum(1, keepdims=True)
-    pb = m - nor[b] * ((m - pos[b]) * nor[b]).sum(1, keepdims=True)
-    doux = ((nor[a] * nor[b]).sum(1, keepdims=True) > 0.3) * 0.6
-    N0 = len(pos)
-    pos = np.r_[pos, m + ((pa + pb) / 2 - m) * doux]
-    nor = np.r_[nor, unit(nor[a] + nor[b])]
-    tan = np.r_[tan, np.c_[unit(tan[a, :3] + tan[b, :3] + 1e-6), tan[a, 3:]]]
-    uv, W, oeil = (np.r_[x, (x[a] + x[b]) / 2] for x in (uv, W, oeil))
-    k = N0 + inv.reshape(3, -1).T
-    return np.concatenate([np.c_[tri[:, 0], k[:, 0], k[:, 2]], np.c_[k[:, 0], tri[:, 1], k[:, 1]],
-                           np.c_[k[:, 2], k[:, 1], tri[:, 2]], np.c_[k[:, 0], k[:, 1], k[:, 2]]])
+def piece(nom):
+    p = J["parts"][nom]
+    lit = lambda k, t, d: np.frombuffer(buf, t, p["n"] * d, p["layout"][k][0]).reshape(p["n"], d)  # noqa: E731
+    b0, b1 = np.array(p["bbox"])
+    debut, nombre = p["layout"]["index"]
+    # l'os qui compte le plus en premier : dans l'appli, chaque sommet de la peau corrigée ne suit que celui-là
+    poids = lit("jw", "u1", 4)
+    o = np.argsort(-poids.astype(int), 1, kind="stable")
+    return {"pos": b0 + (b1 - b0) * lit("pos", "<u2", 3) / 65535, "nor": lit("nor", "i1", 3) / 127, "tan": lit("tan", "i1", 4), "uv": lit("uv", "<f4", 2),
+            "os": np.take_along_axis(lit("ji", "u1", 4), o, 1), "poids": np.take_along_axis(poids, o, 1), "idx": np.frombuffer(buf, "<u2", nombre, debut).astype(np.int64)}
 
 
-groupes, I = [], []
-for g, (s, c) in enumerate(J["groups"]):
-    t = idx[s:s + c].reshape(-1, 3)
-    if g < 2:  # peau et yeux ; les mèches de cheveux restent plates
-        t = affine(t)
-    groupes.append([sum(map(len, I)), t.size])
-    I.append(t.ravel())
-# seulement les sommets dessinés
-gardes, tous = np.unique(np.concatenate(I), return_inverse=True)
-pos, nor, tan, uv, W, oeil = (x[gardes] for x in (pos, nor, tan, uv, W, oeil))
-couleur = np.c_[np.round(oeil * 255), np.full(len(pos), 255)]
+groupes, IDX = {}, []
 
 
-def sommets(pos, nor, tan, uv, W, couleur):
-    o4 = np.argsort(-W, 1, kind="stable")[:, :4]
-    w4 = np.take_along_axis(W, o4, 1)
-    w4 = np.round(w4 / w4.sum(1, keepdims=True) * 255).astype(int)
-    w4[:, 0] += 255 - w4.sum(1)
-    return entrelace(pos.astype("<f4"), quaternions(nor, tan[:, :3], tan[:, 3]), np.round(np.clip(uv, 0, 1) * 65535).astype("<u2"),
-                     o4.astype("u1"), w4.astype("u1"), couleur.astype("u1"))
+def range_pieces(noms):
+    P, at = [], 0
+    for nom in noms:
+        p = piece(nom)
+        i = p["idx"].reshape(-1, 3)
+        groupes[nom] = [sum(map(len, IDX)), J["vus"] if nom == "skin" else i.size, at, len(p["pos"])]  # indices dessinés, sommets
+        IDX.append((i + at).ravel())
+        P.append(p)
+        at += len(p["pos"])
+    assert at < 65536
+    return P, {k: np.concatenate([p[k] for p in P]) for k in ("pos", "nor", "tan", "uv", "os", "poids")}
 
 
-corps = sommets(pos, nor, tan, uv, W, couleur)
-
-ecrit("corps.vtx", corps)
-ecrit("corps.idx", tous.ravel().astype("<u4").tobytes())
-scene["corps"] = {"sommets": len(pos), "indices": tous.size, "groupes": groupes, "os": len(J["bones"])}
-print("personnage", len(pos), "sommets", tous.size // 3, "triangles")
-for f in ("skin.jpg", "hair.png", "zones.png", "normal.png"):
-    ecrit(f, open(os.path.join(WEB, f), "rb").read())
+(peau, _), S = range_pieces(["skin", "shorts"])
+ecrit("corps-souple.vtx", entrelace(S["pos"].astype("<f4"), S["tan"], S["uv"], S["os"], S["poids"], np.tile(np.array([255, 0, 0, 0], "u1"), (len(S["pos"]), 1))))
+_, S = range_pieces(["eyes", "brows", "lashes", "hair", "shoes"])
+ecrit("corps-fixe.vtx", entrelace(S["pos"].astype("<f4"), quaternions(S["nor"], S["tan"][:, :3] / 127, S["tan"][:, 3]), S["uv"], S["os"], S["poids"]))
+ecrit("corps.idx", np.concatenate(IDX).astype("<u2").tobytes())
+# pour chaque sommet de peau : numéro de muscle, et part qui ne suit que les os (mains, pieds, tête)
+z = np.asarray(Image.open(os.path.join(ATHLETE, "zones.png")).convert("RGB"))
+h, l = z.shape[:2]
+u, v = peau["uv"].T
+zone = np.round(z[np.clip((1 - v) * h, 0, h - 1).astype(int), np.clip(u * l, 0, l - 1).astype(int), 0] / 10).astype("u1")
+raide = np.array([b["n"].startswith(("hand", "finger", "head", "neck02", "neck03", "toes")) for b in J["bones"]])
+ecrit("corps-muscles.bin", entrelace(zone, np.round((peau["poids"] / 255 * raide[peau["os"]]).sum(1) * 255).astype("u1")))
+scene["corps"] = {"os": len(J["bones"]), "groupes": groupes, "force": [0] + [FORCE.get(n, 0) for n in J["zones"]]}
+print("personnage", sum(g[3] for g in groupes.values()), "sommets", sum(g[1] for g in groupes.values()) // 3, "triangles")
+for f in ("peau", "peau-n", "muscles", "muscles-n", "yeux", "sourcils", "cils", "chaussures"):
+    ecrit(f"{f}.webp", open(os.path.join(ATHLETE, f + ".webp"), "rb").read())
+ecrit("zones.png", open(os.path.join(ATHLETE, "zones.png"), "rb").read())
 
 # ---------- exercices : place des os et des pièces, matériel dessiné par le code, cadrage, données techniques ----------
 b64 = lambda t, d: np.frombuffer(base64.b64decode(t), d)  # noqa: E731
 deux = lambda a: (a & 255).astype(np.uint8).tobytes() + (a >> 8 & 255).astype(np.uint8).tobytes()  # noqa: E731
 zig = lambda a: np.where(a < 0, -2 * a - 1, 2 * a)  # noqa: E731
-suite16 = lambda a: deux(zig(np.diff(a.astype(np.int64), prepend=0)))  # noqa: E731
+# écarts ramenés sur 16 bits : le lecteur garde les 16 bits bas de la somme et retrouve la valeur exacte
+suite16 = lambda a: deux(zig((np.diff(a.astype(np.int64), prepend=0) + 32768 & 65535) - 32768))  # noqa: E731
 mm = lambda l: None if l is None else [round(x * 1000) for x in l]  # noqa: E731
 
 
