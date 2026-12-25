@@ -1109,63 +1109,6 @@
   // tour de charge : x, z, orientation du panneau (0 = vers -z), mode d'estompage
   const stackT = (c, x, z, rot, mode, axis, h = 1.95) => c.stat.add(tower(x, z, h, rot, mode ? fadeSet(c, mode, axis) : {}));
 
-  // développé épaules : pivots derrière le dossier, bras cintrés qui viennent tenir des poignées horizontales
-  PROPS.spress = (c, o = {}) => {
-    const s0 = mseat(c, { back: true, backL: 0.98 }), F = c.F, st = c.stat;
-    const zP = s0.back.z - 0.16, yP = F.P("upperarm.L").y + (o.dy ?? 0.12), xP = 0.38, kB = c.fade(MAT.black, "dos");
-    for (const sx of [-1, 1]) {
-      st.add(oval(v3(sx * xP, 0.04, zP - 0.05), v3(sx * xP, yP + 0.1, zP - 0.05), 0.08, 0.1, kB));
-      st.add(oval(v3(sx * (xP + 0.14), 0.035, zP - 0.05), v3(sx * (xP - 0.14), 0.035, zP - 0.05), 0.1, 0.06, kB, v3(0, 1, 0)));
-      st.add(hub(v3(sx * (xP + 0.06), yP, zP), v3(1, 0, 0), 0.07, 0.1, kB));
-      st.add(disc(0.04, 0.02, MAT.knob, v3(sx * (xP + 0.12), yP, zP)));
-    }
-    st.add(oval(v3(-xP, yP + 0.08, zP - 0.05), v3(xP, yP + 0.08, zP - 0.05), 0.07, 0.07, kB, v3(0, 1, 0)));
-    stackT(c, 0, zP - 0.55, Math.PI, "dos");
-    st.add(oval(v3(0, 1.0, zP - 0.05), v3(0, 1.0, zP - 0.4), 0.08, 0.06, kB, v3(0, 1, 0)));
-    const arms = {};
-    for (const S of ["L", "R"]) {
-      const m = c.fade(MAT.black, "cote", v3(S === "L" ? 1 : -1, 0, 0), [0.9, 0.98]);
-      arms[S] = { a: Arm(0.7, 0.03, 0, 0.1, m), g: Rod(0.02, MAT.rubber), e: Rod(0.023, MAT.white), j: Rod(0.026, m) };
-      c.dyn.add(...Object.values(arms[S]));
-    }
-    return () => {
-      for (const S of ["L", "R"]) {
-        const g = grip(F, S), sx = S === "L" ? 1 : -1, A = arms[S];
-        const out = g.ac.clone().multiplyScalar(g.ac.x * sx >= 0 ? 1 : -1).normalize(), at = d => g.c.clone().add(out.clone().multiplyScalar(d));
-        A.g.set(at(-0.065), at(0.06)); A.e.set(at(-0.065), at(-0.085));
-        const J = at(0.1); A.j.set(at(0.055), J);
-        A.a.set(v3(sx * (xP + 0.1), yP, zP), J);
-      }
-    };
-  };
-  // élévations latérales : appui de poitrine, pivots devant les épaules (axe avant-arrière), coussins sur le côté des coudes
-  PROPS.latM = (c, o = {}) => {
-    const s0 = mseat(c, { chest: true, chestL: 0.36, chestUp: -0.02 }), F = c.F, st = c.stat;
-    const sh = F.P("upperarm.L"), xP = Math.abs(sh.x), yP = sh.y, zP = s0.chest.z + 0.16, kF = c.fade(MAT.black, "face");
-    stackT(c, 0, zP + 0.5, 0, "face");
-    st.add(oval(v3(-xP, yP, zP + 0.05), v3(xP, yP, zP + 0.05), 0.08, 0.08, kF, v3(0, 1, 0)));
-    st.add(oval(v3(0, yP, zP + 0.05), v3(0, yP, zP + 0.4), 0.08, 0.07, kF, v3(0, 1, 0)));
-    for (const sx of [-1, 1]) st.add(hub(v3(sx * xP, yP, zP), v3(0, 0, 1), 0.065, 0.1, kF), hub(v3(sx * xP, yP, zP - 0.055), v3(0, 0, 1), 0.035, 0.02, MAT.knob));
-    const arms = {};
-    for (const S of ["L", "R"]) {
-      arms[S] = { pad: cushion(0.09, 0.09, 0.22, v3(), 0, MAT.pad, 0.03), r1: Rod(0.025, MAT.black), r2: Rod(0.03, MAT.black), g: Rod(0.02, MAT.rubber) };
-      c.dyn.add(...Object.values(arms[S]));
-    }
-    return () => {
-      for (const S of ["L", "R"]) {
-        const sx = S === "L" ? 1 : -1, A = arms[S], s = F.P("upperarm." + S), e = F.P("forearm." + S);
-        const u = e.clone().sub(s); u.z = 0; u.normalize();
-        const n = v3(-u.y * sx, u.x * sx, 0); if (n.x * sx < 0) n.negate();
-        const pc = e.clone().sub(u.clone().multiplyScalar(0.05)).add(n.clone().multiplyScalar(0.085));
-        A.pad.position.copy(pc); A.pad.rotation.set(0, 0, Math.atan2(n.y, n.x) - Math.PI / 2);
-        const f = pc.clone().add(v3(0, 0, 0.1)), Q = v3(pc.x, pc.y, zP);
-        A.r1.set(f, Q); A.r2.set(Q, v3(sx * xP, yP, zP));
-        const g = grip(F, S), ax = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1);
-        A.g.set(g.c.clone().sub(ax.clone().multiplyScalar(0.07)), g.c.clone().add(ax.clone().multiplyScalar(0.07)));
-      }
-    };
-  };
-
   // développés à la machine : même machine que le développé convergent (bras qui pivotent en bas)
   X["chest-press"] = {
     fam: "seat",
@@ -1181,22 +1124,6 @@
     props: [["press"]], view: "34", views: "gauche",
     tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas de la poitrine", short: "Bas de la poitrine" }, flare: "L", flareK: 0.35, push: "h" }
   };
-  X["presse-epaules"] = {
-    fam: "seat",
-    A: { sh: 0.46, lean: -6, fz: 0.4, st: 0.18, nod: -4, a: { h: [0.12, 0.08, 0.1], e: [0.8, -0.6, 0.1], p: [0, 0.1, 1], d: [0, 1, -0.05], grip: "handle", shrug: 0.4 } },
-    B: { sh: 0.46, lean: -6, fz: 0.4, st: 0.18, nod: -4, a: { h: [0.08, 0.5, 0.13], e: [1, -0.2, 0.1], p: [0, 0.1, 1], d: [0, 1, -0.05], grip: "handle", shrug: 1 } },
-    props: [["spress"]], view: "34",
-    tech: { mark: { at: "yeux", txt: "Réglez le siège : poignées à hauteur des épaules, on redescend jusqu'aux oreilles", short: "Hauteur des oreilles" }, flare: "L", flareK: 0.35, push: "h" }
-  };
-  // pec deck : bras presque tendus qui décrivent un arc autour des épaules
-  X["elev-lat-machine"] = {
-    fam: "seat",
-    A: { sh: 0.5, lean: 4, fz: 0.32, st: 0.2, a: { h: [0.07, -0.263, 0.27], e: [0.3, -1, -0.3], wf: false, p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
-    B: { sh: 0.5, lean: 4, fz: 0.32, st: 0.2, a: { h: [0.27, -0.01, 0.27], e: [1, 0, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.8 } },
-    props: [["latM"]], view: "34", views: "dos34",
-    tech: { flare: "L", mark: { at: "epaules", txt: "Montez les coudes jusqu'à la hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
-  };
-
   // centre de prise des deux mains (ou d'une main) à l'instant k
   const gripsAt = (c, k) => { c.solve(k); return { L: grip(c.F, "L").c.clone(), R: grip(c.F, "R").c.clone() }; };
   // pivot d'un bras de machine équidistant des prises de départ et d'arrivée : hauteur y donnée (on cherche z) ou z donné
@@ -1514,27 +1441,6 @@
       car.position.set(0, y, zr - 0.05);
     };
   };
-  // abduction / adduction : bras de jambes qui pivotent sous les hanches, coussins contre les genoux, repose-pieds
-  PROPS.hipM = (c, o = {}) => {
-    const s0 = mseat(c, { back: true, backL: 0.78, railF: 0.2 }), F = c.F, st = c.stat;
-    stackT(c, 0, s0.back.z - 0.4, Math.PI, "dos");
-    const parts = {};
-    for (const S of ["L", "R"]) { parts[S] = { pad: cushion(0.07, 0.16, 0.2, v3(), 0, MAT.pad, 0.03), arm: Rod(0.035, MAT.black), up: Rod(0.03, MAT.black), foot: box(0.12, 0.025, 0.26, MAT.black, v3()), hub: hub(v3(), UP, 0.05, 0.08, MAT.black) }; c.dyn.add(...Object.values(parts[S])); }
-    return () => {
-      for (const S of ["L", "R"]) {
-        const sx = S === "L" ? 1 : -1, A = parts[S], h = F.P("thigh." + S), k = F.P("shin." + S), a = F.P("foot." + S);
-        const d = k.clone().sub(h); d.y = 0; d.normalize();
-        const lat = v3(d.z, 0, -d.x).multiplyScalar(sx); // vers l'extérieur
-        const side = o.out ? lat : lat.clone().negate();
-        const pc = k.clone().add(side.clone().multiplyScalar(0.085)).add(d.clone().multiplyScalar(-0.04)); pc.y -= 0.02;
-        A.pad.position.copy(pc); A.pad.rotation.set(0, Math.atan2(d.x, d.z), 0);
-        const P = v3(h.x, s0.ys - 0.16, h.z), lo = v3(pc.x, P.y, pc.z);
-        A.hub.position.copy(P); A.arm.set(P, lo); A.up.set(lo, pc.clone().add(v3(0, -0.06, 0)));
-        A.foot.position.set(a.x, a.y - 0.085, a.z + 0.03); A.foot.rotation.set(0, Math.atan2(d.x, d.z), 0);
-      }
-    };
-  };
-
   X["leg-curl-debout"] = {
     fam: "stand",
     A: { lean: 8, ptilt: 6, lL: { st: 0.1 }, lR: { A: [0.1, 0.13, 0.0], fq: [10, 0, 0], kp: [0, 0, 1] }, a: { h: [-0.04, -0.28, 0.3], e: [0.3, -1, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
@@ -1553,21 +1459,6 @@
     B: { at: [0, 0.158, 0], l: { B: [0.1, 0.15, 0.1], fq: [32, 0, 0], kp: [0, 0, 1] }, a: { h: [0.0, 0.08, 0.2], e: [0.5, -1, -0.2], p: [-1, 0, 0], d: [0, 0.3, 1], grip: "handle", shrug: 0.6 } },
     props: [["calfStand"]], view: "profil", views: "up"
   };
-  const HIPA = { W: [0.3, 0.5, 0.05], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.3, 1], grip: "handle", shrug: 0.4 };
-  const legIn = { A: [0.1, 0.25, 0.56], fq: [0, 0, 0], kp: [0, 0.3, 1] }, legOut = { A: [0.42, 0.25, 0.46], fq: [0, 0, 35], kp: [0.57, 0.3, 0.82] };
-  X.abduction = {
-    fam: "seat",
-    A: { sh: 0.5, lean: -16, ptilt: -6, nod: 6, l: legIn, a: HIPA },
-    B: { sh: 0.5, lean: -16, ptilt: -6, nod: 6, l: legOut, a: HIPA },
-    props: [["hipM", { out: true }]], view: "face", views: "up"
-  };
-  X.adduction = {
-    fam: "seat",
-    A: { sh: 0.5, lean: -16, ptilt: -6, nod: 6, l: legOut, a: HIPA },
-    B: { sh: 0.5, lean: -16, ptilt: -6, nod: 6, l: legIn, a: HIPA },
-    props: [["hipM"]], view: "face", views: "up"
-  };
-
   // levier dont l'axe passe par une articulation (hanche, taille) : coussin ou boudin placé par pad(F) à chaque image
   function jointLever(c, H, pad, o = {}) {
     const st = c.stat, F = c.F;

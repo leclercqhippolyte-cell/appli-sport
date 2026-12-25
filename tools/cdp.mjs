@@ -16,7 +16,8 @@ mkdirSync(dlDir, { recursive: true });
 
 // exercices sur une machine modélisée dans Blender : [exercice, machine de 3d/machines]
 const MACHINES = [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-vertical"], ["rowing-machine", "rowing-assis"], ["pec-deck", "pec-fly"], ["oiseau-machine", "pec-fly"],
-  ["leg-ext", "leg-extension"], ["leg-curl-assis", "leg-curl-assis"], ["leg-curl", "leg-curl-allonge"], ["presse-horizontale", "presse-cuisses"]];
+  ["leg-ext", "leg-extension"], ["leg-curl-assis", "leg-curl-assis"], ["leg-curl", "leg-curl-allonge"], ["presse-horizontale", "presse-cuisses"],
+  ["adduction", "adducteurs"], ["abduction", "abducteurs"], ["presse-epaules", "presse-epaules"], ["elev-lat-machine", "elevations-laterales"]];
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain" };
 const server = createServer((req, res) => {

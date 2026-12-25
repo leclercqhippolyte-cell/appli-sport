@@ -20,15 +20,16 @@ class Tour:
     """Tour de charge posée dans la machine M.
 
     milieu : point au sol entre les montants ; avant : direction horizontale de la face avant ; haut : surhauteur de
-    l'arche par rapport à la chest press ; np_ : nombre de plaques, dont lev suivent le mouvement (groupe « pile »).
+    l'arche par rapport à la chest press ; base : surhauteur de la pile, posée alors sur une seconde traverse ;
+    np_ : nombre de plaques, dont lev suivent le mouvement (groupe « pile »).
     """
 
     PAS, Y0 = 0.0212, 0.172  # épaisseur d'une plaque, bas de la pile
 
-    def __init__(self, M, milieu, avant, haut=0.0, np_=18, lev=6):
+    def __init__(self, M, milieu, avant, haut=0.0, np_=18, lev=6, base=0.0):
         self.P, self.O, self.TN = M.pose, v(*milieu), unit(v(*avant))
         self.TU = unit(np.cross(Y, self.TN))
-        self.haut, self.NP, self.LEV = haut, np_, lev
+        self.haut, self.NP, self.LEV, self.base, self.Y0 = haut, np_, lev, base, self.Y0 + base
         self.yt = self.Y0 + np_ * self.PAS + 0.095  # milieu de la tête de la pile
         self.yp = 1.505 + haut                      # axe de la poulie du haut
 
@@ -56,8 +57,11 @@ class Tour:
             P("tour", soudure(t, loc(s * (EC - 0.09), 0.112), self.TU * s, 0.036, ep=0.004), "orange", dens=0.6)
         P("tour", balaye([loc(-EC, 0.112), loc(EC, 0.112)], rect(0.052, 0.098, 0.012), Y, (None, None)), "orange")
         P("tour", balaye([loc(-EC * 0.8, 0.052), loc(EC * 0.8, 0.052)], rect(0.040, 0.020, 0.004, 1), Y), "caoutchouc", dens=0.5)
-        P("tour", balaye([loc(-0.150, 0.150, NC), loc(0.150, 0.150, NC)], rect(0.100, 0.022, 0.005, 1), Y), "noir", dens=0.6)
-        P("tour", balaye([loc(0, 0.128, -0.02), loc(0, 0.128, NC - 0.03)], rect(0.10, 0.04, 0.005, 1), Y, (None, "plat")), "noir", dens=0.4)
+        b = self.base
+        if b:
+            P("tour", balaye([loc(-EC, 0.103 + b, 0.004), loc(EC, 0.103 + b, 0.004)], rect(0.052, 0.084, 0.012), Y, (None, None)), "orange")
+        P("tour", balaye([loc(-0.150, 0.150 + b, NC), loc(0.150, 0.150 + b, NC)], rect(0.100, 0.022, 0.005, 1), Y), "noir", dens=0.6)
+        P("tour", balaye([loc(0, 0.128 + b, -0.02), loc(0, 0.128 + b, NC - 0.03)], rect(0.10, 0.04, 0.005, 1), Y, (None, "plat")), "noir", dens=0.4)
         return t
 
     def socle(self, n, y=0.088):
@@ -153,7 +157,7 @@ class Tour:
         self.plaques(self.NP - self.LEV, self.NP, "pile")
         yh, ht = self.Y0 + self.NP * self.PAS, 1.560 + self.haut
         for a in (-0.1035, 0.1035):
-            P("tour", cylindre(loc(a, 0.160, NC), loc(a, ht, NC), 0.0095, 10), "chrome")
+            P("tour", cylindre(loc(a, 0.160 + self.base, NC), loc(a, ht, NC), 0.0095, 10), "chrome")
             P("pile", cylindre(loc(a, yh, NC), loc(a, yh + 0.030, NC), 0.017, 12), "caoutchouc", dens=0.6)
         P("tour", balaye([loc(-0.16, ht + 0.005, NC), loc(0.16, ht + 0.005, NC)], rect(0.05, 0.020, 0.004, 1), Y), "noir", dens=0.4)
         P("pile", cylindre(loc(0, yh, NC), loc(0, yt, NC), 0.011, 10), "chrome", dens=0.6)
