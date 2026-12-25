@@ -130,7 +130,7 @@
     const mt = g => { // un matériau par façon de s'estomper
       const f = fondu[g], cle = f ? f[0] : "";
       if (mats[cle]) return mats[cle];
-      const m = mats[cle] = f ? c.fade(mat, ...f) : mat.clone(); // clone() ne reprend pas la modification du programme
+      const m = mats[cle] = f ? c.fade(mat, f[0], Array.isArray(f[1]) ? v3(...f[1]) : f[1]) : mat.clone(); // clone() ne reprend pas la modification du programme
       m.onBeforeCompile = mat.userData.compile; m.customProgramCacheKey = () => "machine" + J.palette.length;
       return m;
     };
@@ -144,7 +144,7 @@
     grp.add(tache);
     const caout = {}, fil = (g, a, b) => {
       const cle = fondu[g] ? fondu[g][0] : "";
-      const r = Rod(0.0032, caout[cle] = caout[cle] || (fondu[g] ? c.fade(MAT.rubber, ...fondu[g]) : MAT.rubber), 6);
+      const r = Rod(0.0032, caout[cle] = caout[cle] || (fondu[g] ? c.fade(MAT.rubber, fondu[g][0], Array.isArray(fondu[g][1]) ? v3(...fondu[g][1]) : fondu[g][1]) : MAT.rubber), 6);
       r.castShadow = false; grp.add(r);
       return { r, a: a && v3(...a), b: b && v3(...b) };
     };
@@ -166,14 +166,15 @@
       const fs = J.chariot.cables.map(q => fil("chariot", q.slice(0, 3), q.slice(3)));
       ups.push(p => { const b = -(p.m || 0) * J.chariot.course; P.chariot.position.y = b; for (const f of fs) f.r.set(f.a.clone().add(v3(0, b, 0)), f.b); });
     }
-    if (G.bascule) { // pièce qui tourne avec les bras, tirée par ses câbles
-      const { pivot, axe, angle, cables } = J.bascule, piv = v3(...pivot), ax = v3(...axe), g = P.bascule, fs = cables.map(q => fil("bascule", q.slice(0, 3), q.slice(3)));
+    for (const nom of ["bascule", "bascule2"]) if (G[nom]) { // pièce qui tourne autour d'un axe, tirée par ses câbles
+      const { pivot, axe, angle, cables } = J[nom], piv = v3(...pivot), ax = v3(...axe), g = P[nom], fs = cables.map(q => fil(nom, q.slice(0, 3), q.slice(3)));
       ups.push(p => {
         const t = (p.m || 0) * angle * Math.PI / 180;
         g.quaternion.setFromAxisAngle(ax, t); g.position.copy(piv).sub(piv.clone().applyAxisAngle(ax, t));
         for (const f of fs) f.r.set(f.a, f.b.clone().sub(piv).applyAxisAngle(ax, t).add(piv));
       });
     }
+    if (G.plateau) ups.push(p => P.plateau.position.copy(avance(J, p))); // porté par des bielles parallèles : il se déplace sans tourner
     if (G.barre) {
       const f = fil(""), poulie = v3(...J.barre.poulie), acc = o.accessoire && o.accessoire(c, poulie.clone().add(pos).add(v3(0, 0, -J.barre.rayon)));
       if (!acc) P.barre.matrixAutoUpdate = false;
@@ -186,6 +187,11 @@
     }
     return p => { for (const u of ups) u(p); };
   };
+  // déplacement du plateau d'une presse : son attache tourne avec la bielle, le plateau garde son inclinaison
+  function avance(J, p) {
+    const { pivot, axe, angle } = J.bascule, a = v3(...J.plateau), piv = v3(...pivot);
+    return a.clone().sub(piv).applyAxisAngle(v3(...axe), (p.m || 0) * angle * Math.PI / 180).add(piv).sub(a);
+  }
   // point où le câble venu de q quitte la poulie, du côté du pratiquant (dans le plan de symétrie)
   function tangente(J, q) {
     const [, y, z] = J.barre.poulie, r = J.barre.rayon, dy = q.y - y, dz = q.z - z, d = Math.hypot(dy, dz);
@@ -208,14 +214,27 @@
       if (J.bras) {
         const axe = v3(...J.bras.axe), piv = v3(...J.bras.pivot);
         M.makeTranslation(piv.x, piv.y, piv.z).multiply(new T.Matrix4().makeRotationAxis(axe, (p.m || 0) * J.bras.angle * Math.PI / 180)).multiply(new T.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
-      } else M.copy(poseBarre(J, p, o));
-      const [a, b] = (J.bras || J.barre)[cle].map(q => v3(...q).applyMatrix4(M));
+      } else if (J.barre) M.copy(poseBarre(J, p, o));
+      const [a, b] = (J.bras ? J.bras[cle] : J.barre ? J.barre[cle] : J.poignee).map(q => v3(...q).applyMatrix4(M));
       if (retourne) { a.z = -a.z; b.z = -b.z; } // demi-tour, puis symétrique : la main gauche tient l'autre bras
       const u = b.clone().sub(a).normalize(), g = a.add(b).multiplyScalar(0.5).add(o);
       const paume = v3(...p.a.p), d = v3(...p.a.d);
       paume.sub(u.clone().multiplyScalar(paume.dot(u))).normalize();
       d.sub(u.clone().multiplyScalar(d.dot(u))); d.sub(paume.clone().multiplyScalar(d.dot(paume))).normalize();
       return { ...p, a: { ...p.a, G: g.toArray(), p: paume.toArray(), d: d.toArray(), wf: true } };
+    };
+  }
+
+  // machine à jambes : les mains tiennent les poignées fixes, les chevilles suivent le levier (groupe « bascule »).
+  // Sur une presse, les pieds suivent le plateau. cheville : place de la cheville gauche et pied.fq [tangage, roulis, lacet] quand p.m = 0
+  function levier(nom, pos, cheville, fq) {
+    const mains = prise(nom, pos);
+    return p => {
+      const { J } = parc[nom];
+      if (J.plateau) return { ...mains(p), l: { ...p.l, A: v3(...cheville).add(avance(J, p)).toArray(), fq } };
+      const { pivot, axe, angle } = J.bascule, t = (p.m || 0) * angle, piv = v3(...pivot).add(v3(...pos));
+      const a = v3(...cheville).sub(piv).applyAxisAngle(v3(...axe), t * Math.PI / 180).add(piv);
+      return { ...mains(p), l: { ...p.l, A: a.toArray(), fq: [fq[0] + axe[0] * t, fq[1], fq[2]] } };
     };
   }
 
@@ -272,6 +291,39 @@
     B: { m: -0.2, sh: 0.47, lean: 8, fz: 0.3, st: 0.2, nod: 4, a: { e: [0.2, 0, -1], p: [0, -1, 0], d: [1, 0, 0.1], grip: "machine", shrug: 0.5, prot: 0 } },
     props: [["machine", "pec-fly", { pos: PFR, retourne: true }]], zt: ["delt-post"], zs: ["dos-ep", "traps"], view: "34", views: [["face", "Face", 0, 8], ["34", "3/4", 145, 10], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 8]],
     tech: { mark: { at: "epaules", txt: "Réglez le siège : poignées à hauteur des épaules", short: "Hauteur des épaules", span: 0.8 } }
+  };
+
+  const PG = { e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -1, 0.4], grip: "machine", shrug: 0.4 }; // mains sur les poignées du siège
+  const LE = [0, 0, -0.45]; // leg extension
+  X["leg-ext"] = {
+    fam: "seat", drive: levier("leg-extension", LE, [0.1, 0.245, 0.55], [0, 0, 0]),
+    A: { m: 0, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 0.3, 1] }, a: PG },
+    B: { m: 1, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 1, 0.2] }, a: PG },
+    props: [["machine", "leg-extension", { pos: LE }]], view: "34", views: [["face", "Face", 0, 8], ["34", "3/4", 48, 10], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 10]], tech: { knee: true }
+  };
+
+  const LC = [0, 0, -0.45], PGC = { e: [0.6, -1, -0.4], p: [-1, 0, 0], d: [0, 0.2, 1], grip: "machine", shrug: 0.3 }; // leg curl assis
+  X["leg-curl-assis"] = {
+    fam: "seat", drive: levier("leg-curl-assis", LC, [0.1, 0.655, 0.95], [-78, 0, 0]),
+    A: { m: 0, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 1, 0.1] }, a: PGC },
+    B: { m: 1, sh: 0.5, lean: -25, ptilt: -10, nod: 14, l: { kp: [0, 0.3, 1] }, a: PGC },
+    props: [["machine", "leg-curl-assis", { pos: LC }]], view: "34", views: [["face", "Face", 0, 8], ["34", "3/4", 48, 10], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 10]], tech: { knee: true }
+  };
+
+  const PC = [0, 0, 0.13]; // presse à cuisses assise
+  X["presse-horizontale"] = {
+    fam: "seat", drive: levier("presse-cuisses", PC, [0.12, 0.9, 0.525], [-88, 0, 0]),
+    A: { m: 0, sh: 0.53, lean: -30, ptilt: -14, nod: 16, l: { kp: [0.1, 1, 0.2] }, a: PG },
+    B: { m: 1, sh: 0.53, lean: -30, ptilt: -14, nod: 16, l: { kp: [0.1, 1, 0.2] }, a: PG },
+    props: [["machine", "presse-cuisses", { pos: PC }]], view: "34", views: [["face", "Face", 0, 8], ["34", "3/4", 62, 10], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 10]], tech: { knee: true }
+  };
+
+  const LA = [0, 0, -0.02], PGL = { e: [0.5, -1, -0.3], p: [-1, 0, 0], d: [0, 0.2, 1], grip: "machine", shrug: 0.5 }; // leg curl allongé
+  X["leg-curl"] = {
+    fam: "lie", drive: levier("leg-curl-allonge", LA, [0.09, 0.41, -0.6], [115, 0, 0]),
+    A: { m: 0, inc: 180, bh: 0.69, pz: 0.3, nod: -14, l: { kp: [0, -1, 0] }, a: PGL },
+    B: { m: 1, inc: 180, bh: 0.69, pz: 0.3, nod: -14, l: { kp: [0, -1, 0] }, a: PGL },
+    props: [["machine", "leg-curl-allonge", { pos: LA }]], view: "34", views: [["face", "Face", 0, 14], ["34", "3/4", 60, 14], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 14]], tech: { knee: true }
   };
 
   window.Machines3D = { charge, parc, studio };

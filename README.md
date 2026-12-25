@@ -107,14 +107,16 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
 ## Machines modélisées dans Blender
 
 Chest press convergente (`chest-press`), tirage vertical et tirage serré (`tirage-vertical`), rowing assis (`rowing-assis`),
-pec fly et oiseau (`pec-fly`, tournée d'un demi-tour pour l'oiseau) ; les autres machines sont dessinées dans `anims3d.js`
+pec fly et oiseau (`pec-fly`, tournée d'un demi-tour pour l'oiseau), leg extension (`leg-extension`), leg curl assis
+(`leg-curl-assis`), leg curl allongé (`leg-curl-allonge`), presse à cuisses horizontale (`presse-cuisses`) ; les autres machines sont dessinées dans `anims3d.js`
 et `exos3d.js`. Une machine n'est lue qu'à l'ouverture de sa fiche ; `sw.js` met ses quatre fichiers en cache (liste à
 compléter pour chaque machine).
 
 - `tools/machines/atelier.py` : outils de modélisation communs (tubes cintrés, coussins, plaques arrondies, poulies, boulons,
   pieds), calcul des ombres de contact et export compact. `tools/machines/tour.py` : la tour de charge, commune à toutes.
-  Un fichier par machine, avec les cotes relevées sur la photo de la salle : `chest_press.py`, `lat_pulldown.py`,
-  `seated_row.py`, `pec_fly.py`. Blender s'installe comme module Python, sans interface :
+  Un fichier par machine, avec les cotes relevées sur la photo de la salle ou sur l'image officielle du
+  modèle : `chest_press.py`, `lat_pulldown.py`, `seated_row.py`, `pec_fly.py`, `leg_extension.py` et `seated_leg_curl.py`
+  (châssis commun dans `jambes.py`), `prone_leg_curl.py`, `leg_press.py`. Blender s'installe comme module Python, sans interface :
   `pip install bpy numpy pillow scipy` (essayé avec Python 3.13 et bpy 5.3.1), puis par exemple
   `python tools/machines/pec_fly.py` (écrit dans `3d/machines/` ; `--sans-ombres` pour un essai rapide,
   `--blend fichier.blend` pour ouvrir le modèle dans Blender).
@@ -123,7 +125,8 @@ compléter pour chaque machine).
 - `3d/machines/<nom>.bin` (géométrie compressée), `<nom>.json` (groupes, couleurs, pivots et courses des pièces mobiles),
   `<nom>.webp` (ombres de contact), `<nom>-sol.webp` (ombre au sol). Après une modification, changer `REV` dans `machines3d.js`.
 - `machines3d.js` : lecture de ces fichiers, matériau commun (couleurs par matière, reflets d'un petit studio), pièces mobiles
-  (bras, barre, bascule, câbles, pile, chariot). `prise(nom, pos)` donne l'option `drive` d'un exercice : les mains suivent les poignées.
+  (bras, barre, bascule, câbles, pile, chariot). `prise(nom, pos)` donne l'option `drive` d'un exercice : les mains suivent les poignées ;
+  `levier(nom, pos, cheville, angle)` : mains sur des poignées fixes, chevilles menées par le levier ou le plateau.
   Se charge après `exos3d.js` et avant `view3d.js`.
 
 ## Skill de design pour Claude

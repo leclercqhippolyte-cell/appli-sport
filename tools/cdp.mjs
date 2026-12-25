@@ -14,6 +14,10 @@ const dlDir = resolve(outDir, "telechargements");
 rmSync(dlDir, { recursive: true, force: true });
 mkdirSync(dlDir, { recursive: true });
 
+// exercices sur une machine modélisée dans Blender : [exercice, machine de 3d/machines]
+const MACHINES = [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-vertical"], ["rowing-machine", "rowing-assis"], ["pec-deck", "pec-fly"], ["oiseau-machine", "pec-fly"],
+  ["leg-ext", "leg-extension"], ["leg-curl-assis", "leg-curl-assis"], ["leg-curl", "leg-curl-allonge"], ["presse-horizontale", "presse-cuisses"]];
+
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain" };
 const server = createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -175,7 +179,7 @@ try {
   check("un clic masque les données techniques", await evalJs(`getComputedStyle(document.querySelector("#anim-leg")).display === "none"`));
   await click('[data-a="back"]'); await sleep(150);
   const machine3d = nom => evalJs(`!!(window.Machines3D && (Machines3D.parc["${nom}"] || {}).mat)`);
-  for (const [id, nom] of [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-vertical"], ["rowing-machine", "rowing-assis"], ["pec-deck", "pec-fly"], ["oiseau-machine", "pec-fly"]]) {
+  for (const [id, nom] of MACHINES) {
     await click(`[data-a="fiche"][data-id="${id}"]`); await sleep(300);
     check(`fiche : machine modélisée dans Blender chargée (${id})`, (await ready3d()) && await machine3d(nom));
     await click('[data-a="back"]'); await sleep(150);
@@ -485,7 +489,7 @@ try {
   await click('[data-a="fiche"][data-id="squat"]'); await sleep(300);
   check("hors ligne : personnage 3D chargé", await ready3d());
   await click('[data-a="back"]'); await sleep(150);
-  for (const [id, nom] of [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-vertical"], ["rowing-machine", "rowing-assis"], ["pec-deck", "pec-fly"], ["oiseau-machine", "pec-fly"]]) {
+  for (const [id, nom] of MACHINES) {
     await click(`[data-a="fiche"][data-id="${id}"]`); await sleep(300);
     check(`hors ligne : machine modélisée dans Blender chargée (${id})`, (await ready3d()) && await machine3d(nom));
     await click('[data-a="back"]'); await sleep(150);

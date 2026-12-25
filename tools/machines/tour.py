@@ -117,6 +117,14 @@ class Tour:
             for y in (0.155, 0.668):
                 self.P("tour", cylindre(self.loc(a, y, -0.02), self.loc(a * 1.04, y, -0.098), 0.012, 8), "caoutchouc", dens=0.5)
 
+    def gourde(self, s, y=1.180):
+        """Porte-gourde et crochet à serviette sur le côté d'un montant (s = -1 ou 1 selon a) ; y : hauteur du milieu."""
+        c = contour([(0.020, -0.068), (0.118, -0.068), (0.128, -0.010), (0.112, 0.020), (0.020, 0.066)], [0, 0.03, 0.02, 0.05, 0.01], 4)
+        crochet = contour([(0.110, -0.062), (0.172, -0.062), (0.180, -0.050), (0.180, -0.006), (0.168, -0.006), (0.162, -0.040), (0.110, -0.040)], [0, 0.012, 0.006, 0.005, 0.005, 0.006, 0], 4)
+        o = self.loc(s * EC, y, 0)
+        self.P("tour", plaque(c, 0.088, o, self.TU * s, Y, ch=0.004), "laque")
+        self.P("tour", plaque(crochet, 0.030, o, self.TU * s, Y, ch=0.003), "laque")
+
     def plaques(self, i0, i1, g):
         """Plaques i0 à i1 de la pile, d'un seul tenant, avec leurs étiquettes."""
         PAS, Y0, loc, P = self.PAS, self.Y0, self.loc, self.P

@@ -1459,39 +1459,6 @@
       r2.set(end, Q); r1.set(H, Q);
     } };
   }
-  PROPS.legExt = c => {
-    const s0 = mseat(c, { back: true, backL: 0.72, railF: 0.3 }), L = kneeLever(c, { at: 0.82 });
-    stackT(c, 0.8, s0.back.z + 0.1, Math.PI / 2, "cote", v3(1, 0, 0));
-    c.stat.add(oval(v3(0.72, 0.035, s0.zs), v3(0, 0.035, s0.zs), 0.1, 0.06, MAT.black, v3(0, 1, 0)));
-    for (const sx of [-1, 1]) c.stat.add(rod(v3(sx * 0.27, s0.ys - 0.04, s0.zs - 0.12), v3(sx * 0.27, s0.ys - 0.04, s0.zs + 0.12), 0.018, MAT.rubber), oval(v3(sx * 0.27, s0.ys - 0.04, s0.zs - 0.12), v3(sx * 0.2, s0.ys - 0.1, s0.zs - 0.12), 0.04, 0.04, MAT.black, v3(0, 1, 0)));
-    c.stat.add(oval(L.H.clone().add(v3(-0.03, 0, 0)), v3(L.H.x - 0.03, 0.035, L.H.z - 0.1), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
-    return L.update;
-  };
-  PROPS.legCurlSeat = c => {
-    const s0 = mseat(c, { back: true, backL: 0.72, railF: 0.3 }), L = kneeLever(c, { at: 0.86, back: true }), F = c.F;
-    stackT(c, 0.8, s0.back.z + 0.1, Math.PI / 2, "cote", v3(1, 0, 0));
-    c.stat.add(oval(v3(0.72, 0.035, s0.zs), v3(0, 0.035, s0.zs), 0.1, 0.06, MAT.black, v3(0, 1, 0)));
-    c.solve(0);
-    const k = F.P("shin.L").clone().add(F.P("shin.R")).multiplyScalar(0.5), tp = v3(0, k.y + 0.14, k.z - 0.12), r = roller(0.38, 0.06);
-    setRoller(r, tp, v3(1, 0, 0)); c.stat.add(r);
-    c.stat.add(rod(v3(-0.19, tp.y, tp.z), v3(L.H.x, tp.y, tp.z), 0.025, MAT.black), oval(v3(L.H.x, tp.y, tp.z), L.H.clone().add(v3(0, 0.05, -0.05)), 0.06, 0.06, MAT.black, v3(1, 0, 0)));
-    c.stat.add(oval(L.H.clone().add(v3(-0.03, 0, 0)), v3(L.H.x - 0.03, 0.035, L.H.z - 0.1), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
-    for (const sx of [-1, 1]) c.stat.add(rod(v3(sx * 0.27, s0.ys - 0.04, s0.zs - 0.12), v3(sx * 0.27, s0.ys - 0.04, s0.zs + 0.12), 0.018, MAT.rubber));
-    return L.update;
-  };
-  // leg curl allongé : banc (genoux juste au-delà du bord), poignées à l'avant
-  PROPS.legCurlLie = c => {
-    const F = c.F, st = c.stat; c.solve(0);
-    const k = F.P("shin.L"), pel = F.P("pelvis"), y = pel.y - 0.1, z0 = k.z + 0.08, z1 = F.P("upperarm.L").z + 0.18;
-    st.add(cushion(0.34, 0.09, z1 - z0, v3(0, y - 0.045, (z0 + z1) / 2)));
-    st.add(oval(v3(0, y - 0.13, z0 + 0.05), v3(0, y - 0.13, z1 + 0.25), 0.09, 0.06, MAT.black, v3(1, 0, 0)));
-    for (const z of [z0 + 0.15, z1 - 0.05]) { st.add(oval(v3(0, 0.04, z), v3(0, y - 0.13, z), 0.08, 0.1, MAT.black)); st.add(oval(v3(-0.25, 0.035, z), v3(0.25, 0.035, z), 0.1, 0.06, MAT.black, v3(0, 0, 1))); }
-    for (const sx of [-1, 1]) st.add(oval(v3(sx * 0.2, y - 0.13, z1 + 0.15), v3(sx * 0.2, y + 0.07, z1 + 0.15), 0.035, 0.035, MAT.black), rod(v3(sx * 0.2, y + 0.07, z1 + 0.15), v3(sx * 0.2, y + 0.2, z1 + 0.15), 0.019, MAT.rubber));
-    const L = kneeLever(c, { at: 0.85, back: true });
-    stackT(c, 0.82, L.K0.z - 0.1, Math.PI / 2, "cote", v3(1, 0, 0));
-    st.add(oval(L.H.clone().add(v3(-0.03, 0, 0)), v3(L.H.x - 0.03, 0.035, L.H.z + 0.12), 0.07, 0.07, MAT.black, v3(1, 0, 0)));
-    return L.update;
-  };
   // leg curl debout (jambe droite) : appui de cuisse, boudin derrière la cheville, poignées devant
   PROPS.legCurlStand = c => {
     const F = c.F, st = c.stat; c.solve(0);
@@ -1568,25 +1535,6 @@
     };
   };
 
-  X["leg-ext"] = {
-    fam: "seat",
-    A: { sh: 0.5, lean: -10, ptilt: -4, nod: 4, l: { A: [0.1, 0.13, 0.42], fq: [0, 0, 0], kp: [0, 0.3, 1] }, a: { W: [0.27, 0.52, 0.04], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.4, 1], grip: "handle", shrug: 0.4 } },
-    B: { sh: 0.5, lean: -10, ptilt: -4, nod: 4, l: { A: [0.1, 0.62, 0.91], fq: [-75, 0, 0], kp: [0, 1, 0.2] }, a: { W: [0.27, 0.52, 0.04], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.4, 1], grip: "handle", shrug: 0.4 } },
-    props: [["legExt"]], view: "profil", views: "up", tech: { knee: true }
-  };
-  X["leg-curl-assis"] = {
-    fam: "seat",
-    A: { sh: 0.5, lean: -12, ptilt: -4, nod: 4, l: { A: [0.1, 0.44, 0.86], fq: [-65, 0, 0], kp: [0, 1, 0.1] }, a: { W: [0.27, 0.52, 0.04], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.4, 1], grip: "handle", shrug: 0.4 } },
-    B: { sh: 0.5, lean: -12, ptilt: -4, nod: 4, l: { A: [0.1, 0.2, 0.32], fq: [10, 0, 0], kp: [0, 0.3, 1] }, a: { W: [0.27, 0.52, 0.04], wf: true, e: [0.4, 0, -1], p: [-1, 0, 0], d: [0, -0.4, 1], grip: "handle", shrug: 0.4 } },
-    props: [["legCurlSeat"]], view: "profil", views: "up", tech: { knee: true }
-  };
-  const PRONE = { inc: 180, bh: 0.605, pz: 0.3, nod: -14 }, PRONEA = { W: [0.2, 0.69, 1.02], e: [0.5, -1, -0.3], wf: true, p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.5 };
-  X["leg-curl"] = {
-    fam: "lie",
-    A: { ...PRONE, l: { A: [0.09, 0.69, -0.6], fq: [90, 0, 0], kp: [0, -1, 0] }, a: PRONEA },
-    B: { ...PRONE, l: { A: [0.09, 1.155, -0.09], fq: [210, 0, 0], kp: [0, -1, 0] }, a: PRONEA },
-    props: [["legCurlLie"]], view: "profil", views: "up", tech: { knee: true }
-  };
   X["leg-curl-debout"] = {
     fam: "stand",
     A: { lean: 8, ptilt: 6, lL: { st: 0.1 }, lR: { A: [0.1, 0.13, 0.0], fq: [10, 0, 0], kp: [0, 0, 1] }, a: { h: [-0.04, -0.28, 0.3], e: [0.3, -1, -0.3], p: [-1, 0, 0], d: [0, 0, 1], grip: "handle", shrug: 0.4 } },
@@ -1763,17 +1711,6 @@
     return () => { const f = feet(); sled.position.copy(r).multiplyScalar(f.dot(r) + rOff).add(m.clone().multiplyScalar(mB)); sled.position.x = 0; };
   };
   // presse horizontale : dossier incliné, plateau vertical sur un chariot qui recule vers la tour
-  PROPS.pressH = c => {
-    const s0 = mseat(c, { back: true, backL: 0.84, railF: 1.3 }), F = c.F, st = c.stat;
-    c.solve(1); const fB = F.P("foot.L").clone().add(F.P("foot.R")).multiplyScalar(0.5), zT = fB.z + 0.55;
-    stackT(c, 0, zT, 0, "face");
-    st.add(oval(v3(0, 0.36, s0.zs + 0.2), v3(0, 0.36, zT - 0.15), 0.08, 0.08, MAT.black, v3(0, 1, 0)), oval(v3(0, 0.035, s0.zs + 0.2), v3(0, 0.36, s0.zs + 0.2), 0.08, 0.08, MAT.black));
-    for (const sx of [-1, 1]) st.add(rod(v3(sx * 0.27, s0.ys - 0.03, s0.zs - 0.1), v3(sx * 0.27, s0.ys - 0.03, s0.zs + 0.14), 0.018, MAT.rubber));
-    const plate = new T.Group();
-    plate.add(box(0.6, 0.62, 0.04, MAT.black, v3(0, 0, 0)), box(0.6, 0.62, 0.006, MAT.rubber, v3(0, 0, -0.023)), box(0.08, 0.3, 0.3, MAT.black, v3(0, -0.4, 0.14)));
-    c.dyn.add(plate);
-    return () => { const f = F.P("foot.L").clone().add(F.P("foot.R")).multiplyScalar(0.5); plate.position.set(0, f.y + 0.06, f.z + 0.1); plate.rotation.x = -0.17; };
-  };
   // hack squat : dossier et appuis d'épaules sur un chariot qui glisse sur des rails à 45°, plateau incliné
   PROPS.hackM = (c, o = {}) => {
     const F = c.F, st = c.stat;
@@ -1869,12 +1806,6 @@
     A: { ...P45, l: { A: [0.12, 1.092, 0.642], fq: [-146, 0, 0], kp: [0.15, 0.7, -0.7] }, a: P45A },
     B: { ...P45, l: { A: [0.12, 1.092, 0.642], fq: [-86, 0, 0], kp: [0.15, 0.7, -0.7] }, a: P45A },
     props: [["press45", { balls: true }]], view: "profil", views: PRESSV
-  };
-  X["presse-horizontale"] = {
-    fam: "seat",
-    A: { sh: 0.45, lean: -22, ptilt: -10, nod: 10, l: { A: [0.12, 0.66, 0.6], fq: [-80, 0, 0], kp: [0.1, 1, 0.2] }, a: { W: [0.3, 0.5, 0.06], wf: true, e: [0.5, 0, -1], p: [-1, 0, 0], d: [0, -0.3, 1], grip: "handle", shrug: 0.4 } },
-    B: { sh: 0.45, lean: -22, ptilt: -10, nod: 10, l: { A: [0.12, 0.66, 0.9], fq: [-80, 0, 0], kp: [0.1, 1, 0.2] }, a: { W: [0.3, 0.5, 0.06], wf: true, e: [0.5, 0, -1], p: [-1, 0, 0], d: [0, -0.3, 1], grip: "handle", shrug: 0.4 } },
-    props: [["pressH"]], view: "profil", views: PRESSV, tech: { knee: true }
   };
   const HACKA = { h: [0.13, 0.1, 0.08], e: [0.6, -1, 0.2], p: [-1, 0, 0], d: [0, 0.3, 1], grip: "handle", shrug: 0.5 };
   X["hack-squat"] = {
