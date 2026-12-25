@@ -44,19 +44,19 @@ bielle = contour([(0.815, 0.745), (0.885, 0.745), (0.895, 0.860), (0.880, 0.960)
 P("fixe", plaque(bielle, 0.010, (XB, 0, 0), Z, Y), "chrome")
 for y, z in ((0.780, 0.850), (0.835, 0.858), (0.955, 0.848), (0.985, 0.838), (1.012, 0.828), (1.038, 0.812)):
     P("fixe", cylindre((XB + 0.004, y, z), (XB + 0.0065, y, z), 0.0080, 10), "laque", dens=0.4)
-YB, ZB = 0.865, 0.870
+YB, ZB = 0.915, 0.870  # 5 cm plus haut que sur l'image, pour les cuisses du personnage
 P("fixe", cylindre((XB - 0.010, YB, ZB), (0.215, YB, ZB), 0.0250, 18), "noir")
 P("fixe", cylindre((XB + 0.045, YB + 0.004, ZB - 0.010), (XB + 0.045, YB + 0.020, ZB + 0.195), 0.0380, 20), "noir")
 P("fixe", tourne([(0.012, 0), (0.028, 0.010), (0.029, 0.022), (0.020, 0.030), (0, 0.031)], (XB - 0.006, YB + 0.010, ZB), (-1, 0, 0), 16), "jaune")
-P("fixe", coussin(contour([(-0.200, 0.800), (0.200, 0.800), (0.200, 0.965), (-0.200, 0.965)], 0.030, 5), 0.055, (0, 0.757, 0), X, (0, 0, 1), 0.006), "sellerie", lisse=60)
-P("fixe", plaque(contour([(-0.180, 0.815), (0.180, 0.815), (0.180, 0.950), (-0.180, 0.950)], 0.02, 4), 0.010, (0, 0.823, 0), X, Z), "laque", dens=0.5)
+P("fixe", coussin(contour([(-0.200, 0.800), (0.200, 0.800), (0.200, 0.965), (-0.200, 0.965)], 0.030, 5), 0.055, (0, 0.807, 0), X, (0, 0, 1), 0.006), "sellerie", lisse=60)
+P("fixe", plaque(contour([(-0.180, 0.815), (0.180, 0.815), (0.180, 0.950), (-0.180, 0.950)], 0.02, 4), 0.010, (0, 0.873, 0), X, Z), "laque", dens=0.5)
 for s in (-1, 1):
-    a, b = v(s * 0.105, YB + 0.018, ZB + 0.006), v(s * 0.105, 0.993, ZB + 0.062)
+    a, b = v(s * 0.105, YB + 0.018, ZB + 0.006), v(s * 0.105, 1.043, ZB + 0.062)
     d, H = unit(b - a), np.linalg.norm(b - a)
     P("fixe", tourne([(0.012, 0), (0.0210, 0.001), (0.0210, 0.012), (0.017, 0.014)], a, d, 18), "chrome", dens=0.7)
     P("fixe", tourne([(0.017, 0.013), (0.0185, H * 0.5), (0.017, H - 0.030)], a, d, 18), "caoutchouc")
     P("fixe", tourne([(0.017, H - 0.032), (0.0205, H - 0.030), (0.0205, H - 0.004), (0.018, H), (0, H + 0.001)], a, d, 18), "chrome", dens=0.7)
-    P("fixe", boulon((s * 0.130, 0.828, ZB - 0.030), Y, 0.010, 0.012, 8), "chrome", dens=0.5)
+    P("fixe", boulon((s * 0.130, 0.878, ZB - 0.030), Y, 0.010, 0.012, 8), "chrome", dens=0.5)
 
 # ---------- levier mobile : bras, réglage de longueur, boudin sous les mollets ----------
 XL = XC - 0.005
@@ -83,7 +83,7 @@ P("bascule", tourne([(0, 0), (0.060, 0), (0.074, 0.014), (0.076, 0.040), (0.076,
 arr = lambda p: np.round(p, 4).tolist()  # noqa: E731
 INFOS = {
     "bascule": {"pivot": [0, KY, KZ], "axe": [1, 0, 0], "angle": 85, "cables": []},
-    "poignee": [arr((0.105, 0.913, ZB + 0.026)), arr((0.105, 0.963, ZB + 0.048))],
+    "poignee": [arr((0.105, 0.963, ZB + 0.026)), arr((0.105, 1.013, ZB + 0.048))],
     "pile": {"cable": arr(tour.loc(0, tour.yt + 0.044, -0.129)), "haut": arr(tour.loc(0, YA, -0.129)), "course": 0.36},
     "fondu": {"tour": ["cote", [-1, 0, 0]], "pile": ["cote", [-1, 0, 0]]},
     "sol": [-1.15, -0.45, 0.50, 1.60],

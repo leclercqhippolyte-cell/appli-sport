@@ -55,8 +55,17 @@
     const ks = spec.alt ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
     let prev = null; const ecarts = [], pt = v3();
     const pos = F.mesh.geometry.attributes.position, pas = 7;
+    // os qui se retourne d'un coup entre deux instants voisins
+    const avant = {};
+    for (let i = 0; i <= 24; i++) {
+      st.set(i / 24);
+      let pire = 45, os = "";
+      for (const n in F.ix) { const q = F.Qw[F.ix[n]], t = avant[n] ? q.angleTo(avant[n]) * D : 0; if (t > pire + 1) { pire = t; os = n; } avant[n] = q.clone(); }
+      if (os) note("saut", pire, `${os} tourne de ${pire.toFixed(0)}° en 1/24 du mouvement`, (i / 24).toFixed(2));
+    }
+    st.set(0.01); // la scène est déjà en k = 0 : sans ce détour, la première pose ne serait pas relevée
     for (const k of ks) {
-      st.set(-1e-9 + k + 1e-9);
+      st.set(k);
       const qc = F.Qw[F.ix.spine01], qci = qc.clone().invert(), qp = F.Qw[F.ix.pelvis], qpi = qp.clone().invert();
       const up = q => v3(0, 1, 0).applyQuaternion(q);
       const dos = ang(up(qp), up(qc)); if (dos > 45) note("dos", dos, `dos plié de ${dos.toFixed(0)}° entre bassin et buste`, k);
@@ -139,5 +148,76 @@
     st.dispose();
     return res;
   }
-  window.Controle = { planche, mesures };
+  // Collisions : points de la surface du matériel situés à l'intérieur de la peau (maillage réel, pose par pose).
+  // Rend, par membre et par pièce, la profondeur la plus grande en cm. Les mains (prise) sont comptées à part.
+  const MEMBRE = n => /finger|thumb|metacarpal|^hand/.test(n) ? "main" : /arm/.test(n) ? "bras" : /thigh|leg|shin/.test(n) ? "jambe" : /foot|toe/.test(n) ? "pied" : /head|neck|jaw|eye/.test(n) ? "tête" : "buste";
+  async function collisions(id, { ks = [0, 0.25, 0.5, 0.75, 1], pas = 0.012, seuil = 0.006, vetement = 0.006, debut, apres } = {}) {
+    const st = A3.stage(await A3.load("3d/", id), id), F = st.F, geo = F.mesh.geometry, nb = geo.attributes.position.count, ind = geo.index, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+    if (debut) debut(st);
+    const C = 0.02, cle = (a, b) => (a + 500) * 1000 + b + 500, S = new Float32Array(nb * 3), pt = v3(), out = {};
+    const os = Array.from({ length: nb }, (_, i) => { let m = 0, j = 0; for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > m) { m = w; j = q; } } const n = F.names[si.getComponent(i, j)]; return [MEMBRE(n), /\.R$/.test(n) ? "D" : /\.L$/.test(n) ? "G" : ""]; });
+    for (const k of ks) {
+      st.set(k); if (apres) apres(st, k);
+      st.scene.updateMatrixWorld(true); F.mesh.skeleton.update();
+      const lo = [9, 9, 9], hi = [-9, -9, -9], som = new Map(), tri = new Map(), N = new Float32Array(nb * 3);
+      for (let i = 0; i < nb; i++) { F.mesh.getVertexPosition(i, pt); pt.applyMatrix4(F.mesh.matrixWorld); S.set([pt.x, pt.y, pt.z], i * 3); }
+      // la peau est épaissie de quelques millimètres : short, chaussures
+      for (let t = 0; t < ind.count; t += 3) {
+        const a = ind.getX(t) * 3, b = ind.getX(t + 1) * 3, c = ind.getX(t + 2) * 3, u = [0, 1, 2].map(j => S[b + j] - S[a + j]), v = [0, 1, 2].map(j => S[c + j] - S[a + j]);
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        for (const i of [a, b, c]) for (let j = 0; j < 3; j++) N[i + j] += n[j];
+      }
+      for (let i = 0; i < nb; i++) {
+        const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1, q = [];
+        for (let a = 0; a < 3; a++) { q[a] = S[i * 3 + a] += N[i * 3 + a] / l * vetement; lo[a] = Math.min(lo[a], q[a]); hi[a] = Math.max(hi[a], q[a]); }
+        const c = q.map(x => Math.floor(x / 0.03)).join(); (som.get(c) || som.set(c, []).get(c)).push(i);
+      }
+      for (let t = 0; t < ind.count; t += 3) { // triangles rangés par colonne (y, z), pour lancer des rayons selon x
+        const a = ind.getX(t) * 3, b = ind.getX(t + 1) * 3, c = ind.getX(t + 2) * 3;
+        const y0 = Math.floor(Math.min(S[a + 1], S[b + 1], S[c + 1]) / C), y1 = Math.floor(Math.max(S[a + 1], S[b + 1], S[c + 1]) / C), z0 = Math.floor(Math.min(S[a + 2], S[b + 2], S[c + 2]) / C), z1 = Math.floor(Math.max(S[a + 2], S[b + 2], S[c + 2]) / C);
+        for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const q = cle(y, z); (tri.get(q) || tri.set(q, []).get(q)).push(a, b, c); }
+      }
+      const dedans = (x, y, z) => {
+        const L = tri.get(cle(Math.floor(y / C), Math.floor(z / C))); if (!L) return false; let n = 0, m = 0; // rayons des deux côtés : un seul peut se tromper au ras d'une arête
+        for (let i = 0; i < L.length; i += 3) {
+          const a = L[i], b = L[i + 1], c = L[i + 2], ay = S[a + 1] - y, az = S[a + 2] - z, by = S[b + 1] - y, bz = S[b + 2] - z, cy = S[c + 1] - y, cz = S[c + 2] - z;
+          const u = by * cz - bz * cy, v = cy * az - cz * ay, w = ay * bz - az * by;
+          if (!((u > 0 && v > 0 && w > 0) || (u < 0 && v < 0 && w < 0))) continue;
+          if ((u * S[a] + v * S[b] + w * S[c]) / (u + v + w) > x) n += u > 0 ? 1 : -1; else m += u > 0 ? 1 : -1;
+        }
+        return n !== 0 && m !== 0;
+      };
+      const proche = (x, y, z) => { // distance à la peau et membre touché
+        const c = [x, y, z].map(q => Math.floor(q / 0.03)); let d = 1, j = -1;
+        for (let r = 1; r <= 5; r++) {
+          for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let e = -r; e <= r; e++) { if (r > 1 && Math.max(Math.abs(a), Math.abs(b), Math.abs(e)) < r) continue; const L = som.get([c[0] + a, c[1] + b, c[2] + e].join()); if (L) for (const i of L) { const q = Math.hypot(S[i * 3] - x, S[i * 3 + 1] - y, S[i * 3 + 2] - z); if (q < d) { d = q; j = i; } } }
+          if (d < r * 0.03) break;
+        }
+        return [d, j];
+      };
+      const v = [v3(), v3(), v3()], w = v3(), vus = new Set();
+      for (const gp of st.scene.children.filter(o => o.isGroup && o !== F.root)) gp.traverse(m => {
+        if (!m.isMesh || m.isSkinnedMesh || m.userData.horsCadre || !m.visible) return;
+        const P = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : P.count;
+        const coul = m.material.color ? m.material.color.getHexString() : "";
+        for (let i = 0; i < n; i += 3) {
+          for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(P, I ? I.getX(i + j) : i + j).applyMatrix4(m.matrixWorld);
+          let hors = false; for (const a of ["x", "y", "z"]) { const q = "xyz".indexOf(a); if (Math.min(v[0][a], v[1][a], v[2][a]) > hi[q] || Math.max(v[0][a], v[1][a], v[2][a]) < lo[q]) hors = true; } if (hors) continue;
+          const D = Math.max(1, Math.min(60, Math.ceil(Math.max(v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[2].distanceTo(v[0])) / pas)));
+          for (let x = 0; x <= D; x++) for (let y = 0; y <= D - x; y++) {
+            w.copy(v[0]).multiplyScalar(x / D).addScaledVector(v[1], y / D).addScaledVector(v[2], (D - x - y) / D);
+            const c = Math.round(w.x / 0.008) + "," + Math.round(w.y / 0.008) + "," + Math.round(w.z / 0.008) + m.id; if (vus.has(c)) continue; vus.add(c);
+            if (!dedans(w.x, w.y, w.z)) continue;
+            const [d, j] = proche(w.x, w.y, w.z); if (j < 0 || d < seuil) continue;
+            if ((w.x - S[j * 3]) * N[j * 3] + (w.y - S[j * 3 + 1]) * N[j * 3 + 1] + (w.z - S[j * 3 + 2]) * N[j * 3 + 2] > 0) continue; // du côté extérieur de la peau la plus proche
+            const e = os[j].join(" ").trim() + "|" + (m.name || gp.name || m.geometry.type) + "#" + coul;
+            if (!out[e] || d > out[e].d) out[e] = { d, k, p: [w.x, w.y, w.z].map(q => +q.toFixed(2)) };
+          }
+        }
+      });
+    }
+    st.dispose();
+    return Object.entries(out).map(([e, o]) => ({ membre: e.split("|")[0], piece: e.split("|")[1], cm: +(o.d * 100).toFixed(1), k: o.k, p: o.p })).sort((a, b) => b.cm - a.cm);
+  }
+  window.Controle = { planche, mesures, collisions };
 })();

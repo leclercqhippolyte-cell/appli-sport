@@ -1,10 +1,10 @@
-// Essai du nouveau personnage : même squelette et mêmes poses que l'actuel (anim3d.js), mais corps, peau, tenue et
-// muscles refaits (tools/body/athlete), peau corrigée dans chaque pose et muscles qui se contractent.
-// À charger après anim3d.js et avant anims3d.js. Athlete.actif(true) : les scènes créées ensuite utilisent ce personnage.
+// Personnage « Athlète » : même squelette et mêmes poses que le corps d'anim3d.js, mais corps, peau, tenue et muscles
+// refaits (tools/body/athlete), peau corrigée dans chaque pose et muscles qui gonflent à l'effort.
+// À charger en dernier (après machines3d.js) : toutes les scènes utilisent alors ce personnage. Sans ce fichier, l'ancien revient.
 (function () {
   "use strict";
-  const T = window.THREE, BD = window.Body3D;
-  if (!T || !BD) return;
+  const T = window.THREE, BD = window.Body3D, A3 = window.Anim3D;
+  if (!T || !BD || !A3) return;
   const v3 = BD.v3, Ancien = BD.Figure;
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -101,13 +101,15 @@ vec2 zoneBil(vec2 t) { vec2 f = fract(t); ivec2 i = ivec2(floor(t));
   function matShort(env) { // tissu : fine trame et plis
     const m = new T.MeshStandardMaterial({ color: 0x23262d, roughness: 0.86, side: T.DoubleSide, envMap: env, envMapIntensity: 0.3 });
     m.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRep;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRep = position;");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRep;")
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 vise; varying vec2 vVise; varying vec3 vRep;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRep = position; vVise = vise;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vVise; varying vec3 vRep;")
         .replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>
 	{ float a = atan(vRep.x - sign(vRep.x) * 0.11, vRep.z) ; float b = vRep.y;
 	  float pli = sin(a * 7.0 + b * 26.0 + 2.0 * sin(b * 19.0)) * 0.13 + sin(a * 15.0 - b * 40.0) * 0.06;
 	  normal = normalize(normal + pli * normalize(cross(normal, vec3(0.12, 1.0, 0.05)))); }`)
-        .replace("#include <map_fragment>", `diffuseColor.rgb *= 0.92 + 0.08 * sin(vRep.y * 2600.0) * sin((vRep.x + vRep.z) * 2600.0);`);
+        .replace("#include <map_fragment>", `diffuseColor.rgb *= 0.92 + 0.08 * sin(vRep.y * 2600.0) * sin((vRep.x + vRep.z) * 2600.0);
+  // muscles travaillés sous le tissu : teinte rouge ou rosée
+  { vec2 z = smoothstep(0.3, 0.7, vVise); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.11, 0.11), z.y * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.44, 0.015, 0.02), z.x * 0.82); }`);
     };
     return m;
   }
@@ -132,7 +134,8 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
   // puis son relief d'origine lui est rendu (« delta mush ») ; l'écart, ramené au repos, est ajouté avant le squelette.
   const NK = 6, LISSE = 14;
   class Peau {
-    constructor(g) {
+    constructor(g, base) {
+      if (base) { Object.assign(this, base); this.g = g; this.pos = []; this.nor = []; return; } // mêmes sommets, déjà étudiés
       const P = g.attributes.position, n = P.count, map = new Map(), w = this.w = new Uint32Array(n);
       this.g = g; this.n = n; this.p0 = P.array.slice(); this.n0 = g.attributes.normal.array.slice();
       let m = 0;
@@ -229,7 +232,8 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
       }
     }
     applique(k, bosse) { // interpole entre les poses clés ; bosse : gonflement par sommet (m)
-      const x = clamp(k, 0, 1) * (NK - 1), a = Math.min(NK - 2, Math.floor(x)), f = x - a, P0 = this.pos[a], P1 = this.pos[a + 1], N0 = this.nor[a], N1 = this.nor[a + 1];
+      const d = k >= 2 && this.pos.length > NK ? NK : 0; // bras alternés : 2 à 3 pour le bras droit
+      const x = clamp(d ? k - 2 : k, 0, 1) * (NK - 1), u = Math.min(NK - 2, Math.floor(x)), f = x - u, a = u + d, P0 = this.pos[a], P1 = this.pos[a + 1], N0 = this.nor[a], N1 = this.nor[a + 1];
       const p = this.g.attributes.position, q = this.g.attributes.normal, P = p.array, N = q.array, w = this.w;
       for (let i = 0; i < this.n; i++) {
         const j = w[i] * 3, b = bosse ? bosse[w[i]] : 0, o = i * 3;
@@ -237,49 +241,49 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
       }
       p.needsUpdate = q.needsUpdate = true;
     }
-    rends() { this.g.attributes.position.array.set(this.p0); this.g.attributes.normal.array.set(this.n0); this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true; }
   }
 
   // ---------- personnage ----------
   class Figure extends Ancien {
     constructor(B) {
       super(B);
-      if (!B.G) return;
+      // la peau et le short changent à chaque image : positions et normales propres à cette scène
+      const libre = g => { const c = new T.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) c.setAttribute(n, n === "position" || n === "normal" ? a.clone() : a); c.setIndex(g.index); c.boundingSphere = g.boundingSphere; return c; };
+      this.g = { skin: libre(B.G.skin), shorts: libre(B.G.shorts) };
+      this.mesh.geometry = this.g.skin;
       this.inv = this.h0.map(h => new T.Matrix4().makeTranslation(-h.x, -h.y, -h.z));
       for (const S of ["L", "R"]) this.leg[S].ankle.y += B.J.sole; // épaisseur de la semelle
       const env = window.Machines3D ? window.Machines3D.studio() : null, t = B.t;
       const cut = (map, o) => new T.MeshStandardMaterial({ map, alphaTest: 0.35, side: T.DoubleSide, roughness: 0.7, envMap: env, envMapIntensity: 0.25, ...o });
       const M = { skin: matPeau(B, env), eyes: new T.MeshStandardMaterial({ map: t.yeux, roughness: 0.12, envMap: env, envMapIntensity: 0.7 }), brows: cut(t.sourcils, { transparent: true, alphaTest: 0.05, depthWrite: false }),
         lashes: cut(t.cils, { transparent: true, alphaTest: 0.05, depthWrite: false }), hair: matCheveux(t.zones, env), shorts: matShort(env), shoes: new T.MeshStandardMaterial({ map: t.chaussures, roughness: 0.7, envMap: env, envMapIntensity: 0.4 }) };
-      this.mesh.material = [M.skin]; this.mesh.geometry.clearGroups(); this.mesh.geometry.addGroup(0, B.J.vus, 0);
+      this.mesh.material = [M.skin]; this.mesh.geometry.addGroup(0, B.J.vus, 0);
       this.mesh.receiveShadow = true;
       this.zu = M.skin.userData.zu; this.pieces = {};
       for (const nom of ["eyes", "brows", "lashes", "hair", "shorts", "shoes"]) {
-        const q = this.pieces[nom] = new T.SkinnedMesh(B.G[nom], M[nom]);
+        const q = this.pieces[nom] = new T.SkinnedMesh(this.g[nom] || B.G[nom], M[nom]);
         q.bind(this.mesh.skeleton, this.mesh.bindMatrix); q.frustumCulled = false; q.castShadow = !/brows|lashes|eyes/.test(nom); q.receiveShadow = true;
         this.root.add(q);
       }
       this.B2 = B;
     }
-    // Pouce : mêmes angles que l'ancien personnage, mais symétriques (l'axe d'origine l'était à gauche seulement).
-    // Avec o, il passe en plus sous la poignée et remonte devant, à l'inverse des doigts.
+    // pouce : mêmes angles que dans anim3d.js, mais symétriques (l'axe d'origine n'est juste qu'à gauche)
     _fingers(S, qh, grip) {
       super._fingers(S, qh, grip);
-      const G = BD.GRIPS[grip] || BD.GRIPS.relax, R0 = this.arm[S], rad = Math.PI / 180;
-      const tour = (axe, deg) => new T.Quaternion().setFromAxisAngle(axe, deg * rad);
-      const oppose = R0.palm.clone().cross(R0.hd).normalize(), long = R0.hd.clone().multiplyScalar(S === "L" ? 1 : -1);
-      let enroule = 0, sous = 0;
+      const G = BD.GRIPS[grip] || BD.GRIPS.relax, R0 = this.arm[S], long = R0.hd.clone().multiplyScalar(R0.side);
+      let a = 0;
       for (let p = 1; p <= 3; p++) {
         const n = `finger1-${p}.${S}`, i = this.ix[n];
         const axe = this.t0[i].clone().sub(this.h0[i]).cross(R0.palm).normalize().lerp(long, 0.35).normalize();
-        enroule += G.t[p - 1]; sous += G.o ? G.o[p - 1] : 0;
-        this._set(n, qh.clone().multiply(tour(oppose, sous)).multiply(tour(axe, enroule)));
+        a += G.t[p - 1] * Math.PI / 180;
+        this._set(n, qh.clone().multiply(new T.Quaternion().setFromAxisAngle(axe, a)));
       }
     }
     // prépare la peau pour le mouvement de la scène st (poses clés de k = 0 à 1)
     prepare(st) {
-      const g = this.B2.G, zone = this.B2.zoneDe, zt = this.zu.zoneT.value, zs = this.zu.zoneS.value;
-      this.peau = new Peau(g.skin); this.tissu = new Peau(g.shorts); this.tissu.suit(this.peau);
+      const g = this.g, zone = this.B2.zoneDe, zt = this.zu.zoneT.value, zs = this.zu.zoneS.value;
+      const E = this.B2.etude ||= (() => { const p = new Peau(this.B2.G.skin), t = new Peau(this.B2.G.shorts); t.suit(p); return { p, t }; })();
+      this.peau = new Peau(g.skin, E.p); this.tissu = new Peau(g.shorts, E.t); this.tissu.corps = this.peau;
       const p = this.peau, sk = g.skin.attributes, os = this.names, fixe = i => /^(hand|finger|head|neck0[23]|toes)/.test(os[i]);
       const garde = new Float32Array(p.m), gonfle = new Float32Array(p.m), souffle = new Float32Array(p.m);
       const FORT = { "pec-mil": 7, "pec-bas": 7, "pec-haut": 5, biceps: 9, "tri-lat": 6, "tri-long": 6, "dos-larg": 6, "delt-ant": 4, "delt-lat": 4, "delt-post": 4, "dos-ep": 4, quads: 6, ischios: 5, mollets: 5, fess: 5 };
@@ -290,20 +294,43 @@ float brin(vec2 p) { vec2 i = floor(p), f = fract(p) - 0.5; vec3 h = fract(sin(v
         souffle[j] = th * (p.p0[i * 3 + 2] > 0 ? 1 : 0.2) * clamp((1.42 - p.p0[i * 3 + 1]) / 0.1, 0, 1);
       }
       this.garde = p.lisse(garde, 4, 0); this.gonfle = p.lisse(gonfle, 7, 0); this.souffle = p.lisse(souffle, 6, 0); this.bosse = new Float32Array(p.m);
+      // le short se teinte au-dessus des muscles travaillés : moyenne des sommets de peau voisins
+      const t = this.tissu, zp = new Uint8Array(p.m), vise = new Float32Array(t.n * 2);
+      for (let i = 0; i < p.n; i++) if (zone[i]) zp[p.w[i]] = zone[i];
+      for (let i = 0; i < t.n; i++) for (let q = 0; q < t.nb; q++) { const z = zp[t.proches[t.w[i] * t.nb + q]]; vise[i * 2] += zt[z] / t.nb; vise[i * 2 + 1] += zs[z] / t.nb; }
+      g.shorts.setAttribute("vise", new T.BufferAttribute(vise, 2));
       const k0 = st.k();
-      for (let i = 0; i < NK; i++) { st.set(i / (NK - 1)); this.root.updateMatrixWorld(true); p.pose(this, this.garde); this.tissu.pose(this); }
+      for (let i = 0; i < NK * (st.spec.alt ? 2 : 1); i++) { st.set(i % NK / (NK - 1) + (i < NK ? 0 : 2)); this.root.updateMatrixWorld(true); p.pose(this, this.garde); this.tissu.pose(this); }
       st.set(k0 >= 0 ? k0 : 0);
     }
     // k : position dans le mouvement, effort : 0 à 1, air : -1 (poumons vides) à 1 (pleins)
     anime(k, effort, air) {
       if (!this.peau) return;
-      const c = 0.25 + 0.75 * k; // un muscle qui se raccourcit s'épaissit
+      const c = 0.25 + 0.75 * (k >= 2 ? k - 2 : k); // un muscle qui se raccourcit s'épaissit
       for (let i = 0; i < this.bosse.length; i++) this.bosse[i] = this.gonfle[i] * c * (0.55 + 0.45 * effort) + this.souffle[i] * air * 0.0045;
       this.peau.applique(k, this.bosse); this.tissu.applique(k);
       this.zu.effort.value = effort;
     }
     ecorche(x) { this.zu.ecorche.value = x; }
-    libere() { if (this.peau) { this.peau.rends(); this.tissu.rends(); } for (const q of Object.values(this.pieces || {})) q.material.dispose(); }
+    libere() { for (const q of Object.values(this.pieces)) q.material.dispose(); for (const g of Object.values(this.g)) g.dispose(); }
   }
-  window.Athlete = { load, Figure, Ancien, actif: on => { BD.Figure = on ? Figure : Ancien; } };
+
+  // ---------- branchement ----------
+  BD.loadBody = base => load(base + "athlete/");
+  BD.Figure = Figure;
+  const scene0 = A3.stage;
+  A3.stage = (B, id) => {
+    const st = scene0(B, id), F = st.F, set = st.set, dispose = st.dispose;
+    for (const o of st.scene.children) { // lumière plus contrastée : clé chaude, contre-jour froid
+      if (o.isHemisphereLight) o.intensity = 0.85;
+      else if (o.isDirectionalLight && o.castShadow) { o.intensity = 2.7; o.color.set(0xfff3e6); o.shadow.normalBias = 0.012; o.shadow.intensity = 0.8; }
+      else if (o.isDirectionalLight && o.position.z < 0) o.intensity = 2.1;
+    }
+    F.prepare(st);
+    st.set = (k, effort = 0.8, air = 0) => { set(k); F.anime(k, effort, air); };
+    st.dispose = () => { dispose(); F.libere(); };
+    st.set(0);
+    return st;
+  };
+  window.Athlete = { load, Figure, Peau };
 })();

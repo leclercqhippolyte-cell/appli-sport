@@ -70,7 +70,7 @@ def chassis(M):
     P("fixe", cylindre((-XA - 0.085, 0.222, ZA - 0.095), (-XA + 0.085, 0.222, ZA - 0.095), 0.0125, 12), "chrome", dens=0.6)
     P("fixe", cylindre((-XA - 0.042, 0.222, ZA - 0.095), (-XA + 0.042, 0.222, ZA - 0.095), 0.0180, 12), "noir", dens=0.6)
 
-    # siège : bosse centrale entre les cuisses, plateau boulonné, poignées en U
+    # siège : bosse centrale entre les cuisses, plateau boulonné, poignées en U (6 cm plus haut que sur l'image, pour les bras du personnage)
     def dessus(z, x):
         bosse = 0.050 * math.exp(-(x / 0.050) ** 2) * math.exp(-((z - 0.335) / 0.115) ** 2)
         return 0.628 + bosse - 0.010 * math.exp(-((z - 0.130) / 0.09) ** 2) - (0.020 * ((z - 0.400) / 0.07) ** 2 if z > 0.400 else 0) - 0.590
@@ -85,9 +85,9 @@ def chassis(M):
         for x in (0.045, 0.095):
             for z in (-0.035, 0.035):
                 P("fixe", boulon((s * x, 0.505, ZA + z), Y, 0.0095, 0.014), "chrome", dens=0.5)
-        u = arrondi([(s * 0.060, 0.462, ZA), (s * 0.150, 0.466, 0.175), (s * 0.250, 0.520, 0.085), (s * 0.250, 0.582, 0.110), (s * 0.250, 0.606, 0.360)], [0.05, 0.045, 0.045], 12)
+        u = arrondi([(s * 0.060, 0.462, ZA), (s * 0.150, 0.466, 0.175), (s * 0.250, 0.550, 0.085), (s * 0.250, 0.642, 0.110), (s * 0.250, 0.666, 0.360)], [0.05, 0.045, 0.045], 12)
         P("fixe", tube(u, 0.0125, 12, (None, None)), "noir")
-        manche(P, v(s * 0.250, 0.592, 0.215), v(s * 0.250, 0.608, 0.372))
+        manche(P, v(s * 0.250, 0.652, 0.215), v(s * 0.250, 0.668, 0.372))
 
     # dossier : dos arrondi en haut, attaches en tôle
     D0 = b + dd * 0.125 + dn * 0.122
@@ -137,7 +137,7 @@ def infos(tour, YA, angle, sol):
     A = lambda p: np.round(p, 4).tolist()  # noqa: E731
     return {
         "bras": {"pivot": [XA, 0, ZA], "axe": [0, 1, 0], "angle": angle},
-        "poignee": [A((0.250, 0.5955, 0.252)), A((0.250, 0.6035, 0.330))],
+        "poignee": [A((0.250, 0.6555, 0.252)), A((0.250, 0.6635, 0.330))],
         "pile": {"cable": A(tour.loc(0, tour.yt + 0.044, -0.129)), "haut": A(tour.loc(0, YA, -0.129)), "course": 0.24},
         "fondu": {"tour": ["face"], "pile": ["face"]},
         "sol": sol,

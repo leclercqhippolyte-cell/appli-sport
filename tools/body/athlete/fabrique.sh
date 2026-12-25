@@ -1,5 +1,5 @@
 #!/bin/bash
-# Refait le personnage « athlète » (essai-athlete/3d) : bash tools/body/athlete/fabrique.sh [dossier de travail]
+# Refait le personnage « athlète » (3d/athlete) : bash tools/body/athlete/fabrique.sh [dossier de travail]
 # Dépendances : npm, npx, et pip install bpy numpy scipy pillow. Rien d'autre n'est téléchargé.
 set -euo pipefail
 ICI=$(cd "$(dirname "$0")" && pwd); W=${1:-/tmp/athlete}; mkdir -p "$W/b" "$W/out" "$W/npm"; cd "$W"
@@ -17,4 +17,4 @@ python3 "$ICI/3_muscles.py" 2048
 python3 "$ICI/4_textures.py"
 python3 "$ICI/5_pieces.py"
 python3 "$ICI/6_petites_textures.py"
-cp out/* "$ICI/../../../essai-athlete/3d/"
+cp out/* "$ICI/../../../3d/athlete/"

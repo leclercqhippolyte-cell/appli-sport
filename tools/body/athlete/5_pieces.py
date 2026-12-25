@@ -22,7 +22,7 @@ def proxy(path):
     h=mhload.load_proxy(PX+path+'.json'); P=((h['w'][:,:,None]*Vd[h['ref']]).sum(1)+h['off']-[0,B['fl'],0])*.1
     F,U=tris(h['faces']); w=(np.clip(h['w'],0,None)[:,:,None]*W[h['ref']]).sum(1); w/=w.sum(1,keepdims=True)+1e-9; return h,P,F,U,w
 # --- chaussures (la semelle descend sous le pied nu : le décalage est donné à l'appli)
-h,P,F,U,w=proxy('clothes/shoes05/shoes05'); sole=-P[:,1].min(); parts['shoes']=(P,F,U,h['uvs'],w); shoe=P
+h,P,F,U,w=proxy('clothes/shoes05/shoes05'); sole=-P[:,1].min(); P=P+normals(P,F)*.0025*np.clip((P[:,1]-.08)/.05,0,1)[:,None]; parts['shoes']=(P,F,U,h['uvs'],w); shoe=P
 dele=json.load(open(PX+'clothes/shoes05/shoes05.json'))['metadata']['deleteVerts']
 # --- short : enveloppe « tights » de MakeHuman, écartée du corps et lissée
 F,U=tris(sel('helper-tights')); hip,knee=H[ix['thigh.L']],H[ix['shin.L']]; waist=hip[1]+.095; hem=hip[1]-.50*(hip[1]-knee[1])
