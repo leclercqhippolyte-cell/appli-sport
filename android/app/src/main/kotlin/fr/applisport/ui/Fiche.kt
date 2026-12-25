@@ -208,9 +208,9 @@ private fun Scene(p: Pilote, x: Exercice, s: Scene3D, champ: Color) {
         Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 44.dp)) {
             val exo = s.exo
             if (exo != null) {
-                val az = s.repere?.azimut ?: exo.angle.az
+                val ici by remember(exo) { derivedStateOf { (s.repere?.azimut ?: exo.angle.az).let { az -> exo.angles.firstOrNull { abs(Vue3D.ecart(az, it.az)) < 12f } } } }
                 Row(Modifier.align(Alignment.Center).padding(horizontal = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
-                    for (a in exo.angles) Puce(a.nom, abs(Vue3D.ecart(az, a.az)) < 12f) { s.vue?.tourneVers(a.az, a.el) }
+                    for (a in exo.angles) Puce(a.nom, a == ici) { s.vue?.tourneVers(a.az, a.el) }
                 }
                 BoutonIcone(if (s.pause) Ic.LIRE else Ic.PAUSE, if (s.pause) "Lancer l'animation" else "Mettre l'animation en pause", Modifier.align(Alignment.CenterEnd).padding(end = 4.dp), trait = 3f) { s.vue?.bascule() }
             }
@@ -334,7 +334,7 @@ private fun Mesures(exo: Exo3D, s: Scene3D, modifier: Modifier) {
             }
             poses += Rect(x - 3 * un, y, x + w + 3 * un, y + h)
             drawText(t, Color.White.copy(alpha = vu), Offset(x, y), drawStyle = Stroke(5 * un, join = StrokeJoin.Round))
-            drawText(t, Nuit.copy(alpha = vu), Offset(x, y))
+            drawText(t, Nuit.copy(alpha = vu), Offset(x, y), drawStyle = androidx.compose.ui.graphics.drawscope.Fill)
         }
     }
 }

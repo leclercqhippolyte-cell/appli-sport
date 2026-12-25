@@ -164,6 +164,15 @@ class Vue3D(context: Context, val id: String, sombre: Boolean) : TextureView(con
             override fun onResized(width: Int, height: Int) = Unit
         }
         surface.attachTo(this)
+        // l'image fixe ne s'efface qu'une fois la première image 3D vraiment à l'écran
+        surfaceTextureListener?.let { l ->
+            surfaceTextureListener = object : SurfaceTextureListener by l {
+                override fun onSurfaceTextureUpdated(t: android.graphics.SurfaceTexture) {
+                    l.onSurfaceTextureUpdated(t)
+                    if (premiere) { premiere = false; surPremiereImage() }
+                }
+            }
+        }
         if (moteur.vue === this) reprend()
     }
 
@@ -211,10 +220,6 @@ class Vue3D(context: Context, val id: String, sombre: Boolean) : TextureView(con
         s.regarde(az, el, zoom, dx, dy, width, height)
         moteur.renderer.render(s.view)
         moteur.renderer.endFrame()
-        if (premiere) {
-            premiere = false
-            surPremiereImage()
-        }
         surImage(Repere(f, s.projection(), s.regard.copyOf(), az))
     }
 
