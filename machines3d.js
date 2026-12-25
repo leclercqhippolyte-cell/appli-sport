@@ -268,8 +268,8 @@
   const TV = [0, 0, 1.05], TVV = [["face", "Face", 0, 8], ["34", "3/4", -130, 8], ["profil", "Profil", -90, 8], ["dos", "Dos", 180, 8]]; // tirage vertical
   X["tirage-vertical"] = {
     fam: "seat", drive: prise("tirage-vertical", TV),
-    A: { m: 0, barre: [1.58, 0.22], sh: 0.375, lean: 0, fz: 0.42, fy: 0, st: 0.2, nod: -12, sz: -0.0425, a: { e: [1, 0, -0.1], p: [0, -0.5, 1], d: [0, 1, 0.5], grip: "barre", shrug: 1 } },
-    B: { m: 1, barre: [0.975, 0.14], sh: 0.375, lean: -10, fz: 0.42, fy: 0, st: 0.2, nod: -6, sz: -0.0425, a: { e: [0.7, -1, -0.2], p: [0, -0.4, 1], d: [0, 1, 0.4], grip: "barre", shrug: 0 } },
+    A: { m: 0, barre: [1.58, 0.22], sh: 0.385, lean: 0, fz: 0.495, fy: 0, st: 0.2, nod: -12, sz: -0.0575, a: { e: [1, 0, -0.1], p: [0, -0.5, 1], d: [0, 1, 0.5], grip: "barre", shrug: 1 } },
+    B: { m: 1, barre: [0.975, 0.14], sh: 0.385, lean: -10, fz: 0.495, fy: 0, st: 0.2, nod: -6, sz: -0.0575, a: { e: [0.7, -1, -0.2], p: [0, -0.4, 1], d: [0, 1, 0.4], grip: "barre", shrug: 0 } },
     props: [["machine", "tirage-vertical", { pos: TV }]], zt: ["dos-larg"], zs: ["biceps", "dos-ep", "delt-post"], view: "34", views: TVV,
     tech: { mark: { at: "pec-haut", txt: "Tirez la barre jusqu'au haut des pectoraux", short: "Haut des pectoraux", tick: true }, flare: "L", push: "h", pull: true }
   };
@@ -373,7 +373,7 @@
   const CB = [0, 0, -0.095], ET = [0, 0, -0.095]; // biceps et triceps au pupitre
   X["curl-machine"] = {
     fam: "seat", drive: prise("curl-biceps", CB),
-    A: { m: 0.35, sh: 0.61, lean: 28, fz: 0.33, st: 0.18, nod: 10, sz: -0.1, a: { e: [0.1, -1, 0.2], p: [0, 0.8, 0.6], d: [0, -0.6, 0.8], grip: "machine", shrug: 0.4 } },
+    A: { m: 0.5, sh: 0.61, lean: 28, fz: 0.33, st: 0.18, nod: 10, sz: -0.1, a: { e: [0.1, -1, 0.2], p: [0, 0.8, 0.6], d: [0, -0.6, 0.8], grip: "machine", shrug: 0.4 } },
     B: { m: 1, sh: 0.61, lean: 28, fz: 0.33, st: 0.18, nod: 10, sz: -0.1, a: { e: [0.1, -1, 0.2], p: [0, 0.2, -1], d: [0, 1, 0.2], grip: "machine", shrug: 0.4 } },
     props: [["machine", "curl-biceps", { pos: CB }]], view: "34", views: cote(-52)
   };
@@ -418,7 +418,7 @@
   const CH = [0, 0, 0.3]; // chest press classique, bras suspendus à un axe au-dessus de la tête
   X["chest-press"] = {
     fam: "seat", drive: prise("chest-press-haut", CH),
-    A: { m: 0.22, sh: 0.61, lean: -8, ptilt: -8, nod: 22, st: 0.15, fz: 0.4, sz: 0.0675, a: { e: [0.9, -1, -0.2], p: [0, -0.8, 1], d: [0, 1, 0.8], grip: "machine", shrug: 0.2, prot: 0.2 } },
+    A: { m: 0.45, sh: 0.61, lean: -8, ptilt: -8, nod: 22, st: 0.15, fz: 0.4, sz: 0.0675, a: { e: [0.9, -1, -0.2], p: [0, -0.8, 1], d: [0, 1, 0.8], grip: "machine", shrug: 0.2, prot: 0.2 } },
     B: { m: 1.25, sh: 0.61, lean: -8, ptilt: -8, nod: 22, st: 0.15, fz: 0.4, sz: 0.0675, a: { e: [1, -0.8, -0.1], p: [0, -0.8, 1], d: [0, 1, 0.8], grip: "machine", shrug: 0.2, prot: 1 } },
     props: [["machine", "chest-press-haut", { pos: CH }]], view: "34", views: cote(-52),
     tech: { mark: { at: "pec-mil", to: "L", txt: "Réglez le siège : poignées à hauteur du milieu de la poitrine", short: "Milieu de la poitrine" }, flare: "L", flareK: 0.35, push: "h" }
@@ -457,8 +457,8 @@
     const RH = [0, 0, -0.04]; // rowing haut
     X["rowing-haut"] = {
       fam: "seat", drive: prise("rowing-haut", RH),
-      A: { m: 0.4, sh: 0.595, lean: 16, fz: 0.4, st: 0.17, nod: -14, sz: 0, a: { e: [1, -0.7, 0], p: [0, -0.5, 1], d: [0, 1, 0.5], grip: "machine", shrug: 1, prot: 1 } },
-      B: { m: 1, sh: 0.595, lean: -2, fz: 0.4, st: 0.17, nod: -4, sz: 0, a: { e: [0.7, -1, -0.8], p: [0, -0.6, 1], d: [0, 1, 0.6], grip: "machine", shrug: 0.1, prot: 0 } },
+      A: { m: 0.4, sh: 0.61, lean: 16, fz: 0.4, st: 0.17, nod: -14, sz: 0, a: { e: [1, -0.7, 0], p: [0, -0.5, 1], d: [0, 1, 0.5], grip: "machine", shrug: 1, prot: 1 } },
+      B: { m: 1, sh: 0.61, lean: -2, fz: 0.4, st: 0.17, nod: -4, sz: 0, a: { e: [0.7, -1, -0.8], p: [0, -0.6, 1], d: [0, 1, 0.6], grip: "machine", shrug: 0.1, prot: 0 } },
       props: [["machine", "rowing-haut", { pos: RH }]], view: "34", views: [["face", "Face", 0, 10], ["34", "3/4", 58, 12], ["profil", "Profil", 90, 8], ["dos", "Dos", 180, 10]],
       tech: { push: "h", pull: true, flare: "L" }
     };
@@ -574,8 +574,8 @@
     const LCA = { G: [0.2, 1.115, 0.435], wf: true, e: [0.6, -1, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "machine", shrug: 0.3 };
     X["leg-curl-debout"] = {
       fam: "stand",
-      A: { m: 0, lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1 }, lR: { A: [0.1, 0.11, -0.02], fq: [8, 0, 0], kp: [0, 0, 1] }, a: LCA },
-      B: { m: 0.95, lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1 }, lR: { A: [0.1, 0.6, -0.4], fq: [96, 0, 0], kp: [0, -0.2, 1] }, a: LCA },
+      A: { m: 0, at: [0, 0, -0.05], lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1, z: 0.05 }, lR: { A: [0.1, 0.11, 0.03], fq: [8, 0, 0], kp: [0, 0, 1] }, a: LCA },
+      B: { m: 0.95, at: [0, 0, -0.05], lean: 16, ptilt: 10, nod: -8, lL: { st: 0.1, z: 0.05 }, lR: { A: [0.1, 0.6, -0.4], fq: [96, 0, 0], kp: [0, -0.2, 1] }, a: LCA },
       props: [["machine", "leg-curl-debout"]], view: "profil", views: "up", tech: { knee: true }
     };
     // ---------- fin du lot 7 ----------

@@ -349,7 +349,7 @@
 
   X["curl-halteres"] = {
     fam: "stand", alt: true,
-    A: { a: { c: [12, 0.2, -1, 0.04], e: [0.05, -0.1, -1], p: "sup", grip: "handle" } },
+    A: { a: { c: [12, 0.22, -1, 0.05], e: [0.05, -0.1, -1], p: "sup", grip: "handle" } },
     B: { a: { c: [128, 0.06, -1, 0.18], e: [0.05, -0.1, -1], p: "sup", grip: "handle", shrug: 0 } },
     props: [["db", "L"], ["db", "R"]], zt: ["biceps"], zs: ["avbras"], view: "34",
     tech: { flare: "L" }
