@@ -55,8 +55,17 @@
     const ks = spec.alt ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
     let prev = null; const ecarts = [], pt = v3();
     const pos = F.mesh.geometry.attributes.position, pas = 7;
+    // os qui se retourne d'un coup entre deux instants voisins
+    const avant = {};
+    for (let i = 0; i <= 24; i++) {
+      st.set(i / 24);
+      let pire = 45, os = "";
+      for (const n in F.ix) { const q = F.Qw[F.ix[n]], t = avant[n] ? q.angleTo(avant[n]) * D : 0; if (t > pire + 1) { pire = t; os = n; } avant[n] = q.clone(); }
+      if (os) note("saut", pire, `${os} tourne de ${pire.toFixed(0)}° en 1/24 du mouvement`, (i / 24).toFixed(2));
+    }
+    st.set(0.01); // la scène est déjà en k = 0 : sans ce détour, la première pose ne serait pas relevée
     for (const k of ks) {
-      st.set(-1e-9 + k + 1e-9);
+      st.set(k);
       const qc = F.Qw[F.ix.spine01], qci = qc.clone().invert(), qp = F.Qw[F.ix.pelvis], qpi = qp.clone().invert();
       const up = q => v3(0, 1, 0).applyQuaternion(q);
       const dos = ang(up(qp), up(qc)); if (dos > 45) note("dos", dos, `dos plié de ${dos.toFixed(0)}° entre bassin et buste`, k);
@@ -194,12 +203,13 @@
         for (let i = 0; i < n; i += 3) {
           for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(P, I ? I.getX(i + j) : i + j).applyMatrix4(m.matrixWorld);
           let hors = false; for (const a of ["x", "y", "z"]) { const q = "xyz".indexOf(a); if (Math.min(v[0][a], v[1][a], v[2][a]) > hi[q] || Math.max(v[0][a], v[1][a], v[2][a]) < lo[q]) hors = true; } if (hors) continue;
-          const N = Math.max(1, Math.min(60, Math.ceil(Math.max(v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[2].distanceTo(v[0])) / pas)));
-          for (let x = 0; x <= N; x++) for (let y = 0; y <= N - x; y++) {
-            w.copy(v[0]).multiplyScalar(x / N).addScaledVector(v[1], y / N).addScaledVector(v[2], (N - x - y) / N);
+          const D = Math.max(1, Math.min(60, Math.ceil(Math.max(v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[2].distanceTo(v[0])) / pas)));
+          for (let x = 0; x <= D; x++) for (let y = 0; y <= D - x; y++) {
+            w.copy(v[0]).multiplyScalar(x / D).addScaledVector(v[1], y / D).addScaledVector(v[2], (D - x - y) / D);
             const c = Math.round(w.x / 0.008) + "," + Math.round(w.y / 0.008) + "," + Math.round(w.z / 0.008) + m.id; if (vus.has(c)) continue; vus.add(c);
             if (!dedans(w.x, w.y, w.z)) continue;
             const [d, j] = proche(w.x, w.y, w.z); if (j < 0 || d < seuil) continue;
+            if ((w.x - S[j * 3]) * N[j * 3] + (w.y - S[j * 3 + 1]) * N[j * 3 + 1] + (w.z - S[j * 3 + 2]) * N[j * 3 + 2] > 0) continue; // du côté extérieur de la peau la plus proche
             const e = os[j].join(" ").trim() + "|" + (m.name || gp.name || m.geometry.type) + "#" + coul;
             if (!out[e] || d > out[e].d) out[e] = { d, k, p: [w.x, w.y, w.z].map(q => +q.toFixed(2)) };
           }

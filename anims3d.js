@@ -349,14 +349,14 @@
 
   X["curl-halteres"] = {
     fam: "stand", alt: true,
-    A: { a: { c: [12, 0.08, -1, 0.04], e: [0.05, -0.1, -1], p: "sup", grip: "handle" } },
+    A: { a: { c: [12, 0.2, -1, 0.04], e: [0.05, -0.1, -1], p: "sup", grip: "handle" } },
     B: { a: { c: [128, 0.06, -1, 0.18], e: [0.05, -0.1, -1], p: "sup", grip: "handle", shrug: 0 } },
     props: [["db", "L"], ["db", "R"]], zt: ["biceps"], zs: ["avbras"], view: "34",
     tech: { flare: "L" }
   };
   X["elev-lat"] = {
     fam: "stand",
-    A: { lean: 6, a: { r: [17, 50, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle" }, sq: 0.02 },
+    A: { lean: 6, a: { r: [20, 50, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle" }, sq: 0.02 },
     B: { lean: 6, a: { r: [88, 20, 0.54], e: [0, 0.35, -1], p: [0, -1, 0.15], grip: "handle", shrug: 0.8 }, sq: 0.02 },
     props: [["db", "L"], ["db", "R"]], zt: ["delt-lat"], zs: ["delt-ant", "traps"], view: "face",
     tech: { flare: "L", mark: { at: "epaules", txt: "Montez les mains jusqu'à la hauteur des épaules, pas plus haut", short: "Hauteur des épaules", span: 0.8 } }
