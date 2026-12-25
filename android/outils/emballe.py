@@ -97,17 +97,39 @@ for g, (s, c) in enumerate(J["groups"]):
         t = affine(t)
     groupes.append([sum(map(len, I)), t.size])
     I.append(t.ravel())
-o4 = np.argsort(-W, 1, kind="stable")[:, :4]
-w4 = np.take_along_axis(W, o4, 1)
-w4 = np.round(w4 / w4.sum(1, keepdims=True) * 255).astype(int)
-w4[:, 0] += 255 - w4.sum(1)
+# seulement les sommets dessinés : la peau cachée par les vêtements est laissée de côté
+gardes, tous = np.unique(np.concatenate(I), return_inverse=True)
+pos, nor, tan, uv, W, oeil = (x[gardes] for x in (pos, nor, tan, uv, W, oeil))
 couleur = np.c_[np.round(oeil * 255), np.full(len(pos), 255)]
-ecrit("corps.vtx", entrelace(pos.astype("<f4"), quaternions(nor, tan[:, :3], tan[:, 3]), np.round(np.clip(uv, 0, 1) * 65535).astype("<u2"),
-                             o4.astype("u1"), w4.astype("u1"), couleur.astype("u1")))
-ecrit("corps.idx", np.concatenate(I).astype("<u4").tobytes())
-scene["corps"] = {"sommets": len(pos), "indices": int(sum(map(len, I))), "groupes": groupes, "os": len(J["bones"])}
-print("personnage", len(pos), "sommets", sum(map(len, I)) // 3, "triangles")
-for f in ("skin.jpg", "hair.png", "zones.png", "normal.png"):
+
+
+def sommets(pos, nor, tan, uv, W, couleur):
+    o4 = np.argsort(-W, 1, kind="stable")[:, :4]
+    w4 = np.take_along_axis(W, o4, 1)
+    w4 = np.round(w4 / w4.sum(1, keepdims=True) * 255).astype(int)
+    w4[:, 0] += 255 - w4.sum(1)
+    return entrelace(pos.astype("<f4"), quaternions(nor, tan[:, :3], tan[:, 3]), np.round(np.clip(uv, 0, 1) * 65535).astype("<u2"),
+                     o4.astype("u1"), w4.astype("u1"), couleur.astype("u1"))
+
+
+corps = sommets(pos, nor, tan, uv, W, couleur)
+
+# ---------- tenue (3d/accessoires.*) : même squelette, rangée à la suite ----------
+A = json.load(open(os.path.join(WEB, "accessoires.json")))
+abuf = open(os.path.join(WEB, "accessoires.bin"), "rb").read()
+na = A["verts"]
+lis = lambda k, t, d: np.frombuffer(abuf, t, na * d, A["layout"][k][0]).reshape(na, d).astype(np.float64)  # noqa: E731
+a0, a1 = np.array(A["bbox"])
+Wa = np.zeros((na, len(J["bones"])))
+np.add.at(Wa, (np.arange(na)[:, None], lis("ji", "u1", 4).astype(int)), lis("jw", "u1", 4) / 255)
+tenue = sommets(a0 + (a1 - a0) * lis("pos", "<u2", 3) / 65535, unit(lis("nor", "i1", 3)), lis("tan", "i1", 4) / 127, lis("uv", "<u2", 2) / 65535, Wa, np.full((na, 4), 255))
+ia = np.frombuffer(abuf, "<u2", A["layout"]["index"][1] // 2, A["layout"]["index"][0]).astype(np.int64)
+ecrit("corps.vtx", corps + tenue)
+ecrit("corps.idx", np.r_[tous.ravel(), ia + len(pos)].astype("<u4").tobytes())
+scene["corps"] = {"sommets": len(pos) + na, "indices": len(tous.ravel()) + len(ia), "groupes": groupes, "os": len(J["bones"]),
+                  "tenue": {g["nom"]: [g["debut"] + len(tous.ravel()), g["nombre"]] for g in A["groupes"]}}
+print("personnage", len(pos), "+", na, "sommets", (len(tous.ravel()) + len(ia)) // 3, "triangles")
+for f in ("skin.jpg", "hair.png", "zones.png", "normal.png", "accessoires.webp", "accessoires-zones.png"):
     ecrit(f, open(os.path.join(WEB, f), "rb").read())
 
 # ---------- exercices : place des os et des pièces, matériel dessiné par le code, cadrage, données techniques ----------
@@ -179,7 +201,7 @@ for f in sorted(glob.glob(os.path.join(POSES, "*.json"))):
             for k in [k for k, v in e.items() if v is None or v == []]:
                 del e[k]
     J = {"n": n, "alterne": D["alterne"], "tailles": [len(b) for b in blocs], "lots": lots, "geo": geo, "palette": D["palette"], "nuage": [mm(p) for p in P],
-         "buste": D["buste"], "cibles": D["cibles"], "secondaires": D["secondaires"], "vues": D["vues"], "vue": D["vue"], "allonge": D["allonge"],
+         "buste": D["buste"], "cibles": D["cibles"], "secondaires": D["secondaires"], "vues": D["vues"], "vue": D["vue"], "allonge": D["allonge"], "ceinture": D["ceinture"],
          "machines": D["machines"], "sols": D["sols"], "legende": D["legende"], "mesures": D["mesures"]}
     ecrit(f"exos/{D['id']}.bin", b"".join(blocs))
     t = json.dumps(J, ensure_ascii=False, separators=(",", ":")).encode()

@@ -12,6 +12,7 @@ val cle = providers.environmentVariable("APPLI_SPORT_CLE").orNull?.let(::file)
 android {
     namespace = "fr.applisport"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "fr.applisport.app"

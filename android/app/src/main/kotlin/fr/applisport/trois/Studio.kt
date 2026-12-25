@@ -39,8 +39,8 @@ class BaseStudio(l: Lecteur3D) {
     val triangles = l.tampon("3d/corps.idx")
     val studio = l.json("3d/studio.json")
     val reflets = l.tampon("3d/studio.bin")
-    val images = listOf("skin.jpg", "hair.png", "zones.png", "normal.png", "grain-cuir.png", "grain-peau.png", "grain-toile.png").associateWith { l.image("3d/$it") }
-    val materiaux = listOf("peau", "yeux", "cheveux", "machine", "machine-estompee", "sol", "contact").associateWith { l.tampon("materiaux/$it.filamat") }
+    val images = listOf("skin.jpg", "hair.png", "zones.png", "normal.png", "grain-cuir.png", "grain-peau.png", "grain-toile.png", "accessoires.webp", "accessoires-zones.png").associateWith { l.image("3d/$it") }
+    val materiaux = listOf("peau", "tenue", "yeux", "cheveux", "machine", "machine-estompee", "sol", "contact").associateWith { l.tampon("materiaux/$it.filamat") }
 }
 
 /** Scène Filament : personnage, matériel de l'exercice montré, lumière et caméra. À n'utiliser que depuis le fil d'affichage. */
@@ -63,6 +63,8 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
     private val nOs = base.corps.getInt("os")
     private val os = FloatArray(nOs * 8)
     private lateinit var peau: MaterialInstance
+    private lateinit var tenue: MaterialInstance
+    private var ceinture = 0
     private val corps = personnage()
 
     private val opaque = materiau("machine")
@@ -130,15 +132,22 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
         val yeux = materiau("yeux").createInstance()
         val cheveux = materiau("cheveux").createInstance().apply { setParameter("couleur", texture(image("hair.png"), couleur = true), lisse) }
 
-        val e = entites.create()
-        val b = RenderableManager.Builder(3).boundingBox(Box(0f, 1f, 0f, 1.4f, 1.4f, 1.4f)).culling(false)
-            .skinning(nOs).castShadows(true).receiveShadows(true)
-        val groupes = base.corps.getJSONArray("groupes")
-        listOf(peau, yeux, cheveux).forEachIndexed { i, m ->
-            val (debut, nombre) = groupes.getJSONArray(i).entiers()
-            b.material(i, m).geometry(i, PrimitiveType.TRIANGLES, sommets, triangles, debut, nombre)
+        tenue = materiau("tenue").createInstance().apply {
+            setParameter("couleur", texture(image("accessoires.webp"), couleur = true), lisse)
+            setParameter("toile", texture(image("grain-toile.png"), couleur = false), lisse)
+            setParameter("zones", texture(image("accessoires-zones.png"), couleur = false, reduites = false), net)
         }
-        b.build(engine, e)
+        fun entite(parts: List<Pair<MaterialInstance, IntArray>>): Int {
+            val e = entites.create()
+            val b = RenderableManager.Builder(parts.size).boundingBox(Box(0f, 1f, 0f, 1.4f, 1.4f, 1.4f)).culling(false).skinning(nOs).castShadows(true).receiveShadows(true)
+            parts.forEachIndexed { i, (m, t) -> b.material(i, m).geometry(i, PrimitiveType.TRIANGLES, sommets, triangles, t[0], t[1]) }
+            b.build(engine, e)
+            return e
+        }
+        val groupes = base.corps.getJSONArray("groupes")
+        val habits = base.corps.getJSONObject("tenue")
+        ceinture = entite(listOf(tenue to habits.getJSONArray("ceinture").entiers())) // réservée à quelques exercices
+        val e = entite(listOf(peau, yeux, cheveux).mapIndexed { i, m -> m to groupes.getJSONArray(i).entiers() } + habits.keys().asSequence().filter { it != "ceinture" }.map { tenue to habits.getJSONArray(it).entiers() })
         scene.addEntity(e)
         return e
     }
@@ -173,7 +182,9 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
         val muscles = FloatArray(32 * 4) // x = ciblé, y = secondaire
         for (z in e.secondaires) muscles[z * 4 + 1] = 1f
         for (z in e.cibles) { muscles[z * 4] = 1f; muscles[z * 4 + 1] = 0f }
-        peau.setParameter("muscles", MaterialInstance.FloatElement.FLOAT4, muscles, 0, 32)
+        for (m in listOf(peau, tenue)) m.setParameter("muscles", MaterialInstance.FloatElement.FLOAT4, muscles, 0, 32)
+        scene.remove(ceinture)
+        if (e.ceinture) scene.addEntity(ceinture)
 
         val ombres = HashMap<Machine?, Texture>().apply { put(null, blanc) }
         val pleins = HashMap<Machine?, MaterialInstance>()
@@ -363,6 +374,7 @@ class Studio(private val engine: Engine, fichiers: BaseStudio) {
             for (c in 0..3) os[j * 8 + c] *= n
         }
         rendus.setBonesAsQuaternions(rendus.getInstance(corps), os, nOs)
+        if (e.ceinture) rendus.setBonesAsQuaternions(rendus.getInstance(ceinture), os, nOs)
         for (x in pieces) x.lot.places?.let { if (it.size > 12) place(x, it, i, i + 1, u) }
     }
 

@@ -94,7 +94,7 @@ function prepare() {
     const ZN = B.J.zones, ix = l => l.map(n => ZN.indexOf(n) + 1), e = EXERCISES.find(x => x.id === id);
     const r = {
       id, n: ks.length, alterne: !!spec.alt, os: f32(os), nuage: f32(nuage), buste: new T.Vector3(0, 0, 1).applyQuaternion(F.Qw[F.ix.spine02]).toArray(),
-      cibles: ix(spec.zt || [e.z]), secondaires: ix(spec.zs || e.s), vues: st.views, vue: (st.views.find(q => q[0] === spec.view) || st.views[1])[0], allonge: spec.fam === "lie",
+      cibles: ix(spec.zt || [e.z]), secondaires: ix(spec.zs || e.s), vues: st.views, vue: (st.views.find(q => q[0] === spec.view) || st.views[1])[0], allonge: spec.fam === "lie", ceinture: F.tenue.geometry.groups.length > 4,
       machines: window.enCours, sols, palette, ceinture: spec.ceinture ?? null, spec: spec.accessoires ?? null,
       lots: [...lots.values()].map(l => ({ ...l, M: l.M && f32(l.M.flat()), ...(l.P && { P: f32(l.P), N: f32(l.N), C: b64(new Uint8Array(l.C)), I: b64(new Uint32Array(l.I)) }) })),
       legende: View3D.legendItems(id), mesures: tech.items.map((it, i) => ({ cle: it.key, etapes: mesures[i] }))
