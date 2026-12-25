@@ -333,30 +333,6 @@
     st.add(cushion(0.3, 0.62, 0.08, v3(0, 1.24, zb + 0.08), 0, pad, 0.03));
     st.add(oval(v3(-0.3, 0.9, zb), v3(0.3, 0.9, zb), 0.06, 0.06, k, v3(0, 1, 0)));
   };
-  // machine d'assistance (tractions, dips) : tour orange derrière, coussin pour les genoux qui suit les genoux
-  PROPS.assist = (c, o = {}) => {
-    const zt = o.zt ?? -0.62, st = c.stat, F = c.F;
-    st.add(tower(0, zt, 2.3, Math.PI, { o: c.fade(MAT.orange, "dos"), k: c.fade(MAT.black, "dos"), s: c.fade(MAT.stack, "dos"), g: c.fade(MAT.panel, "dos"), y: c.fade(MAT.knob, "dos") }));
-    const k = MAT.black, yT = 2.22;
-    for (const s of [-1, 1]) {
-      st.add(oval(v3(s * 0.42, 0.04, zt + 0.12), v3(s * 0.42, yT, zt + 0.12), 0.08, 0.08, k));
-      st.add(oval(v3(s * 0.42, yT, zt + 0.12), v3(s * 0.42, yT, zt + 0.62), 0.07, 0.07, k, v3(1, 0, 0)));
-      st.add(rod(v3(s * 0.42, yT, zt + 0.62), v3(s * 0.62, yT - 0.06, zt + 0.66), 0.017, MAT.rubber));
-      st.add(oval(v3(s * 0.42, 1.25, zt + 0.12), v3(s * 0.26, 1.25, zt + 0.7), 0.06, 0.06, k, v3(1, 0, 0)));
-      st.add(rod(v3(s * 0.26, 1.25, zt + 0.55), v3(s * 0.26, 1.25, zt + 0.78), 0.018, MAT.rubber));
-      st.add(oval(v3(s * 0.42, 0.035, zt - 0.2), v3(s * 0.42, 0.035, zt + 0.95), 0.1, 0.06, k, v3(1, 0, 0)));
-      st.add(box(0.1, 0.03, 0.2, k, v3(s * 0.2, 0.3, zt + 0.7)));
-    }
-    st.add(oval(v3(-0.42, yT, zt + 0.12), v3(0.42, yT, zt + 0.12), 0.07, 0.07, k, v3(0, 1, 0)));
-    // coussin des genoux sur son bras mobile
-    const pad = cushion(0.42, 0.09, 0.3, v3(), 0, MAT.pad, 0.035), arm = Rod(0.04, MAT.black);
-    c.dyn.add(pad, arm);
-    return () => {
-      const kn = mid(F.P("shin.L"), F.P("shin.R")), y = kn.y - 0.09;
-      pad.position.set(0, y - 0.045, kn.z - 0.08);
-      arm.set(v3(0, y - 0.09, kn.z - 0.08), v3(0, y - 0.09, zt + 0.18));
-    };
-  };
   // barres parallèles (dips) : deux barres horizontales sur poteaux
   PROPS.dipbars = (c, o = {}) => {
     const y = o.y ?? 1.22, x = o.x ?? 0.27, z0 = o.z0 ?? -0.4, z1 = o.z1 ?? 0.36, st = c.stat, k = MAT.black;
@@ -1039,22 +1015,6 @@
     props: [["dipbars"]], view: "profil", views: "up",
     tech: { torso: "v", flare: "L" }
   };
-  // machine d'assistance : à genoux sur l'appui
-  const kneel = (y, z) => ({ A: [0.1, y, z], fq: [70, 0, 0], kp: [0, -0.2, 1] });
-  X["tractions-assistees"] = {
-    fam: "stand",
-    A: { at: [0, 0.155, -0.03], nod: -4, l: kneel(0.65, -0.46), a: { G: [0.52, 2.19, 0.02], ...PRON, shrug: 0.7 } },
-    B: { at: [0, 0.6, -0.03], lean: -10, nod: -10, l: kneel(1.095, -0.46), a: { G: [0.52, 2.19, 0.02], ...PRON, e: [1, -0.6, 0], shrug: 0.3, prot: 0 } },
-    props: [["assist"]], view: "34", views: "up",
-    tech: { flare: "L", torso: "v" }
-  };
-  X["dips-assistes"] = {
-    fam: "stand",
-    A: { at: [0, 0.422, -0.066], lean: 15, ptilt: 6, nod: 6, l: kneel(0.93, -0.51), a: { ...DIPG, G: [0.26, 1.25, 0.05], e: [0.35, 0, -1], shrug: 0, prot: 0.3 } },
-    B: { at: [0, 0.212, 0.036], lean: 30, ptilt: 14, nod: 10, l: kneel(0.72, -0.41), a: { ...DIPG, G: [0.26, 1.25, 0.05], e: [0.35, 0, -1], shrug: 0.3, prot: 0 } },
-    props: [["assist"]], view: "profil", views: "up",
-    tech: { torso: "v", flare: "L" }
-  };
 
   // =====================================================================================================
   // ---------- machines guidées (salles Basic-Fit) : tours de charge orange, cadres et bras noirs ----------
@@ -1110,13 +1070,6 @@
   const stackT = (c, x, z, rot, mode, axis, h = 1.95) => c.stat.add(tower(x, z, h, rot, mode ? fadeSet(c, mode, axis) : {}));
 
   // développés à la machine : même machine que le développé convergent (bras qui pivotent en bas)
-  X["chest-press"] = {
-    fam: "seat",
-    A: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.15, -0.2, 0.08], e: [0.72, -0.58, -0.42], p: [0, -0.1, 1], d: [0, 1, 0.15], grip: "handle", shrug: 0.2, prot: 0.3 } },
-    B: { sh: 0.45, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.11, -0.17, 0.47], e: [1, -0.7, -0.1], p: [0, -0.3, 1], d: [0, 1, 0.3], grip: "handle", shrug: 0.2, prot: 1 } },
-    props: [["press"]], view: "34", views: "gauche",
-    tech: { mark: { at: "pec-mil", to: "L", txt: "Réglez le siège : poignées à hauteur du milieu de la poitrine", short: "Milieu de la poitrine" }, flare: "L", flareK: 0.35, push: "h" }
-  };
   X["dd-machine"] = {
     fam: "seat",
     A: { sh: 0.5, lean: -8, fz: 0.36, st: 0.17, a: { h: [0.15, -0.3, 0.07], e: [0.6, -0.75, -0.4], p: [0, -0.3, 1], d: [0, 1, 0.3], grip: "handle", shrug: 0.1, prot: 0.3 } },
@@ -1252,13 +1205,6 @@
     B: { sh: 0.47, lean: -8, fz: 0.32, st: 0.16, nod: -6, a: { h: [0.1, 0.0, 0.12], e: [0.4, -1, -0.6], p: [-1, 0, 0], d: [0, 0.5, 0.85], grip: "handle", shrug: 0.1, prot: 0 } },
     props: [["rowM", { thigh: true, py: 1.45 }]], view: "34", views: "dos34",
     tech: { push: "h", pull: true, flare: "L" }
-  };
-  X["tirage-convergent"] = {
-    fam: "seat",
-    A: { sh: 0.47, lean: -6, fz: 0.3, st: 0.16, nod: -12, a: { h: [0.3, 0.44, 0.05], e: [1, 0, -0.1], p: [0, 0.3, 1], d: [0, 1, -0.1], grip: "handle", shrug: 1 } },
-    B: { sh: 0.47, lean: -14, fz: 0.3, st: 0.16, nod: -6, a: { h: [0.3, 0.0, 0.05], e: [0.6, -1, -0.4], p: [0, 0.3, 1], d: [0, 1, -0.2], grip: "handle", shrug: 0, prot: 0 } },
-    props: [["rowM", { thigh: true, pz: 0.78 }]], view: "34", views: "dos34",
-    tech: { mark: { at: "epaules", txt: "Tirez jusqu'à ce que les mains arrivent près des épaules", short: "Hauteur des épaules", span: 0.8 }, flare: "L", push: "h", pull: true }
   };
   X["pullover-machine"] = {
     fam: "seat",

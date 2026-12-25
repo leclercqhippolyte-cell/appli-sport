@@ -108,17 +108,17 @@ class Tour:
         P("tour", plaque(ovale, 0.005, cb, eb, np.cross(nb, eb), ch=0.001), "orange", dens=0.7)
         P("tour", aplat([(-0.052, -0.006), (0.052, -0.006), (0.052, 0.006), (-0.052, 0.006)], cb + nb * 0.0032, eb, np.cross(nb, eb)), "blanc", dens=0.5)
 
-    def carenage(self, mat="fume"):
-        """Tôle galbée derrière la pile, tenue par des entretoises."""
+    def carenage(self, mat="fume", bas=0.100):
+        """Tôle galbée derrière la pile, tenue par des entretoises ; bas : hauteur de son bord inférieur."""
         def point(s, t):
             a = -0.305 + 0.61 * s
             r = max(0.0, abs(a) - 0.185)
             haut_ = 1.452 + self.haut - (0.12 - math.sqrt(max(0.0, 0.12 ** 2 - r * r)))
-            return self.loc(a, 0.100 + (haut_ - 0.100) * t, -0.072 - 0.150 * (1 - (a / 0.305) ** 2))
+            return self.loc(a, bas + (haut_ - bas) * t, -0.072 - 0.150 * (1 - (a / 0.305) ** 2))
 
         self.P("tour", surface(lambda s, t: point(1 - s, t), 18, 2, 0.005), mat, dens=0.45, lisse=60)
         for a in (-0.268, 0.268):
-            for y in (0.155, 0.668):
+            for y in (0.055 + bas, 0.568 + bas):
                 self.P("tour", cylindre(self.loc(a, y, -0.02), self.loc(a * 1.04, y, -0.098), 0.012, 8), "caoutchouc", dens=0.5)
 
     def gourde(self, s, y=1.180):

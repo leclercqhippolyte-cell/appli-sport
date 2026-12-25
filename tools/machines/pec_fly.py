@@ -3,7 +3,7 @@
     python tools/machines/pec_fly.py [dossier de sortie, 3d/machines par défaut] [--sans-ombres] [--blend fichier.blend]
 
 Formes et cotes relevées sur la photo d'Hippolyte, dont l'angle de prise de vue a été retrouvé à partir de la tour de
-charge ; le haut de la machine, hors du cadre, suit la hauteur du constructeur (204,3 cm). Origine : au sol, entre les
+charge ; le haut de la machine, hors du cadre, vient de l'image du catalogue Matrix (moyeux à doubles cames). Origine : au sol, entre les
 montants de la tour ; le pratiquant est assis vers z = 0,9 et regarde vers +z, dos à la tour (pec fly), ou vers la tour
 (oiseau). Demande le module bpy (pip install bpy) et Pillow.
 """
@@ -22,7 +22,7 @@ M = Machine("pec-fly")
 P = M.pose
 
 # ---------- tour de charge, derrière le siège ----------
-tour = Tour(M, (0, 0, 0), (0, 0, 1), haut=0.295)
+tour = Tour(M, (0, 0, 0), (0, 0, 1), haut=0.170)
 tour.arche(pieds=False)
 tour.socle(0.150, 0.158)
 tour.coiffe()
@@ -32,7 +32,7 @@ tour.pile()
 tour.fiche(-0.130, 0.945)
 for s in (-1, 1):
     P("tour", plaque(contour([(-0.075, -0.075), (0.075, -0.075), (0.075, 0.075), (-0.075, 0.075)], 0.03, 5), 0.012, (s * EC, 0.007, 0), Z, X), "orange")
-P("tour", balaye([(-EC, 1.262, 0), (EC, 1.262, 0)], rect(0.050, 0.062, 0.012), Y, (None, None)), "orange")
+P("tour", balaye([(-EC, 1.292, 0), (EC, 1.292, 0)], rect(0.050, 0.062, 0.012), Y, (None, None)), "orange")
 YA, ZA = tour.renvoi()
 # poulies jumelles vers les cames : une de chaque côté du câble de la pile
 for s in (-1, 1):
@@ -44,8 +44,8 @@ P("tour", plaque(quart + [EC, 0], 0.088, (0, 0, 0), X, Y, ch=0.004), "laque")
 
 # ---------- cadre du dossier : tube incliné qui se cintre au-dessus de la tête, relié à la tour ----------
 RC = 0.036
-cintre = [(0, 0.012, 0.840), (0, 0.932, 0.545), (0, 1.250, 0.443), (0, 1.392, 0.408), (0, 1.500, 0.398), (0, 1.600, 0.414), (0, 1.690, 0.468), (0, 1.755, 0.560), (0, 1.790, 0.680), (0, 1.798, 0.860)]
-cadre = P("cadre", tube(lisse(cintre, pas=7), RC, 18, (None, None)), "noir")
+cintre = [(0, 0.012, 0.840), (0, 0.932, 0.545), (0, 1.250, 0.443), (0, 1.420, 0.402), (0, 1.560, 0.400), (0, 1.670, 0.428), (0, 1.755, 0.505), (0, 1.798, 0.620), (0, 1.822, 0.760), (0, 1.838, 0.925)]
+cadre = P("cadre", tube(lisse(cintre, pas=7), RC, 18, (None, "dome")), "noir")
 P("cadre", balaye([(0, 1.300, 0.020), (0, 1.300, 0.430)], rect(0.050, 0.078, 0.010), Y, (None, None)), "noir")
 P("cadre", soudure(cadre, (0, 1.300, 0.330), Z, 0.034, ep=0.004), "noir", dens=0.4)
 patte = contour([(0.005, -0.046), (0.105, -0.046), (0.118, 0.010), (0.118, 0.034), (0.005, 0.034)], [0, 0.04, 0.02, 0.012, 0], 4)
@@ -61,12 +61,26 @@ for y in (0.140, 0.180):
     for s in (-1, 1):
         P("fixe", boulon((s * 0.032, y, 0.182), (s, 0, 0), 0.0095, 0.006), "acier", dens=0.6)
 
-# ---------- barre haute et moyeux des bras ----------
+# ---------- moyeux des bras : bandeau bas, cames à câble, grande tôle en huit au sommet ----------
 PX, PZ = 0.180, 0.860
-P("cadre", balaye([(-PX, 1.800, PZ), (PX, 1.800, PZ)], rect(0.072, 0.066, 0.014), Y, (None, None)), "noir")
-for s in (-1, 1):
-    P("cadre", tourne([(0, 0), (0.040, 0), (0.046, 0.005), (0.046, 0.104), (0.040, 0.112), (0, 0.112)], (s * PX, 1.738, PZ), Y, 22), "noir")
-    P("cadre", tube([(s * 0.068, YA + 0.050, -0.012), (s * (PX - 0.075), 1.722, PZ - 0.060)], 0.0035, 6), "caoutchouc", dens=0.3)
+
+
+def huit(r0, r1, creux):
+    """Contour en huit : un disque sur chaque moyeu (rayons r0 à droite, r1 à gauche), taille creusée entre les deux."""
+    n = 26
+    a0, a1 = math.acos((PX - 0.075) / r0) if r0 > PX - 0.075 else 0.6, math.acos((PX - 0.075) / r1) if r1 > PX - 0.075 else 0.6
+    g = [(PX + r1 * math.cos(a), r1 * math.sin(a)) for a in np.linspace(-math.pi + a1, math.pi - a1, n)]
+    d = [(-PX + r0 * math.cos(a), r0 * math.sin(a)) for a in np.linspace(a0, 2 * math.pi - a0, n)]
+    return np.array(g + [(0, creux)] + d + [(0, -creux)])
+
+
+P("cadre", plaque(contour(huit(0.082, 0.082, 0.046), 0.02, 3), 0.050, (0, 1.752, PZ), X, (0, 0, -1), ch=0.006), "noir")
+P("cadre", plaque(contour(huit(0.138, 0.120, 0.060), 0.03, 3), 0.009, (0, 1.900, PZ), X, (0, 0, -1), ch=0.003), "noir")
+for s, r in ((-1, 0.132), (1, 0.124)):
+    P("cadre", cylindre((s * PX, 1.775, PZ), (s * PX, 1.897, PZ), 0.0270, 18), "noir")
+    P("cadre", tourne([(0.020, 0), (r, 0), (r + 0.004, 0.003), (r + 0.004, 0.006), (r - 0.005, 0.009), (r - 0.005, 0.015), (r + 0.004, 0.018), (r + 0.004, 0.021), (r, 0.024), (0.020, 0.024)], (s * PX, 1.832, PZ), Y, 40), "noir")
+    P("cadre", boulon((s * PX, 1.9045, PZ), Y, 0.0150, 0.007), "acier", dens=0.6)
+    P("cadre", tube([(s * 0.068, YA + 0.050, -0.012), (s * (PX - 0.110), 1.844, PZ - 0.062)], 0.0035, 6), "caoutchouc", dens=0.3)
 
 # ---------- siège : colonne réglable sur platine ----------
 ZS = 0.966
@@ -99,11 +113,12 @@ P("dossier", plaque(np.c_[c[:, 0] * 0.9, 0.265 + (c[:, 1] - 0.265) * 0.93], 0.01
 
 # ---------- bras (gauche ; le droit est son symétrique dans l'appli), ouvert comme sur la photo ----------
 PIV = v(PX, 1.650, PZ)
-P("bras", tourne([(0, 0), (0.046, 0), (0.0525, 0.006), (0.0525, 0.044), (0.047, 0.052), (0.028, 0.054), (0.028, 0.088)], (PX, 1.606, PZ), Y, 24), "noir")
-P("bras", tourne([(0, 0), (0.122, 0), (0.125, 0.003), (0.125, 0.008), (0.122, 0.011), (0, 0.011)], (PX, 1.694, PZ + 0.010), Y, 36), "laque")
-P("bras", cylindre((PX, 1.705, PZ), (PX, 1.742, PZ), 0.024, 14), "acier", dens=0.5)
-tir = v(PX, 1.694, PZ) + v(0.050, 0, 0.074)
-P("bras", tourne([(0.006, 0), (0.007, 0.020), (0.017, 0.026), (0.018, 0.032), (0.013, 0.040), (0, 0.041)], tir, (0, -1, 0), 16), "jaune")
+P("bras", tourne([(0, 0), (0.046, 0), (0.0525, 0.006), (0.0525, 0.044), (0.047, 0.052), (0.028, 0.054), (0.028, 0.122)], (PX, 1.606, PZ), Y, 24), "noir")
+P("bras", tourne([(0.026, 0), (0.118, 0), (0.121, 0.003), (0.121, 0.009), (0.118, 0.012), (0.026, 0.012)], (PX, 1.800, PZ), Y, 38), "noir")
+for a in np.radians(np.arange(-20, 141, 20)):
+    P("bras", tourne([(0, 0), (0.0065, 0), (0.0065, 0.002), (0, 0.002)], (PX + 0.104 * math.sin(a), 1.8115, PZ + 0.104 * math.cos(a)), Y, 8), "laque", dens=0.3)
+tir = v(PX, 1.800, PZ) + v(0.058, 0, 0.082)
+P("bras", tourne([(0.012, 0), (0.012, 0.026), (0.008, 0.028), (0.009, 0.036), (0.022, 0.044), (0.024, 0.052), (0.017, 0.062), (0, 0.063)], tir, (0, -1, 0), 18), "jaune")
 RB = 0.0255
 CH = v(0.520, 1.622, 0.955)   # articulation du bras pendant
 P("bras", tube(lisse([(0.190, 1.634, 0.862), (0.250, 1.650, 0.868), (0.330, 1.656, 0.890), (0.420, 1.645, 0.922), (0.490, 1.630, 0.946)], pas=7), RB, 16, (None, "plat")), "noir")

@@ -19,7 +19,8 @@ const MACHINES = [["dc-convergent", "chest-press"], ["tirage-vertical", "tirage-
   ["leg-ext", "leg-extension"], ["leg-curl-assis", "leg-curl-assis"], ["leg-curl", "leg-curl-allonge"], ["presse-horizontale", "presse-cuisses"],
   ["adduction", "adducteurs"], ["abduction", "abducteurs"], ["presse-epaules", "presse-epaules"], ["elev-lat-machine", "elevations-laterales"],
   ["curl-machine", "curl-biceps"], ["ext-triceps-machine", "extension-triceps"], ["crunch-machine", "abdominaux"], ["lombaires-machine", "lombaires"],
-  ["dips-machine", "dips-assis"], ["rotation-buste", "rotation-buste"]];
+  ["dips-machine", "dips-assis"], ["rotation-buste", "rotation-buste"],
+  ["chest-press", "chest-press-haut"], ["tirage-convergent", "tirage-leviers"], ["tractions-assistees", "tractions-assistees"], ["dips-assistes", "tractions-assistees"]];
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain" };
 const server = createServer((req, res) => {
