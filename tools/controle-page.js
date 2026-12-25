@@ -59,7 +59,7 @@
     const avant = {};
     for (let i = 0; i <= 24; i++) {
       st.set(i / 24);
-      let pire = 45, os = "";
+      let pire = 25, os = "";
       for (const n in F.ix) { const q = F.Qw[F.ix[n]], t = avant[n] ? q.angleTo(avant[n]) * D : 0; if (t > pire + 1) { pire = t; os = n; } avant[n] = q.clone(); }
       if (os) note("saut", pire, `${os} tourne de ${pire.toFixed(0)}° en 1/24 du mouvement`, (i / 24).toFixed(2));
     }

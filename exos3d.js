@@ -576,8 +576,8 @@
   // pull-over : un haltère à deux mains, bras presque tendus, de derrière la tête au-dessus de la poitrine
   X.pullover = {
     fam: "lie",
-    A: { ...LIE, a: { r: [196, 90, 0.5, -0.15], e: [0.2, 0.2, -0.3], p: [-1, 0, 0], grip: "handle", shrug: 0.6 } },
-    B: { ...LIE, a: { r: [92, 90, 0.5, -0.15], e: [0.2, -0.6, 0], p: [-1, 0, 0], grip: "handle", shrug: 0, prot: 0.6 } },
+    A: { ...LIE, a: { r: [196, 90, 0.5, -0.15], e: [1, 0, 1], p: [-1, 0, 0], grip: "handle", shrug: 0.6 } },
+    B: { ...LIE, a: { r: [92, 90, 0.5, -0.15], e: [1, 0, 1], p: [-1, 0, 0], grip: "handle", shrug: 0, prot: 0.6 } },
     props: [["benchA", { flat: true }], ["db2", "hd"]], view: "profil", views: "lie",
     tech: { mark: { at: "yeux", txt: "En bas, les bras restent dans le prolongement du buste, sans cambrer", short: "Hauteur des yeux", tick: true } }
   };
