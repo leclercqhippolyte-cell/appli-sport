@@ -59,6 +59,14 @@ private fun ColumnScope.Contenu(p: Pilote, f: Feuille) {
             Bouton("Finir la séance en cours", Modifier.fillMaxWidth(), f = p::finit)
             Bouton("Annuler", Modifier.fillMaxWidth(), f = ::ferme)
         }
+        is Feuille.Prenom -> {
+            var nom by remember(f) { mutableStateOf(p.etat.nom ?: "") }
+            Titre(if (f.premier) "Comment vous appelez-vous ?" else "Votre prénom")
+            Texte("Il sert seulement à vous saluer sur l'accueil et reste sur ce téléphone.")
+            Champ("Prénom", nom, "", max = 30, fin = { p.nomme(nom) }) { nom = it }
+            BoutonLarge("Enregistrer", true) { p.nomme(nom) }
+            Bouton(if (f.premier) "Passer" else "Annuler", Modifier.fillMaxWidth(), f = ::ferme)
+        }
         is Feuille.AjouterA -> {
             Titre("Ajouter à quelle séance ?")
             Texte("${p.r.ex(f.id).nom} sera ajouté à la fin, avec la charge de la dernière fois à cette position.")

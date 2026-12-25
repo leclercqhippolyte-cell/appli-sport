@@ -105,6 +105,7 @@ abstract class Tables {
             reglages = reglages().groupBy { it.exercice }.mapValues { (_, l) -> l.associate { it.champ to it.valeur } },
             tech = d["technique"] == "1",
             saved = d["sauvegarde"]?.toLongOrNull(),
+            nom = d["prenom"],
         )
     }
 
@@ -137,6 +138,7 @@ abstract class Tables {
         if (avant?.rest != e.rest) divers("recup", e.rest.toString())
         if (avant?.tech != e.tech) divers("technique", if (e.tech) "1" else "0")
         if (avant?.saved != e.saved) divers("sauvegarde", e.saved?.toString())
+        if (avant?.nom != e.nom) divers("prenom", e.nom)
     }
 
     private fun divers(cle: String, valeur: String?) = if (valeur == null) oteDivers(cle) else mets(LDivers(cle, valeur))

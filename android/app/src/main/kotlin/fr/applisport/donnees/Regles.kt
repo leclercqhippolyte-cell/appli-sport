@@ -1,6 +1,8 @@
 package fr.applisport.donnees
 
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import java.time.temporal.ChronoUnit
 
 /** Dernière fois d'un exercice : l'exercice fait et la date de la séance. */
@@ -15,6 +17,13 @@ class Suggestion(val e: Exercice, val deja: ExoEnCours?, val favori: Boolean, va
 data class Filtre(
     val q: String = "", val groupe: String = "", val zone: String = "", val genre: String = "", val favoris: Boolean = false, val tous: Boolean = false,
     val auto: Boolean = groupe.isNotEmpty(),
+)
+
+/** Fréquence des entraînements ; semaines : couleurs des séances de chaque semaine, la dernière étant la semaine en cours. */
+class Rythme(
+    val lundis: List<LocalDate>, val semaines: List<List<String>>, /** Séances par semaine sur les [completes] dernières semaines entières ; null avec moins de deux. */ val moyenne: Double?, val completes: Int,
+    val ceMois: Int, /** Écart avec le mois d'avant au même jour, et ce jour ; null si l'historique commence ce mois-ci. */ val ecart: Pair<Int, LocalDate>?,
+    val jour: DayOfWeek, val foisJour: Int, /** Durée moyenne en minutes des [surDuree] dernières séances. */ val duree: Int, val surDuree: Int,
 )
 
 class Hausse(val ex: String, val de: Double, val a: Double)
@@ -255,6 +264,38 @@ class Regles(val c: Catalogue) {
         val m = LinkedHashMap<String, Int>()
         for (h in l) for (i in h.items) m.merge(groupe(i), i.sets.size, Int::plus)
         return m.toList()
+    }
+    /** Muscles dans l'ordre de l'appli, pour les légendes. */
+    fun ordonnes(l: Collection<String>) = c.groupes.map { it.id }.filter { it in l }
+    /** Muscle du premier exercice réellement fait : la couleur de la séance. */
+    fun couleur(h: Seance): String = (h.items.filter { it.sets.isNotEmpty() }.minByOrNull { i -> i.sets.minOf { it.at } } ?: h.items.firstOrNull())?.let(::groupe) ?: ""
+    private fun lundi(d: LocalDate) = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    fun cetteSemaine(e: Etat, jourJ: LocalDate) = e.hist.count { lundi(jour(it.at)) == lundi(jourJ) }
+
+    /** Semaines consécutives avec au moins une séance ; la semaine en cours, encore vide, ne casse pas la série. */
+    fun affilee(e: Etat, jourJ: LocalDate): Int {
+        val s = e.hist.map { lundi(jour(it.at)) }.toSet()
+        val l = lundi(jourJ).let { if (it in s) it else it.minusWeeks(1) }
+        return generateSequence(l) { it.minusWeeks(1) }.takeWhile { it in s }.count()
+    }
+
+    fun rythme(e: Etat, jourJ: LocalDate): Rythme? {
+        if (e.hist.isEmpty()) return null
+        val jours = e.hist.map { jour(it.at) }
+        val lundis = List(12) { lundi(jourJ).minusWeeks(11L - it) }
+        val par = e.hist.groupBy { lundi(jour(it.at)) }
+        val semaines = lundis.map { l -> par[l].orEmpty().sortedBy { it.at }.map(::couleur) }
+        val entieres = semaines.take(11).filterIndexed { i, _ -> lundis[i] >= lundi(jours.min()) }
+        val mois = jourJ.withDayOfMonth(1)
+        val ceMois = jours.count { it >= mois && it <= jourJ }
+        val avant = jourJ.minusMonths(1) // au plus le dernier jour du mois d'avant
+        val (jourPrefere, n) = jours.groupingBy { it.dayOfWeek }.eachCount().entries.sortedBy { it.key }.maxBy { it.value }
+        val durees = e.hist.take(20).map { it.dur }
+        return Rythme(
+            lundis, semaines, if (entieres.size > 1) entieres.sumOf { it.size }.toDouble() / entieres.size else null, entieres.size, ceMois,
+            if (jours.min() >= mois) null else ceMois - jours.count { it >= mois.minusMonths(1) && it <= avant } to avant,
+            jourPrefere, n, Math.round(durees.average() / 60).toInt(), durees.size,
+        )
     }
     fun septJours(e: Etat, jourJ: LocalDate) = e.hist.filter { ChronoUnit.DAYS.between(jour(it.at), jourJ) in 0..6 }
 

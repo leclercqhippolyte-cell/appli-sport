@@ -84,7 +84,8 @@ fun PageHistorique() {
         else {
             item(key = "compte") {
                 val n = e.hist.count { it.at > System.currentTimeMillis() - 30 * 86_400_000L }
-                Discret("${pluriel(n, "séance")} sur les 30 derniers jours, ${e.hist.size} en tout", Modifier.padding(20.dp, 2.dp, 20.dp, 14.dp), 15.sp)
+                Discret("${pluriel(n, "séance")} sur les 30 derniers jours, ${e.hist.size} en tout", Modifier.padding(horizontal = 20.dp, vertical = 2.dp), 15.sp)
+                LegendeBarre(p.c, remember(e.hist) { p.r.ordonnes(p.r.parMuscle(e.hist).map { it.first }) }, Modifier.padding(top = 10.dp, bottom = 6.dp))
             }
             items(e.hist, { it.id }) { h -> Passee(p, h, p.ouverte == h.id, Modifier.animateItem()) }
         }

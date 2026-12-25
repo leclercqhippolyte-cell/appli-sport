@@ -57,7 +57,8 @@ fun PageParametres() {
         item {
             val rg = e.reglages.size
             LigneVers("Ma salle", "${p.c.materiel.count { it.id !in e.absent }} équipements sur ${p.c.materiel.size}, ${p.c.exercices.count { p.r.faisable(e, it) }} exercices faisables sur ${p.c.exercices.size}") { p.va(Page.Salle) }
-            LigneVers("Mes réglages", if (rg > 0) "Réglages notés pour ${pluriel(rg, "exercice")}" else "Hauteur du siège, prises, poulie, inclinaison…", false) { p.va(Page.Reglages) }
+            LigneVers("Mes réglages", if (rg > 0) "Réglages notés pour ${pluriel(rg, "exercice")}" else "Hauteur du siège, prises, poulie, inclinaison…") { p.va(Page.Reglages) }
+            LigneVers("Prénom", e.nom.orEmpty().ifEmpty { "Pour vous saluer sur l'accueil" }, false) { p.feuille = Feuille.Prenom(false) }
         }
         item {
             Column(Modifier.padding(20.dp, 20.dp, 20.dp, 0.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(coul.doux).padding(18.dp), Arrangement.spacedBy(10.dp)) {
@@ -87,7 +88,7 @@ fun PageParametres() {
                     Bouton("Restaurer", Modifier.weight(1f), icone = Ic.CHARGE) { importe.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
                 }
                 Bouton("Tout effacer", Modifier.fillMaxWidth().padding(top = 12.dp), alerte = true) {
-                    p.feuille = Feuille.Confirme("Tout effacer ?", "Séances enregistrées, historique, favoris et réglages seront supprimés de ce téléphone. Le matériel coché pour votre salle reste. Exportez d'abord une sauvegarde si vous voulez pouvoir les retrouver.", "Tout effacer", p::efface)
+                    p.feuille = Feuille.Confirme("Tout effacer ?", "Séances enregistrées, historique, favoris, réglages et prénom seront supprimés de ce téléphone. Le matériel coché pour votre salle reste. Exportez d'abord une sauvegarde si vous voulez pouvoir les retrouver.", "Tout effacer", p::efface)
                 }
                 Discret("Appli Sport, version ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth().padding(top = 24.dp), aligne = TextAlign.Center)
             }

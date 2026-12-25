@@ -42,6 +42,7 @@ fun PageSeances() {
                     Puce("Tous les muscles", g.isEmpty()) { p.muscleSeance = "" }
                     for (x in p.c.groupes) if (e.tpls.any { t -> t.items.any { p.r.groupe(it.ex) == x.id } }) Puce(x.nom, g == x.id) { p.muscleSeance = if (g == x.id) "" else x.id }
                 }
+                LegendeBarre(p.c, p.r.ordonnes(e.tpls.flatMap { t -> t.items.map { p.r.groupe(it.ex) } }))
                 if ((q.isNotEmpty() || g.isNotEmpty()) && liste.isNotEmpty()) Discret(pluriel(liste.size, "séance") + if (g.isNotEmpty()) " pour ${p.c.groupe(g)!!.a}" else "", Modifier.padding(horizontal = 20.dp))
             }
         }

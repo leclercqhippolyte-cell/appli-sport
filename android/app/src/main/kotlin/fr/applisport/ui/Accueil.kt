@@ -23,12 +23,21 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.temporal.TemporalAdjusters
+import java.time.temporal.ChronoUnit
+import java.time.LocalTime
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/** Accueil : la séance à faire, puis le mois d'entraînement en couleurs (fiche de construction dans LISEZMOI.md). */
+/** Fond de l'ouverture : bleu ciel dans les deux thèmes, différent des couleurs de muscle. */
+private val Ciel = Color(0xFFCFE3F5)
+
+/** Accueil : un bonjour et des chiffres, le mois d'entraînement en couleurs, puis la prochaine séance (fiche de construction dans LISEZMOI.md). */
 @Composable
 fun PageAccueil() {
     val p = LocalPilote.current
@@ -36,41 +45,25 @@ fun PageAccueil() {
     val c = coul
     val defile = rememberScrollState()
     val l = e.live
-    val conseil = p.r.conseillee(e)
-    val t = if (l != null) null else e.tpls.find { it.id == p.choisie } ?: conseil
-    val groupe = if (l != null) l.actuel?.let { p.r.groupe(it.ex) } else if (t != null) t.items.firstOrNull()?.let { p.r.groupe(it.ex) } else "epaules"
-    val fond by animateColorAsState(couleurDe(groupe), tween(300), label = "champ")
-    val haut = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
-    val premiere = l == null && t == null
-    val champ = if (premiere) 410.dp else 262.dp
-    val ordre = remember(e.tpls, e.hist) { if (conseil == null) emptyList() else listOf(conseil) + (e.tpls - conseil).sortedBy { p.r.derniereFaite(e, it.id) ?: 0 } }
-    fun voisine(d: Int) { val i = ordre.indexOf(t); ordre.getOrNull(i + d)?.let { p.choisie = it.id } }
-
     val densite = LocalDensity.current
-    val passe by remember { derivedStateOf { defile.value > with(densite) { (champ - 28.dp).toPx() } } }
+    val haut = with(densite) { WindowInsets.statusBars.getTop(this).toDp() }
+    val passe by remember { derivedStateOf { defile.value > with(densite) { 262.dp.toPx() } } }
+    val fil = rememberCoroutineScope()
+    var ySeance by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        // demandé une seule fois, au premier lancement
+        if (e.nom == null) { p.nomme(""); if (p.feuille == null) p.feuille = Feuille.Prenom(true) }
+    }
     BarreEtat(sombre = passe && c.sombre)
     Box(Modifier.fillMaxSize().background(c.fond)) {
         Column(Modifier.fillMaxSize().verticalScroll(defile)) {
-            Box(Modifier.fillMaxWidth().background(fond)) {
-                SurChamp {
-                    val glisse = with(LocalDensity.current) { 60.dp.toPx() }
-                    Box(Modifier.fillMaxWidth().padding(top = haut).heightIn(min = champ).pointerInput(ordre, t, l) {
-                        if (l != null || ordre.size < 2) return@pointerInput
-                        var d = 0f
-                        detectHorizontalDragGestures({ d = 0f }, { if (d < -glisse) voisine(1) else if (d > glisse) voisine(-1) }) { _, x -> d += x }
-                    }) {
-                        if (l != null) Entete(p, l.nom, "Séance en cours\ndepuis ${(maintenant() - l.start) / 60000}${NB}min", l.actuel?.ex, false)
-                        else if (t != null) {
-                            val faite = e.hist.firstOrNull()?.let { jour(it.at) == LocalDate.now() } == true
-                            val quand = p.r.derniereFaite(e, t.id)?.let { "\nfaite ${relatif(it)}" } ?: ""
-                            Entete(p, t.nom, (if (t != conseil) "Séance choisie" else if (faite) "Conseillée la prochaine fois" else "Séance conseillée") + quand, p.r.couverture(t.items), false)
-                        } else Entete(p, "Créez votre première séance", "", "elev-lat", true)
-                    }
-                }
-            }
+            SurChamp { Ouverture(p, e, haut) { fil.launch { defile.animateScrollTo(ySeance - with(densite) { (haut + 28.dp).roundToPx() }, tween(520, easing = Sortie)) } } }
             Column(Modifier.offset(y = (-28).dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.fond).padding(top = 16.dp)) {
-                if (l != null) EnCoursAccueil(p, l) else if (t != null) Prochaine(p, e, t, ordre) else Boutons("Créer une séance", p::nouvelle, p::libre)
+                if (e.hist.isNotEmpty()) TroisChiffres(p, e) else if (l == null && e.tpls.isEmpty()) Boutons("Créer une séance", p::nouvelle, p::libre)
+                if (l != null) EnCoursAccueil(p, l)
                 Calendrier(p, e)
+                if (l == null) Box(Modifier.onGloballyPositioned { ySeance = it.positionInParent().y.roundToInt() + it.parentLayoutCoordinates!!.positionInParent().y.roundToInt() }) { Prochaine(p, e) }
+                Rythme(p, e)
                 Semaine(p, e)
                 Hausses(p, e)
             }
@@ -87,30 +80,50 @@ fun BarreEtat(sombre: Boolean) {
 }
 
 @Composable
-private fun BoxScope.Entete(p: Pilote, nom: String, etat: String, figure: String?, premiere: Boolean) {
-    val large = figure != null && p.c.figures[figure]?.let { it.first > it.second * 1.12f } == true
+private fun Ouverture(p: Pilote, e: Etat, haut: Dp, entraine: () -> Unit) = Box(Modifier.fillMaxWidth().background(Ciel).padding(top = haut).heightIn(min = 290.dp).height(IntrinsicSize.Min)) {
+    val l = e.live
     val ecran = LocalConfiguration.current.screenWidthDp
-    // le personnage commence sous la roue dentée, sans la toucher, même sur un écran de 360 dp
-    val k = (ecran / 412f).coerceIn(.72f, 1.15f)
-    AnimatedContent(figure, Modifier.align(if (premiere) Alignment.BottomCenter else Alignment.BottomEnd), {
-        slideInHorizontally(tween(420, easing = Sortie)) { it } togetherWith slideOutHorizontally(tween(260)) { it }
-    }, label = "personnage") { id ->
-        if (id != null) Figure(
-            id, true,
-            (if (premiere) Modifier.padding(bottom = 28.dp).size(330.dp * k, 236.dp) else Modifier.offset(x = 14.dp).padding(bottom = 20.dp).size((if (large) 222.dp else 204.dp) * k, (if (large) 172.dp else 178.dp) * k)),
-            Alignment.BottomEnd.takeIf { !premiere } ?: Alignment.BottomCenter,
-        )
+    val auj = LocalDate.now()
+    val der = e.hist.firstOrNull()?.at
+    // le personnage est coupé par la feuille, sans jamais agrandir l'ouverture
+    Box(Modifier.matchParentSize().padding(top = 50.dp, end = 6.dp).clipToBounds()) {
+        image("salut.webp")?.let { Image(it, null, Modifier.align(Alignment.TopEnd).wrapContentHeight(Alignment.Top, true).width(minOf(190f, ecran * .46f).dp), contentScale = ContentScale.FillWidth) }
     }
-    Column(Modifier.padding(start = 20.dp, bottom = 40.dp)) {
+    Column(Modifier.padding(start = 20.dp, bottom = 44.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Fort(dateJour(LocalDate.now()), Modifier.weight(1f))
+            Fort(dateJour(auj), Modifier.weight(1f))
             BoutonIcone(Ic.ROUE, "Paramètres") { p.va(Page.Parametres) }
         }
-        Texte(
-            nom, Modifier.padding(top = 2.dp).fillMaxWidth(if (premiere) .9f else .56f).semantics { heading() },
-            if (nom.split(' ').any { it.length > 9 } || nom.length > 20) (32 * k).sp else (42 * k).sp, poids = Gras, hauteur = 1.0f, lignes = 3, serre = -.02f,
-        )
-        if (etat.isNotEmpty()) Texte(etat, Modifier.padding(top = 8.dp).fillMaxWidth(.5f), 15.5.sp, coul.discret, hauteur = 1.35f)
+        val nom = e.nom.orEmpty()
+        val k = (ecran / 412f).coerceIn(.8f, 1f) * if (nom.length > 9) .76f else 1f
+        val salut = if (LocalTime.now().hour in 5..17) "Bonjour" else "Bonsoir"
+        Texte(if (nom.isEmpty()) salut else "$salut\n$nom", Modifier.padding(top = 10.dp).fillMaxWidth(.56f).semantics { heading() }, (42 * k).sp, poids = Gras, hauteur = 1f, lignes = 3, serre = -.02f)
+        val mot = when {
+            l != null -> "${l.nom} en cours,\ndepuis ${(maintenant() - l.start) / 60000}${NB}min."
+            der == null -> "Prêt pour votre première séance ?"
+            jour(der) == auj -> "Séance du jour faite. Bravo !"
+            ChronoUnit.DAYS.between(jour(der), auj) > 14 -> "Content de vous revoir.\nDernière séance ${relatif(der)}."
+            else -> "Dernière séance\n${relatif(der)}."
+        }
+        Texte(mot, Modifier.padding(top = 10.dp, bottom = 14.dp).fillMaxWidth(.5f), couleur = coul.discret, hauteur = 1.35f)
+        if (l != null) Bouton("Reprendre", principal = true, taille = 17.sp, haut = 50.dp, f = p::reprends)
+        else if (e.tpls.isNotEmpty()) Bouton("M'entraîner", principal = true, taille = 17.sp, haut = 50.dp, f = entraine)
+        else if (der != null) Bouton("Séance libre", principal = true, taille = 17.sp, haut = 50.dp, f = p::libre)
+    }
+}
+
+@Composable
+private fun TroisChiffres(p: Pilote, e: Etat) {
+    val auj = LocalDate.now()
+    val monte = remember { Animatable(if (p.accueilli) 1f else 0f) }
+    LaunchedEffect(Unit) { p.accueilli = true; monte.animateTo(1f, tween(600, easing = Sortie)) }
+    val suite = p.r.affilee(e, auj)
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(10.dp)) {
+        for ((n, mot) in listOf(p.r.cetteSemaine(e, auj) to "cette semaine", suite to (if (suite > 1) "semaines" else "semaine") + " d'affilée", e.hist.size to (if (e.hist.size > 1) "séances" else "séance") + " en tout"))
+            Column(Modifier.clearAndSetSemantics { contentDescription = "$n $mot" }) {
+                Texte("${(n * monte.value).roundToInt()}", taille = 34.sp, police = Chiffres, poids = FontWeight(640), hauteur = 1.1f)
+                Discret(mot)
+            }
     }
 }
 
@@ -127,41 +140,115 @@ private fun Boutons(principal: String, f: () -> Unit, libre: () -> Unit) {
 @Composable
 private fun EnCoursAccueil(p: Pilote, l: EnCours) = Column(Modifier.padding(horizontal = 20.dp)) {
     val n = l.items.count { it.sets.isNotEmpty() }
-    if (l.items.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    TitreSection("Séance en cours", Modifier.padding(bottom = 6.dp))
+    CarteSeance(p, l.nom, "depuis ${(maintenant() - l.start) / 60000}${NB}min", l.actuel?.ex, l.actuel?.let { p.r.groupe(it.ex) }, Modifier.appui("Reprendre la séance", tasse = .985f, f = p::reprends))
+    if (l.items.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Barre(l.items.map { Disque(p.r.groupe(it.ex), p.r.prevues(p.etat, it), it.sets.isNotEmpty()) }, Modifier.voyage("barre"), large = 19, max = 200)
         Discret("${pluriel(n, "exercice")} fait${if (n > 1) "s" else ""}\nsur ${l.items.size}", taille = 15.sp, aligne = TextAlign.End)
     }
-    l.actuel?.let { Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Point(p.r.groupe(it.ex)); Fort(p.r.ex(it.ex).nom, taille = 17.sp) } }
-    BoutonLarge("Reprendre la séance", true, modifier = Modifier.padding(top = 12.dp), f = p::reprends)
+    l.actuel?.let { Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Point(p.r.groupe(it.ex)); Fort(p.r.ex(it.ex).nom, taille = 17.sp) } }
 }
 
+/** Carte à la couleur du premier muscle, avec le personnage en action. */
 @Composable
-private fun Prochaine(p: Pilote, e: Etat, t: Modele, ordre: List<Modele>) {
-    var ouverte by rememberSaveable { mutableStateOf(false) }
-    val tourne by animateFloatAsState(if (ouverte) 180f else 0f, tween(250, easing = Sortie), label = "chevron")
-    if (ordre.size > 1) Puces(Modifier.padding(bottom = 8.dp)) { for (m in ordre) Puce(m.nom, m == t, haut = 48.dp) { p.choisie = m.id } }
-    Row(
-        Modifier.fillMaxWidth().appui(dit = if (ouverte) "Cacher les exercices" else "Voir les exercices", tasse = .985f) { ouverte = !ouverte }.padding(horizontal = 20.dp).heightIn(min = 60.dp),
-        Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
-    ) {
-        BarreProchaine(p, t)
-        Discret("${pluriel(t.items.size, "exercice")}\nenviron ${p.r.duree(e, t)}${NB}min", Modifier.weight(1f), 15.sp, TextAlign.End)
-        Icone(Ic.BAS, Modifier.rotate(tourne), couleur = coul.discret)
-    }
-    AnimatedVisibility(ouverte, enter = expandVertically(tween(300, easing = Sortie)) + fadeIn(), exit = shrinkVertically(tween(220)) + fadeOut()) {
-        Column(Modifier.padding(20.dp, 4.dp)) {
-            for (x in t.items) Row(Modifier.heightIn(min = 34.dp).padding(vertical = 3.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                Point(p.r.groupe(x.ex))
-                Texte(p.r.ex(x.ex).nom, Modifier.weight(1f), 15.sp, hauteur = 1.25f)
-                Fort(p.r.prevu(x), taille = 15.sp)
-            }
+private fun CarteSeance(p: Pilote, nom: String, etat: String, figure: String?, groupe: String?, modifier: Modifier = Modifier) = SurChamp {
+    val fond by animateColorAsState(couleurDe(groupe), tween(300), label = "carte")
+    val k = (LocalConfiguration.current.screenWidthDp / 412f).coerceIn(.72f, 1f)
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(fond).heightIn(min = 196.dp)) {
+        AnimatedContent(figure, Modifier.align(Alignment.BottomEnd), { slideInHorizontally(tween(420, easing = Sortie)) { it } togetherWith slideOutHorizontally(tween(260)) { it } }, label = "personnage") { id ->
+            val large = id != null && p.c.figures[id]?.let { it.first > it.second * 1.12f } == true
+            if (id != null) Figure(id, true, Modifier.offset(x = 12.dp).size((if (large) 214.dp else 196.dp) * k, (if (large) 160.dp else 180.dp) * k).voyage("fig-$id"), Alignment.BottomEnd)
+        }
+        Column(Modifier.padding(18.dp).fillMaxWidth(.6f)) {
+            Texte(nom, Modifier.semantics { heading() }, ((if (nom.split(' ').any { it.length > 9 } || nom.length > 20) 28 else 36) * k).sp, poids = Gras, hauteur = 1f, lignes = 4, serre = -.02f)
+            Texte(etat, Modifier.padding(top = 8.dp).fillMaxWidth(.85f), 15.5.sp, coul.discret, hauteur = 1.35f)
         }
     }
-    Boutons("Démarrer", { p.demarre(t.id) }, p::libre)
 }
 
 @Composable
-private fun BarreProchaine(p: Pilote, t: Modele) = BarreModele(p, t.items, 1f, 18, 200, Modifier.voyage("barre"), t.id)
+private fun Prochaine(p: Pilote, e: Etat) {
+    val conseil = p.r.conseillee(e) ?: return
+    val t = e.tpls.find { it.id == p.choisie } ?: conseil
+    val ordre = remember(e.tpls, e.hist) { listOf(conseil) + (e.tpls - conseil).sortedBy { p.r.derniereFaite(e, it.id) ?: 0 } }
+    fun voisine(d: Int) { ordre.getOrNull(ordre.indexOf(t) + d)?.let { p.choisie = it.id } }
+    val glisse = with(LocalDensity.current) { 60.dp.toPx() }
+    var ouverte by rememberSaveable { mutableStateOf(false) }
+    val tourne by animateFloatAsState(if (ouverte) 180f else 0f, tween(250, easing = Sortie), label = "chevron")
+    Column {
+        TitreSection("Prochaine séance", Modifier.padding(start = 20.dp, bottom = 6.dp))
+        if (ordre.size > 1) Puces(Modifier.padding(bottom = 8.dp)) { for (m in ordre) Puce(m.nom, m == t, haut = 48.dp) { p.choisie = m.id } }
+        CarteSeance(
+            p, t.nom, (if (t == conseil) "Séance conseillée" else "Séance choisie") + (p.r.derniereFaite(e, t.id)?.let { "\nfaite ${relatif(it)}" } ?: ""), p.r.couverture(t.items), t.items.firstOrNull()?.let { p.r.groupe(it.ex) },
+            Modifier.padding(horizontal = 20.dp).pointerInput(ordre, t) {
+                var d = 0f
+                if (ordre.size > 1) detectHorizontalDragGestures({ d = 0f }, { if (d < -glisse) voisine(1) else if (d > glisse) voisine(-1) }) { _, x -> d += x }
+            },
+        )
+        Row(
+            Modifier.fillMaxWidth().appui(dit = if (ouverte) "Cacher les exercices" else "Voir les exercices", tasse = .985f) { ouverte = !ouverte }.padding(horizontal = 20.dp).padding(top = 8.dp).heightIn(min = 60.dp),
+            Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+        ) {
+            BarreModele(p, t.items, 1f, 18, 210, Modifier.voyage("barre"), t.id)
+            Discret("${pluriel(t.items.size, "exercice")}\nenviron ${p.r.duree(e, t)}${NB}min", Modifier.weight(1f), 15.sp, TextAlign.End)
+            Icone(Ic.BAS, Modifier.rotate(tourne), couleur = coul.discret)
+        }
+        AnimatedContent(ouverte, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) using SizeTransform(false) { _, _ -> tween(300, easing = Sortie) } }, label = "exercices") { o ->
+            if (o) Column(Modifier.padding(20.dp, 4.dp)) {
+                for (x in t.items) Row(Modifier.heightIn(min = 34.dp).padding(vertical = 3.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                    Point(p.r.groupe(x.ex))
+                    Texte(p.r.ex(x.ex).nom, Modifier.weight(1f), 15.sp, hauteur = 1.25f)
+                    Fort(p.r.prevu(x), taille = 15.sp)
+                }
+            } else Legende(p.c, t.items.map { p.r.groupe(it.ex) }.distinct(), Modifier.padding(20.dp, 4.dp))
+        }
+        Boutons("Démarrer", { p.demarre(t.id) }, p::libre)
+    }
+}
+
+// ---------- rythme ----------
+@Composable
+private fun Rythme(p: Pilote, e: Etat) {
+    val auj = LocalDate.now()
+    val r = remember(e.hist, auj) { p.r.rythme(e, auj) } ?: return
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        TitreSection("Votre rythme")
+        r.moyenne?.let {
+            Row(Modifier.padding(top = 4.dp).semantics(true) { }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Texte(num(Math.round(it * 10) / 10.0), taille = 44.sp, police = Chiffres, poids = FontWeight(640), hauteur = 1.1f)
+                Column { Texte("séances par semaine", hauteur = 1.3f); Discret("en moyenne sur ${r.completes} semaines", taille = 16.sp) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).clearAndSetSemantics { contentDescription = "Séances par semaine, de la plus ancienne à la semaine en cours : " + r.semaines.joinToString(", ") { "${it.size}" } }, verticalAlignment = Alignment.Bottom) {
+            r.semaines.forEachIndexed { i, s ->
+                val fin = i == r.semaines.size - 1
+                Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
+                    if (s.isNotEmpty()) Texte("${s.size}", taille = 14.sp, couleur = if (fin) coul.encre else coul.discret, poids = if (fin) FontWeight(750) else Gras)
+                    for (g in s.asReversed()) Box(Modifier.padding(horizontal = 3.dp).fillMaxWidth().height(18.dp).clip(RoundedCornerShape(5.dp)).background(couleurDe(g)))
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(coul.acier))
+                    // le mois, sous la première semaine qui y commence
+                    val mois = r.lundis[i].let { d -> if (if (i > 0) d.monthValue != r.lundis[i - 1].monthValue else d.dayOfMonth < 22) moisCourt(d) else "" }
+                    Texte(
+                        if (fin) "auj." else mois, Modifier.wrapContentWidth(unbounded = true), 12.5.sp, if (fin) coul.encre else coul.discret, if (fin) FontWeight(750) else FontWeight.Normal, lignes = 1,
+                    )
+                }
+            }
+        }
+        Column(Modifier.padding(top = 8.dp)) {
+            Ligne("Ce mois-ci", pluriel(r.ceMois, "séance"), r.ecart?.let { (n, d) -> (if (n == 0) "autant" else "${abs(n)} de ${if (n > 0) "plus" else "moins"}") + " qu'au ${jourMois(d)}" })
+            Trait()
+            Ligne("Jour préféré", cap(r.jour.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.FRANCE)), pluriel(r.foisJour, "séance"))
+            Trait()
+            Ligne("Durée moyenne", "${r.duree}${NB}min", if (r.surDuree > 1) "${r.surDuree} dernières séances" else null)
+        }
+    }
+}
+
+@Composable
+private fun Ligne(nom: String, valeur: String, detail: String?) = Row(Modifier.fillMaxWidth().padding(vertical = 11.dp).semantics(true) { }, Arrangement.spacedBy(12.dp)) {
+    Texte(nom, Modifier.weight(1f))
+    Column(horizontalAlignment = Alignment.End) { Fort(valeur); if (detail != null) Discret(detail, aligne = TextAlign.End) }
+}
 
 // ---------- calendrier ----------
 @Composable
@@ -174,12 +261,10 @@ private fun Calendrier(p: Pilote, e: Etat) {
     var choisi by rememberSaveable(stateSaver = Saver({ it?.toString() ?: "" }, { if (it.isEmpty()) null else LocalDate.parse(it) })) { mutableStateOf<LocalDate?>(null) }
     fun va(d: Long) { mois.plusMonths(d).let { if (it in debut..fin) { mois = it; choisi = null } } }
     val nb = parJour.filterKeys { YearMonth.from(it) == mois }.values.sumOf { it.size }
-    val lundi = maxOf(auj.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)), fin.atDay(1))
-    val semaine = if (mois == fin) parJour.filterKeys { it >= lundi }.values.sumOf { it.size } else 0
     Row(Modifier.padding(20.dp, 24.dp, 10.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Texte(dateMois(mois.atDay(1)), Modifier.semantics { heading() }, 23.sp, poids = Gras, hauteur = 1.2f)
-            Discret(if (nb == 0) "Aucune séance" else pluriel(nb, "séance") + if (semaine > 0) ", $semaine cette semaine" else "", taille = 15.sp)
+            Discret(if (nb == 0) "Aucune séance" else pluriel(nb, "séance"), taille = 15.sp)
         }
         BoutonIcone(Ic.RETOUR, "Mois précédent", actif = mois > debut) { va(-1) }
         BoutonIcone(Ic.SUITE, "Mois suivant", actif = mois < fin) { va(1) }
@@ -205,8 +290,13 @@ private fun Calendrier(p: Pilote, e: Etat) {
                     }
                 }
             }
+            val muscles = parJour.filterKeys { YearMonth.from(it) == m }.values.flatten().map(p.r::couleur)
+            if (muscles.isNotEmpty()) Column(Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp), Arrangement.spacedBy(5.dp)) {
+                Discret("Couleur : premier exercice de la séance")
+                Legende(p.c, p.r.ordonnes(muscles))
+            }
             for (h in sel?.let(parJour::get)?.sortedBy { it.at } ?: emptyList()) CarteJour(p, h)
-            if (e.hist.isEmpty()) Discret("Chaque jour d'entraînement prendra ici les couleurs des muscles travaillés.", Modifier.padding(20.dp, 12.dp), 15.sp)
+            if (e.hist.isEmpty()) Discret("Chaque jour d'entraînement prendra ici la couleur du premier muscle travaillé.", Modifier.padding(20.dp, 12.dp), 15.sp)
         }
     }
 }
@@ -214,9 +304,9 @@ private fun Calendrier(p: Pilote, e: Etat) {
 @Composable
 private fun Jour(p: Pilote, d: LocalDate, seances: List<Seance>, auj: Boolean, choisi: Boolean, modifier: Modifier, f: () -> Unit) {
     val c = coul
-    val m = remember(seances) { p.r.parMuscle(seances) }
+    val muscles = remember(seances) { seances.sortedBy { it.at }.map(p.r::couleur) }
     val forme = RoundedCornerShape(13.dp)
-    if (m.isEmpty()) {
+    if (muscles.isEmpty()) {
         Column(modifier.heightIn(min = 44.dp), Arrangement.Center, Alignment.CenterHorizontally) {
             Texte("${d.dayOfMonth}", couleur = if (auj) c.encre else c.discret, poids = FontWeight(if (auj) 750 else 500), hauteur = 1.1f)
             if (auj) Box(Modifier.padding(top = 2.dp).size(16.dp, 3.dp).clip(CircleShape).background(c.encre))
@@ -233,12 +323,15 @@ private fun Jour(p: Pilote, d: LocalDate, seances: List<Seance>, auj: Boolean, c
                     drawRoundRect(c.encre, androidx.compose.ui.geometry.Offset(-o, -o), androidx.compose.ui.geometry.Size(size.width + 2 * o, size.height + 2 * o), androidx.compose.ui.geometry.CornerRadius(16.75.dp.toPx()), androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()), contour)
                 }
             }
-            .padding(if (choisi) 1.dp else 0.dp).clip(forme).background(couleurDe(m[0].first)),
+            .padding(if (choisi) 1.dp else 0.dp).clip(forme).background(couleurDe(muscles[0])).drawBehind {
+                // deux séances : la seconde prend le coin du bas
+                if (muscles.size > 1 && muscles[1] != muscles[0]) drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, couleurDe(muscles[1]))
+            },
+        Alignment.Center,
     ) {
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(12.dp)) { for ((g, n) in m) Box(Modifier.weight(n.coerceAtLeast(1).toFloat()).fillMaxHeight().background(couleurDe(g))) }
-        Column(Modifier.align(Alignment.TopCenter).padding(top = 6.dp, bottom = 13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Texte("${d.dayOfMonth}", couleur = Nuit, poids = FontWeight(700), hauteur = 1.1f)
-            if (auj) Box(Modifier.size(16.dp, 3.dp).clip(CircleShape).background(Nuit))
+            if (auj) Box(Modifier.padding(top = 2.dp).size(16.dp, 3.dp).clip(CircleShape).background(Nuit))
         }
         if (seances.size > 1) Texte("×${seances.size}", Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 2.dp), 12.sp, Nuit, FontWeight(700), 1.2f)
     }
@@ -249,9 +342,7 @@ private fun CarteJour(p: Pilote, h: Seance) = Column(
     Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp).fillMaxWidth().appui(tasse = .98f) { p.ouvre(h.id) }.clip(RoundedCornerShape(20.dp)).background(coul.doux).padding(16.dp, 14.dp),
 ) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { ResumeSeance(p, h, Modifier.weight(1f)); BarreFaite(p, h.items, .72f, 14, 150) }
-    FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(14.dp), Arrangement.spacedBy(4.dp)) {
-        for ((g, _) in p.r.parMuscle(listOf(h))) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Point(g); Texte(p.c.groupe(g)?.court ?: "", taille = 14.5.sp) }
-    }
+    Legende(p.c, p.r.parMuscle(listOf(h)).map { it.first }, Modifier.padding(top = 8.dp))
 }
 
 // ---------- muscles et charges ----------

@@ -80,6 +80,8 @@ class Pilote(val depot: Depot) {
 
     /** Séance montrée sur l'accueil, si ce n'est pas la conseillée. */
     var choisie by mutableStateOf<String?>(null)
+    /** Les chiffres de l'accueil montent de zéro une fois par lancement. */
+    var accueilli = false
 
     fun va(p: Page, reset: Boolean = false, s: Sens = Sens.AVANT) {
         if (page == p && !reset) return
@@ -332,9 +334,14 @@ class Pilote(val depot: Depot) {
         dit("Réglages enregistrés : ${r.ex(id).nom}")
     }
 
+    fun nomme(nom: String) {
+        feuille = null
+        depot.change { it.copy(nom = nom.trim()) }
+    }
+
     fun efface() {
         feuille = null
-        depot.change { Etat(System.currentTimeMillis(), rest = it.rest, tech = it.tech, absent = it.absent) }
+        depot.change { Etat(System.currentTimeMillis(), nom = "", rest = it.rest, tech = it.tech, absent = it.absent) }
         accueil()
         dit("Tout est effacé")
     }
@@ -347,7 +354,7 @@ class Pilote(val depot: Depot) {
 
     fun restaure(e: Etat) {
         feuille = null
-        depot.change { e }
+        depot.change { e.copy(nom = e.nom ?: it.nom) } // l'appli web n'a pas de prénom
         choisie = null
         va(Page.Accueil, true)
         dit("Sauvegarde restaurée")
@@ -361,6 +368,7 @@ class Pilote(val depot: Depot) {
 /** Feuilles qui montent du bas de l'écran. */
 sealed interface Feuille {
     data object DejaEnCours : Feuille
+    data class Prenom(val premier: Boolean) : Feuille
     data class AjouterA(val id: String) : Feuille
     data class Reglages(val id: String) : Feuille
     data class Echange(val id: String) : Feuille

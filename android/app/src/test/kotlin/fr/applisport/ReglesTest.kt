@@ -161,4 +161,27 @@ class ReglesTest {
         assertEquals(60100, MiseAJour.lis(o.put("url", "https://github.com/leclercqhippolyte-cell/appli-sport/releases/download/v6.1/a.apk").toString()).code)
         assertThrows(IllegalArgumentException::class.java) { MiseAJour.lis(o.put("url", "https://exemple.fr/a.apk").toString()) }
     }
+
+    @Test fun rythmeDesEntrainements() {
+        val (a, b) = listOf("pecs", "dos").map { g -> c.exercices.first { it.groupe == g && !it.duree && !it.assiste }.id }
+        val auj = java.time.LocalDate.of(2026, 3, 31) // mardi ; le mois d'avant n'a que 28 jours
+        fun le(m: Int, j: Int, h: Int = 18) = java.time.LocalDateTime.of(2026, m, j, h, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        var e = vide
+        for (t in listOf(le(2, 28), le(3, 9), le(3, 16), le(3, 23), le(3, 25))) e = faite(e, t, Triple(a, 60.0, listOf(10)), Triple(b, 40.0, listOf(10)))
+        assertEquals("pecs", r.couleur(e.hist[0]))
+        // l'ordre réel compte, pas l'ordre prévu
+        assertEquals("dos", r.couleur(e.hist[0].let { it.copy(items = it.items.reversed().mapIndexed { i, x -> x.copy(sets = x.sets.map { s -> s.copy(at = i.toLong()) }) }) }))
+        assertEquals(0, r.cetteSemaine(e, auj))
+        assertEquals(3, r.affilee(e, auj)) // semaine en cours vide : la série tient
+        val x = r.rythme(e, auj)!!
+        assertEquals(listOf(1, 0, 1, 1, 2, 0), x.semaines.takeLast(6).map { it.size })
+        assertEquals(5, x.completes)
+        assertEquals(1.0, x.moyenne!!, 1e-9)
+        assertEquals(4, x.ceMois)
+        assertEquals(3 to java.time.LocalDate.of(2026, 2, 28), x.ecart)
+        assertEquals(java.time.DayOfWeek.MONDAY to 3, x.jour to x.foisJour)
+        assertNull(r.rythme(vide, auj))
+        assertEquals("Léa", Sauvegarde.lis(Sauvegarde.ecris(e.copy(nom = "Léa"), "6.0", 0), c)!!.etat.nom)
+        assertNull(Sauvegarde.lis(Sauvegarde.ecris(e, "6.0", 0), c)!!.etat.nom)
+    }
 }

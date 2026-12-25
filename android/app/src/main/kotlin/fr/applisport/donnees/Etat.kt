@@ -51,4 +51,6 @@ data class Etat(
     val tech: Boolean = false,
     /** Date de la dernière sauvegarde exportée. */
     val saved: Long? = null,
+    /** Prénom de l'accueil ; vide : pas donné, null : pas encore demandé. */
+    val nom: String? = null,
 )

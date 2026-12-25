@@ -41,7 +41,8 @@ fun dateLongue(t: Long): String = ecris(jour(t), "d MMMM yyyy")
 /** « Vendredi 25 décembre » */
 fun dateJour(d: LocalDate): String = cap(ecris(d, "EEEE d MMMM"))
 fun dateMois(d: LocalDate): String = cap(ecris(d, "MMMM yyyy"))
-fun jourMois(d: LocalDate): String = ecris(d, "d MMMM")
+fun jourMois(d: LocalDate): String = if (d.dayOfMonth == 1) "1er " + ecris(d, "MMMM") else ecris(d, "d MMMM")
+fun moisCourt(d: LocalDate): String = ecris(d, "MMM")
 
 /** « aujourd'hui », « hier », « il y a 3 jours », « le 14 nov. » */
 fun relatif(t: Long, maintenant: Long = System.currentTimeMillis()): String {

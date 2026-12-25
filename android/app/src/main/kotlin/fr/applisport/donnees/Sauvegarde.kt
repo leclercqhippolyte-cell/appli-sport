@@ -56,6 +56,7 @@ object Sauvegarde {
             } ?: emptyMap(),
             tech = d.optJSONObject("ui")?.optBoolean("tech") ?: false,
             saved = if (d.isNull("saved")) null else d.optLong("saved"),
+            nom = d.optJSONObject("ui")?.texte("nom")?.take(30),
         )
     }
 
@@ -83,7 +84,7 @@ object Sauvegarde {
         })
         .put("live", e.live?.let(::json) ?: JSONObject.NULL).put("rest", e.rest)
         .put("gym", JSONObject().put("off", JSONObject(e.absent.associateWith { true })).put("rg", JSONObject(e.reglages.mapValues { JSONObject(it.value) })))
-        .put("ui", JSONObject().put("tech", e.tech)).put("saved", e.saved ?: JSONObject.NULL)
+        .put("ui", JSONObject().put("tech", e.tech).apply { if (!e.nom.isNullOrEmpty()) put("nom", e.nom) }).put("saved", e.saved ?: JSONObject.NULL)
 
     fun json(l: EnCours): JSONObject = JSONObject().put("start", l.start).put("tpl", l.tpl ?: JSONObject.NULL).put("name", l.nom).put("i", l.i)
         .put("rest", l.rest?.let { JSONObject().put("at", it.at).put("uid", it.uid).put("s", it.s).put("buzz", it.sonne) } ?: JSONObject.NULL)
