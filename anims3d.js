@@ -10,12 +10,14 @@
 
   // ---------- interpolation de paramètres (nombres, tableaux, objets) ----------
   // valeurs par défaut des paramètres absents d'une des deux positions
+  // (tableaux de longueurs différentes : décalage nul, et sens de flexion du coude « vers l'avant du buste » pour c)
+  const PLUS = { c: [0, 0, 0, 0, 0, 0, 1] };
   const DEF = { sq: 0, bk: 0, lean: 0, ptilt: 0, proll: 0, ptwist: 0, roll: 0, twist: 0, nod: 0, hturn: 0, yaw: 0, shrug: 1, prot: 1, lift: 0, z: 0, y: 0, fp: 0, toe2: 0 };
   function mix(a, b, t, key) {
     if (b === undefined) return a;
     if (a === undefined) return key in DEF && typeof b === "number" ? lerp(DEF[key], b, t) : b;
     if (typeof a === "number") return lerp(a, b, t);
-    if (Array.isArray(a)) return a.map((x, i) => mix(x, b[i], t));
+    if (Array.isArray(a)) return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => { const d = (PLUS[key] || [])[i] || 0; return mix(a[i] ?? d, b[i] ?? d, t); });
     if (typeof a === "object" && a) { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) o[k] = a[k] === undefined && b[k] !== undefined && k in DEF && typeof b[k] === "number" ? lerp(DEF[k], b[k], t) : b[k] === undefined && typeof a[k] === "number" && k in DEF ? lerp(a[k], DEF[k], t) : mix(a[k], b[k], t, k); return o; }
     return t < 0.5 ? a : b;
   }
@@ -66,7 +68,7 @@
       const sp = spine01.clone().sub(F.h0[F.ix.pelvis]).applyQuaternion(qmid).add(pel);
       const shW = sh.applyQuaternion(chFr.q).add(sp);
       const a = p["a" + S] || p.a || {};
-      let w;
+      let w, coude = null; // coude : direction exacte du coude, quand la pose la donne
       if (a.world) w = v3(...a.world);
       else if (a.G) w = null; // poignet calculé plus bas pour que la main tienne le point de prise G (scène, côté gauche)
       else if (a.W) w = mir(a.W, S);
@@ -81,11 +83,12 @@
         const [fl, ux, uy, uz, ...bd] = a.c, A0 = F.arm[S];
         const u = inFrame([ux, uy, uz], S, chFr).normalize(), b0 = bd.length === 3 ? inFrame(bd, S, chFr) : chFr.fwd.clone();
         const f = b0.sub(u.clone().multiplyScalar(b0.dot(u))).normalize();
+        coude = u;
         w = shW.clone().add(u.clone().multiplyScalar(A0.a)).add(u.clone().multiplyScalar(Math.cos(fl * R)).add(f.multiplyScalar(Math.sin(fl * R))).multiplyScalar(A0.b * 0.995));
       } else w = shW.clone().add(inFrame(a.h || [0.02, -0.52, 0.06], S, chFr));
       // e, p, d : dans le repère du buste, ou de la scène si wf (corps suspendu, en appui…)
       const vec = x => (a.wf ? mir(x, S) : inFrame(x, S, chFr));
-      const pole = vec(a.e || (a.c ? [0.15, -0.1, -1] : [0.3, -0.2, -1]));
+      const pole = coude || vec(a.e || [0.3, -0.2, -1]);
       const palmMode = typeof a.p === "string" ? a.p : null;
       const palm = a.p && !palmMode ? vec(a.p) : null;
       const dir = a.d ? vec(a.d) : null;
@@ -353,15 +356,15 @@
   };
   X["elev-lat"] = {
     fam: "stand",
-    A: { lean: 6, a: { r: [10, 60, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle" }, sq: 0.02 },
+    A: { lean: 6, a: { r: [17, 50, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle" }, sq: 0.02 },
     B: { lean: 6, a: { r: [88, 20, 0.54], e: [0, 0.35, -1], p: [0, -1, 0.15], grip: "handle", shrug: 0.8 }, sq: 0.02 },
     props: [["db", "L"], ["db", "R"]], zt: ["delt-lat"], zs: ["delt-ant", "traps"], view: "face",
     tech: { flare: "L", mark: { at: "epaules", txt: "Montez les mains jusqu'à la hauteur des épaules, pas plus haut", short: "Hauteur des épaules", span: 0.8 } }
   };
   X.squat = {
     fam: "stand",
-    A: { st: 0.2, toe: 18, lean: 8, a: { h: [0.16, 0.02, -0.12], e: [0.2, -1, -0.6], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
-    B: { st: 0.2, toe: 18, sq: 0.42, bk: 0.2, lean: 40, ptilt: 30, nod: -25, a: { h: [0.16, 0.02, -0.12], e: [0.2, -1, -0.6], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
+    A: { st: 0.2, toe: 18, lean: 8, a: { h: [0.16, 0.02, -0.12], e: [0.5, -1, -0.5], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
+    B: { st: 0.2, toe: 18, sq: 0.48, bk: 0.21, lean: 42, ptilt: 32, nod: -27, a: { h: [0.16, 0.02, -0.12], e: [0.5, -1, -0.5], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
     props: [["barback"]], zt: ["quads"], zs: ["fess", "adduct", "lomb"], view: "34",
     tech: { knee: true, torso: "v" }
   };

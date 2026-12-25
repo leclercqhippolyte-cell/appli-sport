@@ -245,7 +245,7 @@
   };
   // vis-à-vis : deux postes de part et d'autre (x = ±o.x), une poignée par main ; o.cross : câbles croisés
   PROPS.crossover = (c, o = {}) => {
-    const x = o.x ?? 1.15, z = o.z ?? 0, ups = [];
+    const x = o.x ?? 1.3, z = o.z ?? 0, ups = [];
     for (const s of [1, -1]) {
       const P = post(c, s * x, z, o.y, v3(-s, 0, 0), ["cote", v3(s, 0, 0), [0.55, 0.85]]);
       const S = (s > 0) !== !!o.cross ? "L" : "R";
@@ -377,27 +377,27 @@
   // curls
   X["curl-barre"] = {
     fam: "stand",
-    A: { a: { c: [10, 0.06, -1, 0.06], e: [0.05, -0.1, -1], p: "sup", grip: "bar" } },
-    B: { a: { c: [132, 0.05, -1, 0.2], e: [0.05, -0.1, -1], p: "sup", grip: "bar", shrug: 0 } },
+    A: { a: { c: [10, 0, -1, 0.06], e: [0.05, -0.1, -1], p: "sup", grip: "bar" } },
+    B: { a: { c: [132, 0, -1, 0.2], e: [0.05, -0.1, -1], p: "sup", grip: "bar", shrug: 0 } },
     props: [["ez"]], view: "34", tech: { flare: "L" }
   };
   X["curl-marteau"] = {
     fam: "stand",
-    A: { a: { c: [10, 0.05, -1, 0.04], e: [0.05, -0.1, -1], p: [-1, 0, 0], grip: "handle" } },
-    B: { a: { c: [130, 0.04, -1, 0.18], e: [0.05, -0.1, -1], p: [-1, 0, 0], grip: "handle", shrug: 0 } },
+    A: { a: { c: [10, 0.12, -1, 0.04], e: [0.05, -0.1, -1], p: [-1, 0, 0], grip: "handle" } },
+    B: { a: { c: [130, 0.1, -1, 0.18], e: [0.05, -0.1, -1], p: [-1, 0, 0], grip: "handle", shrug: 0 } },
     props: [["db", "L"], ["db", "R"]], view: "34", tech: { flare: "L" }
   };
   X["curl-inverse"] = {
     fam: "stand",
-    A: { a: { c: [10, 0.06, -1, 0.06], e: [0.05, -0.1, -1], p: "pro", grip: "bar" } },
-    B: { a: { c: [125, 0.05, -1, 0.2], e: [0.05, -0.1, -1], p: "pro", grip: "bar", shrug: 0 } },
+    A: { a: { c: [10, 0, -1, 0.06], e: [0.05, -0.1, -1], p: "pro", grip: "bar" } },
+    B: { a: { c: [125, 0, -1, 0.2], e: [0.05, -0.1, -1], p: "pro", grip: "bar", shrug: 0 } },
     props: [["ez"]], view: "34", tech: { flare: "L" }
   };
   // épaules debout
   X["elev-front"] = {
     fam: "stand",
-    A: { a: { r: [8, 78, 0.54], e: [0.6, -0.6, 0], p: [0, 0, -1], grip: "handle" } },
-    B: { a: { r: [88, 78, 0.54], e: [0.6, -0.6, 0], p: [0, -1, 0], grip: "handle" } },
+    A: { a: { r: [20, 82, 0.54], e: [0.6, -0.6, 0], p: [0, 0, -1], grip: "handle" } },
+    B: { a: { r: [88, 82, 0.54], e: [0.6, -0.6, 0], p: [0, -1, 0], grip: "handle" } },
     props: [["db", "L"], ["db", "R"]], view: "profil",
     tech: { mark: { at: "epaules", txt: "Montez les mains jusqu'à la hauteur des épaules", short: "Hauteur des épaules", tick: true } }
   };
@@ -409,21 +409,22 @@
   };
   X["shrug-halteres"] = {
     fam: "stand",
-    A: { a: { h: [0.04, -0.525, 0.02], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle", shrug: 0.6 } },
-    B: { a: { h: [0.04, -0.455, 0.02], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle", lift: 26 } },
+    A: { a: { h: [0.09, -0.52, 0.02], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle", shrug: 0.6 } },
+    B: { a: { h: [0.09, -0.45, 0.02], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle", lift: 26 } },
     props: [["db", "L"], ["db", "R"]], view: "face"
   };
   X["tirage-menton"] = {
     fam: "stand",
-    A: { a: { h: [-0.08, -0.52, 0.11], e: [0.4, 0, -1], p: [0, 0, -1], grip: "bar" } },
-    B: { a: { h: [-0.1, -0.08, 0.13], e: [1, 0.5, -0.3], p: [0, -0.4, -1], d: [0, -1, 0.2], grip: "bar" } },
-    props: [["ez"]], view: "34",
+    A: { a: { G: [0.19, 0.83, 0.14], e: [1, 0, -0.3], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar" } },
+    B: { a: { G: [0.19, 1.34, 0.18], e: [1, 0.7, -0.1], wf: true, p: [0, -0.2, -1], d: [-0.6, -0.7, 0], grip: "bar" } },
+    props: [["barhands", [0.16]]], view: "34",
     tech: { mark: { at: "epaules", txt: "Coudes plus hauts que les mains, sans dépasser la hauteur des épaules", short: "Hauteur des épaules", span: 0.6 }, flare: "L" }
   };
   X["dev-militaire-barre"] = {
     fam: "stand",
-    A: { st: 0.13, nod: -6, a: { h: [0.07, 0.02, 0.14], e: [0.35, -1, 0.5], p: [0, 0.2, 1], d: [0, 1, -0.25], grip: "bar", shrug: 0.5 } },
-    B: { st: 0.13, a: { h: [0.07, 0.535, 0.02], e: [1, 0, 0], p: [0, 0.2, 1], d: [0, 1, 0.1], grip: "bar" } },
+    A: { st: 0.13, nod: -6, a: { h: [0.07, 0.035, 0.18], e: [0.35, -1, 0.5], p: [0, 0.2, 1], d: [0, 1, -0.25], grip: "bar", shrug: 0.5 } },
+    B: { st: 0.13, a: { h: [0.07, 0.55, 0.03], e: [1, 0, 0.2], p: [0, 0.2, 1], d: [0, 1, 0.1], grip: "bar" } },
+    M: { st: 0.13, nod: -8, a: { h: [0.07, 0.31, 0.19], e: [0.7, -1, 0.4], p: [0, 0.2, 1], d: [0, 1, -0.1], grip: "bar", shrug: 0.8 } },
     props: [["barhands", [0.225, 0.2]]], view: "34",
     tech: { mark: { at: "menton", txt: "La barre part sous le menton, au-dessus du milieu du pied", short: "Menton", tick: true }, push: "h" }
   };
@@ -439,55 +440,55 @@
   X["rowing-barre"] = {
     fam: "stand",
     A: { st: 0.13, sq: 0.1, bk: 0.2, lean: 48, ptilt: 40, nod: -22, a: { ...HW(0.04, 0.01) } },
-    B: { st: 0.13, sq: 0.1, bk: 0.2, lean: 48, ptilt: 40, nod: -22, a: { hw: [0.07, -0.2, -0.17], e: [0.25, 0.5, -1], wf: true, p: [0, -0.5, -1], grip: "bar", shrug: 0.4, prot: 0 } },
+    B: { st: 0.13, sq: 0.1, bk: 0.2, lean: 48, ptilt: 40, nod: -22, a: { hw: [0.045, -0.2, -0.16], e: [0.25, 0.5, -1], wf: true, p: [0, -0.5, -1], grip: "bar", shrug: 0.4, prot: 0 } },
     props: [["barhands"]], view: "profil",
     tech: { torso: "v", flare: "L", push: "b", pull: true }
   };
   X["rowing-yates"] = {
     fam: "stand",
     A: { st: 0.13, sq: 0.08, bk: 0.12, lean: 28, ptilt: 22, nod: -10, a: { ...HW(0.04, 0.02), p: [0, 0, 1] } },
-    B: { st: 0.13, sq: 0.08, bk: 0.12, lean: 28, ptilt: 22, nod: -10, a: { hw: [0.06, -0.3, -0.2], e: [0.15, 0.3, -1], wf: true, p: [0, 0.3, 1], grip: "bar", shrug: 0.4, prot: 0 } },
+    B: { st: 0.13, sq: 0.08, bk: 0.12, lean: 28, ptilt: 22, nod: -10, a: { hw: [0.04, -0.28, -0.13], e: [0.15, 0.3, -1], wf: true, p: [0, 0.3, 1], grip: "bar", shrug: 0.4, prot: 0 } },
     props: [["ez"]], view: "profil",
     tech: { torso: "v", flare: "L", push: "b", pull: true }
   };
   X.sdt = {
     fam: "stand",
-    A: { st: 0.12, toe: 10, sq: 0.36, bk: 0.29, lean: 58, ptilt: 50, nod: -30, a: { ...HW(0.065, -0.03) }, l: { ko: 0.8 } },
-    B: { st: 0.12, toe: 10, sq: 0, bk: 0, lean: -3, ptilt: -2, nod: 0, a: { ...HW(0.065, 0.03), shrug: 0.2 } }, M: { st: 0.12, toe: 10, sq: 0.2, bk: 0.2, lean: 38, ptilt: 32, nod: -22, a: { ...HW(0.065, -0.02), shrug: 0.3 }, l: { ko: 0.8 } },
+    A: { st: 0.12, toe: 10, sq: 0.36, bk: 0.29, lean: 58, ptilt: 50, nod: -30, a: { G: [0.29, 0.225, 0.13], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.4 }, l: { ko: 0.8 } },
+    B: { st: 0.12, toe: 10, sq: 0, bk: 0, lean: -3, ptilt: -2, nod: 0, a: { G: [0.29, 0.8, 0.12], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.2 } }, M: { st: 0.12, toe: 10, sq: 0.2, bk: 0.2, lean: 38, ptilt: 32, nod: -22, a: { G: [0.29, 0.5, 0.14], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.3 }, l: { ko: 0.8 } },
     props: [["barhands"]], view: "profil", crop: true,
     tech: { knee: true, torso: "v" }
   };
   X["sdt-roumain"] = {
     fam: "stand",
-    A: { st: 0.12, sq: 0.02, bk: 0.02, lean: -2, ptilt: -2, a: { ...HW(0.03, 0.05), shrug: 0.2 } },
-    B: { st: 0.12, sq: 0.07, bk: 0.2, lean: 68, ptilt: 64, nod: -26, a: { ...HW(0.03, 0.0) } },
+    A: { st: 0.12, sq: 0.02, bk: 0.02, lean: -2, ptilt: -2, a: { G: [0.25, 0.81, 0.12], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.3 } },
+    B: { st: 0.12, sq: 0.07, bk: 0.2, lean: 68, ptilt: 64, nod: -26, a: { G: [0.25, 0.46, 0.15], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.3 } },
     props: [["barhands"]], view: "profil", crop: true,
     tech: { knee: true, torso: "v" }
   };
   X["sdt-roumain-halteres"] = {
     fam: "stand",
-    A: { st: 0.12, sq: 0.02, bk: 0.02, lean: -2, ptilt: -2, a: { ...HW(0.0, 0.06), grip: "handle", shrug: 0.2 } },
-    B: { st: 0.12, sq: 0.07, bk: 0.2, lean: 68, ptilt: 64, nod: -26, a: { ...HW(0.0, 0.01), grip: "handle" } },
+    A: { st: 0.12, sq: 0.02, bk: 0.02, lean: -2, ptilt: -2, a: { G: [0.21, 0.82, 0.19], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "handle", e: [0.2, 0.3, -1], shrug: 0.3 } },
+    B: { st: 0.12, sq: 0.07, bk: 0.2, lean: 68, ptilt: 64, nod: -26, a: { G: [0.2, 0.46, 0.2], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "handle", e: [0.2, 0.3, -1], shrug: 0.3 } },
     props: [["db", "L"], ["db", "R"]], view: "profil",
     tech: { knee: true, torso: "v" }
   };
   X["sdt-jambes-tendues"] = {
     fam: "stand",
-    A: { st: 0.11, sq: 0.0, bk: 0.0, lean: -2, ptilt: -2, a: { ...HW(0.03, 0.05), shrug: 0.2 } },
-    B: { st: 0.11, sq: 0.02, bk: 0.17, lean: 84, ptilt: 70, nod: -18, a: { ...HW(0.03, 0.03) } },
+    A: { st: 0.11, sq: 0.0, bk: 0.0, lean: -2, ptilt: -2, a: { G: [0.25, 0.82, 0.12], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.3 } },
+    B: { st: 0.11, sq: 0.02, bk: 0.17, lean: 84, ptilt: 70, nod: -18, a: { G: [0.25, 0.34, 0.16], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.3 } },
     props: [["barhands"]], view: "profil", crop: true,
     tech: { knee: true, torso: "v" }
   };
   X["good-morning"] = {
     fam: "stand",
-    A: { st: 0.15, toe: 10, a: { h: [0.16, 0.02, -0.12], e: [0.2, -1, -0.6], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
-    B: { st: 0.15, toe: 10, sq: 0.06, bk: 0.2, lean: 72, ptilt: 64, nod: -25, a: { h: [0.16, 0.02, -0.12], e: [0.2, -1, -0.6], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
+    A: { st: 0.15, toe: 10, a: { h: [0.16, 0.02, -0.12], e: [0.5, -1, -0.5], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
+    B: { st: 0.15, toe: 10, sq: 0.06, bk: 0.2, lean: 72, ptilt: 64, nod: -25, a: { h: [0.16, 0.02, -0.12], e: [0.5, -1, -0.5], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
     props: [["barback"]], view: "profil", tech: { knee: true, torso: "v" }
   };
   X["sdt-sumo"] = {
     fam: "stand",
-    A: { st: 0.3, toe: 35, sq: 0.38, bk: 0.08, lean: 34, ptilt: 26, nod: -20, a: { ...HW(-0.06, 0.0) }, l: { ko: 1.6 } },
-    B: { st: 0.3, toe: 35, sq: 0.02, bk: 0, lean: -2, ptilt: -2, a: { ...HW(-0.06, 0.03), shrug: 0.2 } },
+    A: { st: 0.3, toe: 35, sq: 0.44, bk: 0.12, lean: 48, ptilt: 38, nod: -20, a: { G: [0.16, 0.225, 0.09], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.3 }, l: { ko: 1.6 } },
+    B: { st: 0.3, toe: 35, sq: 0.02, bk: 0, lean: -2, ptilt: -2, a: { G: [0.16, 0.8, 0.12], wf: true, p: [0, 0, -1], d: [0, -1, 0], grip: "bar", e: [0.2, 0.3, -1], shrug: 0.3 } },
     props: [["barhands"]], view: "34", crop: true,
     tech: { knee: true, torso: "v" }
   };
@@ -496,48 +497,49 @@
   X["front-squat"] = {
     fam: "stand",
     A: { st: 0.18, toe: 16, lean: 4, a: { h: [0.1, 0.07, 0.09], e: [0.45, 0.15, 1], p: [0, 1, 0], d: [-0.1, 0.45, -1], grip: "bar", shrug: 0.4, prot: 0.6 } },
-    B: { st: 0.18, toe: 16, sq: 0.45, bk: 0.12, lean: 22, ptilt: 22, nod: -12, a: { h: [0.1, 0.07, 0.09], e: [0.45, 0.15, 1], p: [0, 1, 0], d: [-0.1, 0.45, -1], grip: "bar", shrug: 0.4, prot: 0.6 }, l: { ko: 1.2 } },
+    B: { st: 0.18, toe: 16, sq: 0.49, bk: 0.14, lean: 22, ptilt: 22, nod: -12, a: { h: [0.1, 0.07, 0.09], e: [0.45, 0.15, 1], p: [0, 1, 0], d: [-0.1, 0.45, -1], grip: "bar", shrug: 0.4, prot: 0.6 }, l: { ko: 1.2 } },
     props: [["barhands", [0.225, 0.2]]], view: "34", tech: { knee: true, torso: "v" }
   };
   X["squat-goblet"] = {
     fam: "stand",
-    A: { st: 0.2, toe: 20, lean: 3, a: { h: [-0.14, -0.2, 0.2], e: [0.2, -1, 0.1], p: [-0.7, 0.6, 0], d: [0.1, 0.4, 0.3], grip: "handle", shrug: 0.3 } },
-    B: { st: 0.2, toe: 20, sq: 0.48, bk: 0.1, lean: 20, ptilt: 22, nod: -12, a: { h: [-0.14, -0.2, 0.2], e: [0.2, -1, 0.1], p: [-0.7, 0.6, 0], d: [0.1, 0.4, 0.3], grip: "handle", shrug: 0.3 }, l: { ko: 1.5 } },
+    A: { st: 0.2, toe: 20, lean: 3, a: { h: [-0.15, -0.19, 0.17], e: [0.3, -1, -0.1], p: [-1, 0.1, 0.2], d: [0, 1, 0.15], grip: "handle", shrug: 0.3 } },
+    B: { st: 0.2, toe: 20, sq: 0.48, bk: 0.1, lean: 20, ptilt: 22, nod: -12, a: { h: [-0.15, -0.19, 0.17], e: [0.3, -1, -0.1], p: [-1, 0.1, 0.2], d: [0, 1, 0.15], grip: "handle", shrug: 0.3 }, l: { ko: 1.5 } },
     props: [["kb"]], view: "34", tech: { knee: true, torso: "v" }
   };
   X["kb-swing"] = {
     fam: "stand",
-    A: { st: 0.2, toe: 14, sq: 0.13, bk: 0.22, lean: 62, ptilt: 56, nod: -28, a: { r: [8, 100, 0.5, -0.17], e: [0.3, 0, -1], p: [-1, 0, 0], grip: "handle", shrug: 0.4 }, l: { ko: 1.2 } },
-    B: { st: 0.2, toe: 14, sq: 0, bk: 0, lean: -4, ptilt: -6, a: { r: [92, 100, 0.5, -0.17], e: [0.3, 0, -1], p: [-1, 0, 0], grip: "handle", shrug: 0.4 } },
+    A: { st: 0.2, toe: 14, sq: 0.13, bk: 0.22, lean: 62, ptilt: 56, nod: -28, a: { G: [0.05, 0.6, -0.16], d: [0, -0.7, -0.7], e: [0.6, -0.5, -0.3], wf: true, p: [0, 0.7, -0.7], grip: "bar", shrug: 0.4 }, l: { ko: 1.2 } },
+    B: { st: 0.2, toe: 14, sq: 0, bk: 0, lean: -4, ptilt: -6, a: { G: [0.05, 1.4, 0.64], d: [0, -0.05, 1], e: [0.6, -0.5, -0.3], wf: true, p: [0, -1, 0], grip: "bar", shrug: 0.4 } },
+    M: { st: 0.2, toe: 14, sq: 0.05, bk: 0.07, lean: 22, ptilt: 20, nod: -12, a: { G: [0.05, 0.84, 0.42], d: [0, -0.9, 0.45], e: [0.6, -0.5, -0.3], wf: true, p: [0, -0.45, -0.9], grip: "bar", shrug: 0.4 }, l: { ko: 1.1 } },
     props: [["kb"]], view: "profil", tech: { torso: "v" }
   };
   // fentes : jambe gauche devant, droite derrière sur la pointe du pied
-  const lunge = (sq, bk, lean, zF, zB, fp, toe2) => ({ st: 0.1, sq, bk, lean, ptilt: lean * 0.6, lL: { z: zF, st: 0.1 }, lR: { B: [0.1, 0, zB], fq: [fp, 0, 0], toe2, kp: [0.05, -0.2, 1] } });
-  const dbHang = { a: { h: [0.04, -0.52, 0.03], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle", shrug: 0.5 } };
+  const lunge = (sq, bk, lean, zF, zB, fp, toe2) => ({ st: 0.1, sq, bk, lean, ptilt: lean * 0.6, lL: { z: zF, st: 0.1 }, lR: { B: [0.1, 0.02, zB], fq: [fp, 0, 0], toe2, kp: [0.05, -0.2, 1] } });
+  const dbHang = { a: { h: [0.1, -0.52, 0.03], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle", shrug: 0.5 } };
   X.fentes = {
     fam: "stand",
-    A: { ...lunge(0.04, -0.05, 2, 0.42, -0.38, 40, 40), ...dbHang },
-    B: { ...lunge(0.4, -0.08, 6, 0.42, -0.38, 52, 52), ...dbHang },
+    A: { ...lunge(0.1, -0.02, 2, 0.38, -0.34, 44, 44), ...dbHang },
+    B: { ...lunge(0.42, -0.03, 6, 0.38, -0.34, 60, 60), ...dbHang },
     props: [["db", "L"], ["db", "R"]], view: "profil", tech: { knee: "L", torso: "v" }
   };
   X["fentes-marchees"] = {
     fam: "stand",
-    A: { ...lunge(0.05, -0.08, 4, 0.5, -0.42, 44, 44), ...dbHang },
-    B: { ...lunge(0.42, -0.1, 10, 0.5, -0.42, 56, 56), ...dbHang },
+    A: { ...lunge(0.13, -0.04, 4, 0.45, -0.37, 48, 48), ...dbHang },
+    B: { ...lunge(0.43, -0.06, 10, 0.45, -0.37, 62, 62), ...dbHang },
     props: [["db", "L"], ["db", "R"]], view: "profil", tech: { knee: "L", torso: "v" }
   };
   // mollets : debout sur la jambe gauche, l'avant du pied sur une marche, haltère à gauche, main droite sur un appui
   X["mollets-unilateral"] = {
     fam: "stand",
-    A: { at: [0, 0.068, 0], lL: { B: [0.1, 0.1, 0.13], fq: [-20, 0, 6] }, lR: { A: [0.12, 0.42, -0.2], fq: [30, 0, 0], kp: [0, 0, 1] }, aL: { h: [0.04, -0.52, 0.03], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle" }, aR: { W: [0.45, 1.1, 0.38], e: [1, -0.5, -0.5], p: [-0.3, 0, 1], grip: "handle" } },
-    B: { at: [0, 0.122, 0], lL: { B: [0.1, 0.1, 0.13], fq: [30, 0, 6] }, lR: { A: [0.12, 0.47, -0.2], fq: [30, 0, 0], kp: [0, 0, 1] }, aL: { h: [0.04, -0.52, 0.03], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle" }, aR: { W: [0.45, 1.16, 0.38], e: [1, -0.5, -0.5], p: [-0.3, 0, 1], grip: "handle" } },
-    props: [["db", "L"], ["step", { h: 0.1, z: 0.06, d: 0.34, w: 0.6, x: 0.06, rail: [-0.45, 0.42] }]], view: "profil"
+    A: { at: [0, 0.068, 0], lL: { B: [0.1, 0.1, 0.13], fq: [-20, 0, 6] }, lR: { A: [0.12, 0.42, -0.2], fq: [30, 0, 0], kp: [0, 0, 1] }, aL: { h: [0.1, -0.52, 0.03], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle" }, aR: { W: [0.4, 1.13, 0.3], e: [1, -0.5, -0.5], p: [-0.3, 0, 1], grip: "handle" } },
+    B: { at: [0, 0.122, 0], lL: { B: [0.1, 0.1, 0.13], fq: [30, 0, 6] }, lR: { A: [0.12, 0.47, -0.2], fq: [30, 0, 0], kp: [0, 0, 1] }, aL: { h: [0.1, -0.52, 0.03], e: [0.3, 0, -1], p: [-1, 0, 0.1], grip: "handle" }, aR: { W: [0.4, 1.13, 0.3], e: [1, -0.5, -0.5], p: [-0.3, 0, 1], grip: "handle" } },
+    props: [["db", "L"], ["step", { h: 0.1, z: 0.06, d: 0.34, w: 0.6, x: 0.06, rail: [-0.41, 0.4] }]], view: "profil"
   };
   // extension nuque : un haltère à deux mains, coudes pointés vers le haut
   X["ext-nuque"] = {
     fam: "stand",
-    A: { a: { c: [-142, -0.22, 1, 0.12], e: [0.2, 0.5, 1], p: [-1, 0, 0.3], grip: "handle", shrug: 0.7 } },
-    B: { a: { c: [-12, -0.22, 1, 0.12], e: [0.2, 0.5, 1], p: [-1, 0, 0.3], grip: "handle", shrug: 0.7 } },
+    A: { a: { c: [-126, -0.2, 1, 0.1, 0.5, 0, 1], e: [0.2, 0.5, 1], p: [-1, 0, 0.3], grip: "handle", shrug: 0.7 } },
+    B: { a: { c: [-10, -0.34, 1, -0.12, 0.5, 0, 1], e: [0.2, 0.5, 1], p: [-1, 0, 0.3], grip: "handle", shrug: 0.7 } },
     props: [["db2"]], view: "profil"
   };
 
@@ -587,14 +589,14 @@
   X["ecarte-halteres"] = {
     fam: "lie",
     A: { ...LIE, a: { r: [92, -8, 0.5], e: [0, -0.5, -1], p: [-0.3, 0, 1], grip: "handle", shrug: 0, prot: 0 } },
-    B: { ...LIE, a: { r: [90, 80, 0.5], e: [0.3, -0.6, -0.6], p: [-1, 0, 0.2], grip: "handle", shrug: 0, prot: 0.6 } },
+    B: { ...LIE, a: { r: [90, 88, 0.53, -0.13], e: [0.3, -0.6, -0.6], p: [-1, 0, 0.2], grip: "handle", shrug: 0, prot: 0.6 } },
     props: [["benchA", { flat: true }], ["db", "L"], ["db", "R"]], view: "34",
     tech: { mark: { at: "epaules", txt: "Descendez les coudes jusqu'à la hauteur des épaules, pas plus bas", short: "Hauteur des épaules", tick: true } }
   };
   X["ecarte-incline"] = {
     fam: "seat",
     A: { ...INC, a: { r: [92, -8, 0.5], e: [0, -0.5, -1], p: [-0.3, 0, 1], grip: "handle", shrug: 0, prot: 0 } },
-    B: { ...INC, a: { r: [90, 80, 0.5], e: [0.3, -0.6, -0.6], p: [-1, 0, 0.2], grip: "handle", shrug: 0, prot: 0.6 } },
+    B: { ...INC, a: { r: [90, 88, 0.53, -0.13], e: [0.3, -0.6, -0.6], p: [-1, 0, 0.2], grip: "handle", shrug: 0, prot: 0.6 } },
     props: [["benchA"], ["db", "L"], ["db", "R"]], view: "34",
     tech: { mark: { at: "epaules", txt: "Descendez les coudes jusqu'à la hauteur des épaules, pas plus bas", short: "Hauteur des épaules", tick: true } }
   };
@@ -638,7 +640,7 @@
   };
   X["dev-arnold"] = {
     fam: "seat",
-    A: { ...UPR, a: { h: [-0.06, 0.1, 0.18], e: [0.15, -1, 0.6], p: [0, 0, -1], grip: "handle", shrug: 0.4 } },
+    A: { ...UPR, a: { h: [-0.06, 0.03, 0.2], e: [0.15, -1, 0.6], p: [0, 0, -1], grip: "handle", shrug: 0.4 } },
     M: { ...UPR, a: { h: [0.24, 0.17, 0.05], e: [1, -0.7, 0.1], p: [0, 0, 1], grip: "handle", shrug: 0.5 } },
     B: { ...UPR, a: { h: [0.08, 0.54, 0.03], e: [1, 0, 0], p: [0, 0, 1], grip: "handle", shrug: 1 } },
     props: [["benchA", { L: 0.78 }], ["db", "L"], ["db", "R"]], view: "face"
@@ -676,17 +678,17 @@
   // hip thrust : haut du dos sur le banc en travers, pieds au sol, barre sur les hanches
   X["hip-thrust"] = {
     fam: "lie",
-    A: { inc: 30, bh: 0.14, pz: 0.08, st: 0.2, fz: 0.5, nod: -20, a: { W: [0.28, 0.4, 0.2], e: [0.6, 0.5, -0.2], wf: true, p: [0, -1, 0], grip: "bar", shrug: 0.3 } },
-    B: { inc: 3, bh: 0.38, pz: 0.05, st: 0.2, fz: 0.5, nod: -40, a: { W: [0.28, 0.63, 0.15], e: [0.6, 0.5, -0.2], wf: true, p: [0, -1, 0], grip: "bar", shrug: 0.3 } },
+    A: { inc: 30, bh: 0.2, pz: 0.054, st: 0.2, fz: 0.5, nod: 8, a: { G: [0.3, 0.45, 0.15], wf: true, e: [1, 0, 0], p: [0, -1, 0], d: [-0.2, -0.2, 1], grip: "bar", shrug: 0.3 } },
+    B: { inc: 3, bh: 0.38, pz: 0.05, st: 0.2, fz: 0.5, nod: 18, a: { G: [0.3, 0.64, 0.09], wf: true, e: [1, 0, 0], p: [0, -1, 0], d: [-0.2, -0.2, 1], grip: "bar", shrug: 0.3 } },
     props: [["fbench", { z: -0.47, rot: 90, L: 1.2, y: 0.42 }], ["barhands"]], view: "profil", views: "up",
     tech: { knee: true, torso: "h" }
   };
   // squat bulgare : dessus du pied arrière posé sur le banc en travers
-  const bulg = (sq, bk, lean) => ({ st: 0.1, sq, bk, lean, ptilt: lean * 0.7, lL: { z: 0.3, st: 0.11 }, lR: { A: [0.1, 0.5, -0.62], fq: [158, 0, 0], kp: [0.05, -0.4, 1] } });
+  const bulg = (sq, bk, lean) => ({ st: 0.1, sq, bk, lean, ptilt: lean * 0.7, lL: { z: 0.3, st: 0.11 }, lR: { A: [0.1, 0.495, -0.55], fq: [150, 0, 0], kp: [0.05, -0.4, 1] } });
   X["squat-bulgare"] = {
     fam: "stand",
-    A: { ...bulg(0.03, 0.1, 6), ...dbHang },
-    B: { ...bulg(0.36, 0.14, 14), ...dbHang },
+    A: { ...bulg(0.1, 0.08, 6), ...dbHang },
+    B: { ...bulg(0.4, 0.1, 16), ...dbHang },
     props: [["fbench", { z: -0.66, rot: 90 }], ["db", "L"], ["db", "R"]], view: "profil",
     tech: { knee: "L", torso: "v" }
   };
@@ -701,40 +703,41 @@
   // dips entre deux bancs : mains au bord du banc de derrière, talons sur celui de devant
   X["dips-banc"] = {
     fam: "stand",
-    A: { at: [0, -0.33, 0.06], lean: 2, lL: { A: [0.1, 0.51, 0.98], fq: [-70, 0, 4] }, a: { W: [0.19, 0.5, -0.07], e: [0.1, 0, -1], p: [0, -1, 0], d: [0, -0.2, 1], grip: "handle", shrug: 0.2 } },
-    B: { at: [0, -0.58, 0.08], lean: 8, lL: { A: [0.1, 0.51, 0.98], fq: [-70, 0, 4] }, a: { W: [0.19, 0.5, -0.07], e: [0.1, 0, -1], p: [0, -1, 0], d: [0, -0.2, 1], grip: "handle", shrug: -0.6 } },
+    A: { at: [0, -0.455, 0.1], lean: 2, l: { A: [0.1, 0.51, 1.0], fq: [-70, 0, 4], kp: [0, 1, 0.1] }, a: { W: [0.24, 0.5, -0.09], e: [0.1, 0, -1], wf: true, p: [0, -1, 0], d: [0, -0.5, 1], grip: "handle", shrug: 0.2 } },
+    B: { at: [0, -0.65, 0.12], lean: 6, l: { A: [0.1, 0.51, 1.0], fq: [-70, 0, 4], kp: [0, 1, 0.1] }, a: { W: [0.24, 0.5, -0.09], e: [0.1, 0, -1], wf: true, p: [0, -1, 0], d: [0, -0.5, 1], grip: "handle", shrug: 0 } },
     props: [["fbench", { z: -0.2, rot: 90 }], ["fbench", { z: 1.05, rot: 90 }]], view: "profil",
     tech: { flare: "L" }
   };
 
   // ---------- poulies ----------
-  const STAG = { lL: { z: 0.2, st: 0.12 }, lR: { z: -0.2, st: 0.12, toe: 12 } }; // pieds décalés
+  const STAG = { sq: 0.025, lL: { z: 0.2, st: 0.12 }, lR: { z: -0.2, st: 0.12, toe: 12 } }; // pieds décalés
   X["ecarte-poulie"] = {
     fam: "stand",
     A: { ...STAG, lean: 14, ptilt: 8, a: { r: [104, -18, 0.5], e: [0.2, -0.3, -1], p: [0, 0.1, 1], grip: "handle", shrug: 0.6 } },
-    B: { ...STAG, lean: 14, ptilt: 8, a: { r: [52, 82, 0.48, -0.13], e: [0.6, -0.3, -1], p: [-1, -0.2, 0.2], grip: "handle", shrug: 0.3, prot: 1 } },
+    B: { ...STAG, lean: 14, ptilt: 8, a: { r: [50, 88, 0.48, -0.17], e: [0.6, -0.3, -1], p: [-1, -0.2, 0.2], grip: "handle", shrug: 0.3, prot: 1 } },
     props: [["crossover", { y: 1.95, z: -0.15 }]], view: "34",
     tech: { mark: { at: "nombril", txt: "Rapprochez les mains devant le bas du ventre", short: "Bas du ventre", span: 0.35 } }
   };
   X["ecarte-poulie-mi"] = {
     fam: "stand",
     A: { ...STAG, lean: 6, a: { r: [90, -14, 0.5], e: [0.2, -0.4, -1], p: [0, 0, 1], grip: "handle", shrug: 0.5 } },
-    B: { ...STAG, lean: 6, a: { r: [86, 84, 0.48, -0.13], e: [0.6, -0.5, -1], p: [-1, 0, 0.2], grip: "handle", shrug: 0.4, prot: 1 } },
+    B: { ...STAG, lean: 6, a: { r: [86, 88, 0.48, -0.17], e: [0.6, -0.5, -1], p: [-1, 0, 0.2], grip: "handle", shrug: 0.4, prot: 1 } },
     props: [["crossover", { y: 1.35, z: -0.15 }]], view: "34",
     tech: { mark: { at: "pec-mil", txt: "Poulies et mains à hauteur du milieu des pectoraux", short: "Milieu des pectoraux", span: 0.5 } }
   };
   X["ecarte-poulie-basse"] = {
     fam: "stand",
     A: { ...STAG, lean: 4, a: { r: [32, 0, 0.5], e: [0.3, -0.3, -1], p: [0, 0.4, 1], grip: "handle", shrug: 0.3 } },
-    B: { ...STAG, lean: 4, a: { r: [104, 82, 0.48, -0.13], e: [0.6, -0.6, -0.5], p: [-1, 0.3, 0.2], grip: "handle", shrug: 0.7, prot: 1 } },
+    B: { ...STAG, lean: 4, a: { r: [104, 88, 0.48, -0.17], e: [0.6, -0.6, -0.5], p: [-1, 0.3, 0.2], grip: "handle", shrug: 0.7, prot: 1 } },
     props: [["crossover", { y: 0.3, z: -0.15 }]], view: "34",
     tech: { mark: { at: "pec-haut", txt: "Mains rapprochées à hauteur du haut des pectoraux", short: "Haut des pectoraux", span: 0.5 } }
   };
   // oiseau : câbles croisés, bras ouverts à l'horizontale
   X["oiseau-poulie"] = {
     fam: "stand",
-    A: { st: 0.15, a: { r: [88, 84, 0.47, -0.36], e: [0.2, 1, -0.4], p: [0, -1, 0], grip: "fist", shrug: 0.4, prot: 1 } },
-    B: { st: 0.15, a: { r: [86, -6, 0.52], e: [0, 1, -0.6], p: [0, -1, 0.2], grip: "fist", shrug: 0.4, prot: 0 } },
+    A: { st: 0.15, a: { r: [88, 84, 0.5, -0.28], e: [1, -0.2, -0.5], p: [0, -1, 0], grip: "fist", shrug: 0.4, prot: 1 } },
+    M: { st: 0.15, a: { r: [89, 42, 0.52], e: [0.5, -0.2, -1], p: [0, -1, 0.1], grip: "fist", shrug: 0.4, prot: 0.5 } },
+    B: { st: 0.15, a: { r: [90, -6, 0.53], e: [0, -0.4, -1], p: [0, -1, 0.2], grip: "fist", shrug: 0.4, prot: 0 } },
     props: [["crossover", { y: 1.55, z: 0.25, cross: true, att: "ball" }]], view: "dos", views: "dos34",
     tech: { mark: { at: "epaules", txt: "Bras ouverts à hauteur des épaules", short: "Hauteur des épaules", span: 0.6 } }
   };
@@ -750,28 +753,28 @@
   const FRONT = (y, att, z = 0.72) => ["pulley", { at: [0, z], y, att, fade: ["face"] }];
   X["ext-poulie"] = {
     fam: "stand",
-    A: { st: 0.13, lean: 8, ptilt: 4, a: { c: [98, 0.05, -1, 0.14], e: [0.05, -0.1, -1], p: "pro", grip: "bar", shrug: 0.3 } },
-    B: { st: 0.13, lean: 8, ptilt: 4, a: { c: [6, 0.05, -1, 0.1], e: [0.05, -0.1, -1], p: "pro", grip: "bar", shrug: 0.3 } },
-    props: [FRONT(2.0, "bar", 0.62)], view: "profil", views: "dos34", tech: { flare: "L" }
+    A: { st: 0.13, lean: 8, ptilt: 4, a: { c: [98, 0, -1, 0.14], e: [0.05, -0.1, -1], p: "pro", grip: "bar", shrug: 0.3 } },
+    B: { st: 0.13, lean: 8, ptilt: 4, a: { c: [6, 0, -1, 0.24], e: [0.05, -0.1, -1], p: "pro", grip: "bar", shrug: 0.3 } },
+    props: [FRONT(2.0, "bar", 0.8)], view: "profil", views: "dos34", tech: { flare: "L" }
   };
   X["ext-corde"] = {
     fam: "stand",
     A: { st: 0.13, lean: 8, ptilt: 4, a: { c: [100, 0.04, -1, 0.14], e: [0.05, -0.1, -1], p: [-1, 0, 0], grip: "handle", shrug: 0.3 } },
-    B: { st: 0.13, lean: 8, ptilt: 4, a: { c: [4, 0.07, -1, 0.1, 0.4, 0, 1], e: [0.05, -0.1, -1], p: [-0.7, 0, -0.7], grip: "handle", shrug: 0.3 } },
-    props: [FRONT(2.0, "rope", 0.62)], view: "profil", views: "dos34", tech: { flare: "L" }
+    B: { st: 0.13, lean: 8, ptilt: 4, a: { c: [6, 0.07, -1, 0.2, 0.4, 0, 1], e: [0.05, -0.1, -1], p: [-0.7, 0, -0.7], grip: "handle", shrug: 0.3 } },
+    props: [FRONT(2.0, "rope", 0.8)], view: "profil", views: "dos34", tech: { flare: "L" }
   };
   X["curl-poulie"] = {
     fam: "stand",
-    A: { st: 0.13, a: { c: [10, 0.06, -1, 0.06], e: [0.05, -0.1, -1], p: "sup", grip: "bar" } },
-    B: { st: 0.13, a: { c: [130, 0.05, -1, 0.18], e: [0.05, -0.1, -1], p: "sup", grip: "bar", shrug: 0 } },
-    props: [FRONT(0.18, "bar", 0.62)], view: "profil", tech: { flare: "L" }
+    A: { st: 0.13, a: { c: [10, 0, -1, 0.06], e: [0.05, -0.1, -1], p: "sup", grip: "bar" } },
+    B: { st: 0.13, a: { c: [130, 0, -1, 0.18], e: [0.05, -0.1, -1], p: "sup", grip: "bar", shrug: 0 } },
+    props: [FRONT(0.18, "bar", 0.8)], view: "profil", tech: { flare: "L" }
   };
   // tirage bras tendus : le mouvement vient de l'épaule
   X["tirage-bras-tendus"] = {
     fam: "stand",
-    A: { st: 0.14, sq: 0.04, bk: 0.08, lean: 24, ptilt: 16, a: { r: [150, 90, 0.52, -0.02], e: [0.3, 0.2, -1], p: "pro", grip: "bar", shrug: 1 } },
-    B: { st: 0.14, sq: 0.04, bk: 0.08, lean: 24, ptilt: 16, a: { r: [16, 90, 0.52, -0.02], e: [0.3, 0.2, -1], p: "pro", grip: "bar", shrug: 0.3 } },
-    props: [FRONT(2.05, "bar", 0.78)], view: "profil", views: "dos34", tech: { torso: "v" }
+    A: { st: 0.14, sq: 0.04, bk: 0.08, lean: 24, ptilt: 16, a: { r: [135, 90, 0.54, -0.01], e: [1, 0.1, 0], p: [0, -0.7, 0.7], grip: "bar", shrug: 1 } },
+    B: { st: 0.14, sq: 0.04, bk: 0.08, lean: 24, ptilt: 16, a: { r: [24, 90, 0.54, -0.01], e: [1, 0.1, -0.4], p: [0, -0.3, -1], grip: "bar", shrug: 0.3 } },
+    props: [FRONT(2.05, "bar", 1.0)], view: "profil", views: "dos34", tech: { torso: "v" }
   };
   // face pull : corde à hauteur du visage, coudes hauts et écartés
   X["face-pull"] = {
@@ -791,31 +794,31 @@
   // élévation latérale à la poulie basse : bras droit, câble venant de la gauche
   X["elev-lat-poulie"] = {
     fam: "stand",
-    A: { st: 0.13, roll: 4, aR: { r: [14, 96, 0.53, -0.12], e: [0.3, -0.1, -1], p: [-1, 0, 0.2], grip: "handle", shrug: 0.4 }, aL: { W: [0.5, 1.05, 0.15], e: [0.3, -1, 0], p: [0, 0, 1], grip: "handle" } },
-    B: { st: 0.13, roll: 4, aR: { r: [86, 18, 0.53], e: [0, 0.35, -1], p: [0, -1, 0.2], grip: "handle", shrug: 0.8 }, aL: { W: [0.5, 1.05, 0.15], e: [0.3, -1, 0], p: [0, 0, 1], grip: "handle" } },
-    props: [["pulley", { at: [0.82, 0.1], y: 0.18, att: "handle", S: "R", fade: ["cote", v3(1, 0, 0)] }]], view: "face",
+    A: { st: 0.13, roll: 4, aR: { r: [14, 96, 0.53, -0.12], e: [0.3, -0.1, -1], p: [-1, 0, 0.2], grip: "handle", shrug: 0.4 }, aL: { W: [0.5, 1.05, 0.26], e: [0.3, -1, 0], p: [0, 0, 1], grip: "handle" } },
+    B: { st: 0.13, roll: 4, aR: { r: [86, 18, 0.53], e: [0, 0.35, -1], p: [0, -1, 0.2], grip: "handle", shrug: 0.8 }, aL: { W: [0.5, 1.05, 0.26], e: [0.3, -1, 0], p: [0, 0, 1], grip: "handle" } },
+    props: [["pulley", { at: [0.82, 0.34], y: 0.18, att: "handle", S: "R", fade: ["cote", v3(1, 0, 0)] }]], view: "face",
     tech: { flare: "R", mark: { at: "epaules", txt: "Montez la main jusqu'à la hauteur de l'épaule", short: "Hauteur des épaules", span: 0.8 } }
   };
   // crunch à genoux : corde tenue de part et d'autre de la tête, le buste s'enroule
-  const KNEE2 = { at: [0, -0.39, 0], l: { A: [0.12, 0.075, -0.44], fq: [165, 0, 0], kp: [0, -1, 0.4] } };
+  const KNEE2 = { at: [0, -0.39, 0], l: { A: [0.12, 0.075, -0.44], fq: [155, 0, 0], kp: [0, -1, 0.4] } };
   X["crunch-poulie"] = {
     fam: "stand",
     A: { ...KNEE2, lean: 22, ptilt: 6, nod: 10, a: { h: [-0.1, 0.16, 0.2], e: [0.3, -1, 0.6], p: [-1, 0, 0], d: [0, 1, 0], grip: "handle", shrug: 0.5 } },
     B: { ...KNEE2, lean: 82, ptilt: 16, nod: 18, a: { h: [-0.1, 0.16, 0.2], e: [0.3, -1, 0.6], p: [-1, 0, 0], d: [0, 1, 0], grip: "handle", shrug: 0.5 } },
-    props: [["mat", { z: -0.1, L: 1.0 }], FRONT(2.0, "rope", 0.66)], view: "profil", tech: { torso: "v" }
+    props: [["mat", { z: -0.1, L: 1.0 }], FRONT(2.0, "rope", 1.2)], view: "profil", tech: { torso: "v" }
   };
   // bûcheron : de la poulie haute à droite vers la hanche gauche, en tournant le buste
   X.bucheron = {
     fam: "stand",
     A: { st: 0.2, toe: 14, twist: -32, ptwist: -12, hturn: -8, aL: { world: [-0.42, 1.62, 0.32], e: [0.5, -1, 0.3], p: [0, 0, -1], grip: "handle", shrug: 1 }, aR: { world: [-0.48, 1.6, 0.26], e: [-0.5, -1, -0.3], p: [0, 0, 1], grip: "handle", shrug: 1 } },
-    B: { st: 0.2, toe: 14, twist: 36, ptwist: 14, hturn: 10, sq: 0.06, aL: { world: [0.34, 0.86, 0.3], e: [0.5, -1, 0.3], p: [0, 0, -1], grip: "handle", shrug: 0.5 }, aR: { world: [0.27, 0.85, 0.33], e: [-0.5, -1, -0.3], p: [0, 0, 1], grip: "handle", shrug: 0.5 } },
+    B: { st: 0.2, toe: 14, twist: 36, ptwist: 14, hturn: 10, sq: 0.12, lean: 16, ptilt: 8, aL: { world: [0.36, 0.93, 0.33], e: [0.5, -1, 0.3], p: [0, 0, -1], grip: "handle", shrug: 0.5 }, aR: { world: [0.29, 0.92, 0.36], e: [-0.5, -1, -0.3], p: [0, 0, 1], grip: "handle", shrug: 0.5 } },
     props: [["pulley", { at: [-0.95, 0.15], y: 2.0, att: "handle", S: "L", fade: ["cote", v3(-1, 0, 0)] }]], view: "face"
   };
   // kickback fessier : sangle à la cheville droite, mains sur la tour
   X["kickback-poulie"] = {
     fam: "stand",
     A: { lean: 22, ptilt: 12, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.13, 0.08], fq: [10, 0, 0], kp: [0, 0, 1] }, a: { W: [0.17, 1.2, 0.52], e: [0.3, -1, -0.3], p: [0, 0, 1], grip: "handle" } },
-    B: { lean: 28, ptilt: 16, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.5, -0.6], fq: [40, 0, 0], kp: [0, -0.3, 1] }, a: { W: [0.17, 1.2, 0.52], e: [0.3, -1, -0.3], p: [0, 0, 1], grip: "handle" } },
+    B: { lean: 28, ptilt: 16, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.27, -0.52], fq: [42, 0, 0], kp: [0, 0, 1] }, a: { W: [0.17, 1.2, 0.52], e: [0.3, -1, -0.3], p: [0, 0, 1], grip: "handle" } },
     props: [["pulley", { at: [0, 0.78], y: 0.15, att: "strap", S: "R", fade: ["face"] }]], view: "profil", tech: { torso: "v" }
   };
 
@@ -866,7 +869,7 @@
 
   // ---------- pompes et gainage : à plat ventre (lie, inc proche de 180 : tête vers +z) ----------
   // corps gainé de la cheville (z = -0.6, y = 0.12) aux épaules ; mains au sol sous les épaules
-  const TOES = { A: [0.1, 0.12, -0.6], fq: [72, 0, 0], toe2: 62, kp: [0, -1, 0] };
+  const TOES = { A: [0.1, 0.143, -0.6], fq: [72, 0, 0], toe2: 62, kp: [0, -1, 0] };
   const pushA = { inc: 157.15, bh: 0.36, pz: 0.242, nod: 8, l: TOES };
   const pushB = { inc: 175.7, bh: 0.074, pz: 0.311, nod: 8, l: TOES };
   const HANDF = { e: [0.5, 0.5, -0.7], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat", shrug: 0.3 };
@@ -903,7 +906,7 @@
     fam: "lie",
     A: { inc: 17.4, yaw: -90, bh: 0.2705, pz: 0.124, nod: 0,
       lL: { A: [0, 0.16, 0.99], fq: [0, -90, -90], kp: [-1, 0, 0] }, lR: { A: [0, 0.07, 0.98], fq: [0, 90, 90], kp: [1, 0, 0] },
-      aR: { W: [0.3, 0.045, -0.39], e: [-1, -1, 0], wf: true, p: [0, -1, 0], d: [1, 0, 0], grip: "fist", shrug: 0.3, prot: 0.5 },
+      aR: { W: [0.3, 0.07, -0.39], e: [-1, -1, 0], wf: true, p: [0, -1, 0], d: [1, 0, 0], grip: "fist", shrug: 0.3, prot: 0.5 },
       aL: { W: [-0.02, 0.62, 0.04], e: [1, 0.4, -0.3], wf: true, p: [0, -1, 0], d: [-1, 0, 0.3], grip: "flat", shrug: 0.5 } },
     props: [["mat", { z: 0.3 }]], view: "face",
     views: [["face", "Face", 90, 6], ["34", "3/4", 125, 18], ["dessus", "Dessus", 90, 70], ["dos", "Dos", -90, 8]],
@@ -920,22 +923,22 @@
   };
   X["crunch-inverse"] = {
     fam: "lie",
-    A: { bh: 0, pz: 0.2, nod: 4, l: { A: [0.1, 0.54, 0.62], fq: [-40, 0, 0], kp: [0, 1, 0.2] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
-    B: { bh: 0.02, pz: 0.16, ptilt: 34, nod: 8, l: { A: [0.1, 0.84, 0.18], fq: [-10, 0, 0], kp: [0, 0.6, -0.8] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    A: { bh: 0, pz: 0.2, nod: 4, l: { A: [0.1, 0.54, 0.62], fq: [-40, 0, 0], kp: [0, 1, 0.2] }, a: { W: [0.27, 0.055, 0.15], e: [1, 0.15, -0.2], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    B: { bh: 0.02, pz: 0.16, ptilt: 34, nod: 8, l: { A: [0.1, 0.84, 0.18], fq: [-10, 0, 0], kp: [0, 0.6, -0.8] }, a: { W: [0.27, 0.055, 0.15], e: [1, 0.15, -0.2], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
     props: [["mat", { z: -0.05 }]], view: "profil", views: "up"
   };
   X["releve-jambes-sol"] = {
     fam: "lie",
-    A: { bh: 0, pz: 0.2, nod: 6, l: { A: [0.09, 0.2, 1.1], fq: [-90, 0, 0], kp: [0, 1, 0] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
-    M: { bh: 0, pz: 0.2, nod: 6, ptilt: 6, l: { A: [0.09, 0.76, 0.85], fq: [-135, 0, 0], kp: [0, 1, 0] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
-    B: { bh: 0, pz: 0.2, nod: 6, ptilt: 12, l: { A: [0.09, 1.02, 0.3], fq: [-180, 0, 0], kp: [0, 1, 0] }, a: { W: [0.26, 0.04, 0.15], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    A: { bh: 0, pz: 0.2, nod: 6, l: { A: [0.09, 0.2, 1.1], fq: [-90, 0, 0], kp: [0, 1, 0] }, a: { W: [0.27, 0.055, 0.15], e: [1, 0.15, -0.2], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    M: { bh: 0, pz: 0.2, nod: 6, ptilt: 6, l: { A: [0.09, 0.76, 0.85], fq: [-135, 0, 0], kp: [0, 1, 0] }, a: { W: [0.27, 0.055, 0.15], e: [1, 0.15, -0.2], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    B: { bh: 0, pz: 0.2, nod: 6, ptilt: 12, l: { A: [0.09, 1.02, 0.3], fq: [-180, 0, 0], kp: [0, 1, 0] }, a: { W: [0.27, 0.055, 0.15], e: [1, 0.15, -0.2], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
     props: [["mat", { z: 0.1 }]], view: "profil", views: "up"
   };
   // pont fessier : épaules au sol, le bassin monte
   X["pont-fessier"] = {
     fam: "lie",
-    A: { inc: -6, bh: 0.03, pz: 0.2, st: 0.16, fz: 0.7, nod: 6, a: { W: [0.27, 0.04, 0.26], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
-    B: { inc: -26.5, bh: 0.195, pz: 0.154, st: 0.16, fz: 0.7, nod: 24, a: { W: [0.27, 0.04, 0.26], e: [0.5, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    A: { inc: -6, bh: 0.03, pz: 0.2, st: 0.16, fz: 0.7, nod: 6, a: { W: [0.28, 0.055, 0.2], e: [1, 0.15, -0.2], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
+    B: { inc: -26.5, bh: 0.195, pz: 0.154, st: 0.16, fz: 0.7, nod: 24, a: { W: [0.28, 0.055, 0.2], e: [1, 0.15, -0.2], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat" } },
     props: [["mat", { z: 0.05 }]], view: "profil", views: "up", tech: { torso: "h" }
   };
   // rotations russes : assis au sol, buste incliné, pieds décollés, un disque tourné d'un côté à l'autre
@@ -951,17 +954,17 @@
   // superman : à plat ventre, bras tendus devant, on lève bras et jambes
   X.superman = {
     fam: "lie",
-    A: { inc: 180, bh: 0.0, pz: 0.0, nod: 0, l: { A: [0.1, 0.08, -0.88], fq: [170, 0, 0], kp: [0, -1, 0] }, a: { W: [0.22, 0.08, 1.12], e: [0.3, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat", shrug: 1 } },
-    B: { inc: 180, bh: 0.0, pz: 0.0, lean: -14, ptilt: 4, nod: -4, l: { A: [0.1, 0.26, -0.86], fq: [170, 0, 0], kp: [0, -1, 0] }, a: { W: [0.22, 0.34, 1.06], e: [0.3, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat", shrug: 1 } },
+    A: { inc: 180, bh: 0.08, pz: 0.0, lean: -3, nod: 0, l: { A: [0.1, 0.09, -0.88], fq: [170, 0, 0], kp: [0, -1, 0] }, a: { W: [0.22, 0.09, 1.05], e: [0.3, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat", shrug: 1 } },
+    B: { inc: 180, bh: 0.08, pz: 0.0, lean: -18, ptilt: 4, nod: -4, l: { A: [0.1, 0.33, -0.86], fq: [170, 0, 0], kp: [0, -1, 0] }, a: { W: [0.22, 0.42, 1.03], e: [0.3, 1, 0], wf: true, p: [0, -1, 0], d: [0, 0, 1], grip: "flat", shrug: 1 } },
     props: [["mat", { z: 0.1, L: 2.2 }]], view: "profil", views: "up"
   };
   // roue abdominale : à genoux, on déroule jusqu'à l'horizontale
   const KNW = { l: { A: [0.12, 0.075, -0.44], fq: [165, 0, 0], kp: [0, -1, 0.3] } };
   X.roue = {
     fam: "stand",
-    A: { ...KNW, at: [0, -0.466, 0.08], lean: 62, ptilt: 22, nod: -10, a: { W: [0.13, 0.17, 0.52], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.2], grip: "bar", shrug: 0.5 } },
-    M: { ...KNW, at: [0, -0.56, 0.24], lean: 76, ptilt: 52, nod: -10, a: { W: [0.13, 0.17, 0.92], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.4], grip: "bar", shrug: 0.8 } },
-    B: { ...KNW, at: [0, -0.651, 0.37], lean: 84, ptilt: 70, nod: -12, a: { W: [0.13, 0.17, 1.28], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.7], grip: "bar", shrug: 1 } },
+    A: { ...KNW, at: [0, -0.466, 0.08], lean: 68, ptilt: 26, nod: -10, a: { W: [0.13, 0.17, 0.52], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.2], grip: "bar", shrug: 0.5 } },
+    M: { ...KNW, at: [0, -0.56, 0.24], lean: 76, ptilt: 52, nod: -10, a: { W: [0.13, 0.17, 0.98], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.4], grip: "bar", shrug: 0.8 } },
+    B: { ...KNW, at: [0, -0.651, 0.37], lean: 84, ptilt: 70, nod: -12, a: { W: [0.13, 0.17, 1.35], e: [0.3, 0.3, -1], wf: true, p: [0, -0.3, -1], d: [0, -1, 0.7], grip: "bar", shrug: 1 } },
     props: [["mat", { z: 0.3, L: 2.0 }], ["wheel"]], view: "profil", tech: { torso: "h" }
   };
 
@@ -971,7 +974,7 @@
   const PRON = { e: [1, -0.6, -0.2], wf: true, p: [0, 0, 1], d: [0, 1, 0], grip: "bar" };
   X.tractions = {
     fam: "stand",
-    A: { at: [0, 0.17, 0.38], nod: -4, l: dangle(0.255, 0.46), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.7 } },
+    A: { at: [0, 0.145, 0.38], nod: -4, l: dangle(0.21, 0.46), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.7 } },
     B: { at: [0, 0.66, 0.38], lean: -12, ptilt: -4, nod: -10, l: dangle(0.745, 0.47), a: { G: [0.4, TB[1], TB[0]], ...PRON, e: [1, -0.6, 0], shrug: 0.3, prot: 0 } },
     props: [["vkr", { fade: ["dos"] }]], view: "34", views: "up",
     tech: { flare: "L", torso: "v" }
@@ -979,7 +982,7 @@
   const SUPI = { e: [0.2, -1, 0.3], wf: true, p: [0, 0, -1], d: [0, 1, 0], grip: "bar" };
   X["tractions-supination"] = {
     fam: "stand",
-    A: { at: [0, 0.19, 0.4], nod: -4, l: dangle(0.275, 0.48), a: { G: [0.23, TB[1], TB[0]], ...SUPI, shrug: 0.7 } },
+    A: { at: [0, 0.135, 0.4], nod: -4, l: dangle(0.22, 0.48), a: { G: [0.23, TB[1], TB[0]], ...SUPI, shrug: 0.7 } },
     B: { at: [0, 0.68, 0.38], lean: -10, ptilt: -4, nod: -10, l: dangle(0.765, 0.47), a: { G: [0.23, TB[1], TB[0]], ...SUPI, shrug: 0.3, prot: 0 } },
     props: [["vkr", { fade: ["dos"] }]], view: "34", views: "up",
     tech: { mark: { at: "menton", txt: "Montez jusqu'à passer le menton au-dessus de la barre", short: "Menton", tick: true }, torso: "v" }
@@ -987,8 +990,8 @@
   // relevé de genoux suspendu à la barre
   X["releve-jambes"] = {
     fam: "stand",
-    A: { at: [0, 0.17, 0.38], nod: -4, l: dangle(0.255, 0.46), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.8 } },
-    B: { at: [0, 0.17, 0.38], lean: 4, ptilt: -26, nod: 6, l: dangle(0.78, 0.9, { fq: [30, 0, 0], kp: [0, 0.2, 1] }), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.8 } },
+    A: { at: [0, 0.145, 0.38], nod: -4, l: dangle(0.21, 0.46), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.8 } },
+    B: { at: [0, 0.145, 0.38], lean: 4, ptilt: -26, nod: 6, l: dangle(0.8, 0.9, { fq: [30, 0, 0], kp: [0, 0.2, 1] }), a: { G: [0.4, TB[1], TB[0]], ...PRON, shrug: 0.8 } },
     props: [["vkr", { fade: ["dos"] }]], view: "profil", views: "up", tech: { torso: "v" }
   };
   // chaise romaine : avant-bras sur les appuis, dos contre le dossier
@@ -1209,7 +1212,7 @@
     const u = eL.clone().add(eR).sub(sL).sub(sR); u.x = 0; u.normalize();
     let n = v3(1, 0, 0).cross(u); if (n.y < 0) n.negate();
     const mid = sL.clone().add(eL).add(sR).add(eR).multiplyScalar(0.25); mid.x = 0;
-    const L = o.L ?? 0.36, cen = mid.clone().sub(n.clone().multiplyScalar(0.095)).add(u.clone().multiplyScalar(0.04));
+    const L = o.L ?? 0.36, cen = mid.clone().sub(n.clone().multiplyScalar(0.095)).add(u.clone().multiplyScalar(o.u ?? 0.04));
     st.add(padAt(o.w ?? 0.56, L, 0.08, cen, u, n));
     const under = cen.clone().sub(n.clone().multiplyScalar(0.08)), foot = v3(0, 0.035, under.z + 0.05);
     st.add(oval(under, foot, 0.08, 0.11, MAT.black), oval(v3(-0.25, 0.035, foot.z), v3(0.25, 0.035, foot.z), 0.1, 0.06, MAT.black, v3(0, 0, 1)));
@@ -1218,9 +1221,9 @@
 
   X["curl-pupitre"] = {
     fam: "seat",
-    A: { sh: 0.56, lean: 14, fz: 0.32, st: 0.18, nod: 10, a: { c: [22, 0.05, -0.72, 0.69], p: "sup", grip: "bar", shrug: 0.5 } },
-    B: { sh: 0.56, lean: 14, fz: 0.32, st: 0.18, nod: 10, a: { c: [122, 0.05, -0.72, 0.69], p: "sup", grip: "bar", shrug: 0.5 } },
-    props: [["preacher"], ["ez"]], view: "profil", views: "up"
+    A: { sh: 0.56, lean: 14, fz: 0.32, st: 0.18, nod: 10, a: { c: [18, 0, -0.5, 0.87], p: "sup", grip: "bar", shrug: 0.5 } },
+    B: { sh: 0.56, lean: 14, fz: 0.32, st: 0.18, nod: 10, a: { c: [122, 0, -0.5, 0.87], p: "sup", grip: "bar", shrug: 0.5 } },
+    props: [["preacher", { L: 0.3, u: 0.06 }], ["ez"]], view: "profil", views: "up"
   };
 
   // ---------- machines pour les jambes ----------
@@ -1446,8 +1449,8 @@
   };
   X["crunch-decline"] = {
     fam: "lie",
-    A: { ...DEC, nod: 6, a: TEMPES },
-    B: { ...DEC, lean: 40, nod: 16, a: TEMPES },
+    A: { ...DEC, bh: 0.475, nod: 6, a: TEMPES },
+    B: { ...DEC, bh: 0.475, lean: 30, nod: 12, a: TEMPES },
     props: [["benchA", { flat: true, front: 0.22, L: 1.12, rollers: [0.48, 0.66] }]], view: "profil", views: "up", tech: { torso: "h" }
   };
   // presses à cuisses : le plateau cache le pratiquant de face, d'où un 3/4 pris de derrière
