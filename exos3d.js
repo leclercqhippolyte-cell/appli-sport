@@ -793,8 +793,8 @@
   // kickback fessier : sangle à la cheville droite, mains sur la tour
   X["kickback-poulie"] = {
     fam: "stand",
-    A: { lean: 22, ptilt: 12, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.13, 0.08], fq: [10, 0, 0], kp: [0, 0, 1] }, aL: { G: [0.012, 1.24, 0.59], wf: true, e: [1, -0.4, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "poteau", shrug: 0.3 }, aR: { G: [0.012, 1.11, 0.59], wf: true, e: [1, -0.4, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "poteau", shrug: 0.3 } },
-    B: { lean: 28, ptilt: 16, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.27, -0.52], fq: [42, 0, 0], kp: [0, 0, 1] }, aL: { G: [0.012, 1.24, 0.59], wf: true, e: [1, -0.4, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "poteau", shrug: 0.3 }, aR: { G: [0.012, 1.11, 0.59], wf: true, e: [1, -0.4, -0.2], p: [-1, 0, 0], d: [0, 0, 1], grip: "poteau", shrug: 0.3 } },
+    A: { lean: 22, ptilt: 12, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.13, 0.08], fq: [10, 0, 0], kp: [0, 0, 1] }, aL: { G: [0.011, 1.27, 0.593], wf: true, e: [0.3, -1, 0], p: [-0.94, 0, -0.34], d: [-0.34, 0.05, 0.94], grip: "poteau", shrug: 0.3 }, aR: { G: [0.011, 1.15, 0.593], wf: true, e: [0.3, -1, 0], p: [-0.94, 0, -0.34], d: [-0.34, 0.05, 0.94], grip: "poteau", shrug: 0.3 } },
+    B: { lean: 28, ptilt: 16, sq: 0.03, lL: { st: 0.1, ko: 1 }, lR: { A: [0.1, 0.27, -0.52], fq: [42, 0, 0], kp: [0, 0, 1] }, aL: { G: [0.011, 1.27, 0.593], wf: true, e: [0.3, -1, 0], p: [-0.94, 0, -0.34], d: [-0.34, 0.05, 0.94], grip: "poteau", shrug: 0.3 }, aR: { G: [0.011, 1.15, 0.593], wf: true, e: [0.3, -1, 0], p: [-0.94, 0, -0.34], d: [-0.34, 0.05, 0.94], grip: "poteau", shrug: 0.3 } },
     props: [["pulley", { at: [0, 0.78], y: 0.15, att: "strap", S: "R", fade: ["face"] }]], view: "profil", tech: { torso: "v" }
   };
 
