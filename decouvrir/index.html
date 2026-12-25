@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Appli Sport, le carnet de musculation</title>
+<meta name="description" content="Un carnet de musculation pour la salle : vos charges, vos répétitions, vos récupérations, et 130 exercices montrés en 3D.">
+<meta name="claude:search" content="Page de présentation d'Appli Sport, un carnet de musculation sur téléphone. En défilant, on fait bouger un personnage 3D qui soulève une barre, enchaîne une séance, un squat mesuré et dix exercices colorés par muscle. Page animée au défilement, couleurs franches, grandes lettres.">
+<meta name="theme-color" content="#ffcd38">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<noscript><style>.ch{--n:1!important}</style></noscript>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+  <a class="nom" href="#debut">Appli Sport</a>
+  <nav aria-label="Chapitres de la page"><ol id="barre"></ol></nav>
+  <a class="btn" data-appli href="https://leclercqhippolyte-cell.github.io/appli-sport/">Ouvrir l’appli</a>
+</header>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<main id="contenu">
+
+<section class="ch" id="debut" data-nom="Début" style="--c:var(--epaules);--n:2.3">
+  <div class="fond"><div class="ecran"><img class="secours" src="images/debut.webp" alt="" loading="lazy"><h1 id="titre"><span>Vous soulevez.</span> <span>L’appli retient.</span></h1></div></div>
+  <div class="devant"><div class="ecran">
+    <div class="accroche">
+      <p>Un carnet de musculation pour la salle : vos charges, vos répétitions, vos récupérations, et 130 exercices montrés en 3D.</p>
+      <a class="btn xl" data-appli href="https://leclercqhippolyte-cell.github.io/appli-sport/">Ouvrir l’appli</a>
+    </div>
+    <p class="geste" id="geste">Défilez, il pousse la barre.</p>
+  </div></div>
+</section>
+
+<section class="ch" id="seance" data-nom="En séance" style="--c:var(--pecs);--n:5.5">
+  <div class="fond"><div class="ecran"><img class="secours" src="images/seance.webp" alt="" loading="lazy"></div></div>
+  <div class="devant"><div class="ecran duo">
+    <div class="texte">
+      <h2>Série faite. Récup lancée.</h2>
+      <p>La charge de la dernière fois est déjà remplie. Un appui enregistre la série et lance le chrono.</p>
+    </div>
+    <div class="tel" id="tel" role="group" aria-label="Écran de séance, exemple à essayer">
+      <div class="t-tete"><small>Haut du corps</small><b>Développé incliné aux haltères</b></div>
+      <div class="t-corps">
+        <div class="t-barre" id="t-barre" aria-hidden="true"><i class="p fait" style="--d:var(--pecs);height:44px"></i><i class="p cours" style="--d:var(--pecs);height:52px"><s></s></i><i class="p" style="--d:var(--dos);height:50px"></i><i class="p" style="--d:var(--dos);height:40px"></i><i class="p" style="--d:var(--epaules);height:40px"></i><i class="p" style="--d:var(--triceps);height:40px"></i></div>
+        <div class="t-saisie" id="t-saisie">
+          <p class="t-ligne"><b id="t-serie">Série 1 sur 3</b><span>Lundi : 24 kg × 10</span></p>
+          <div class="t-deux">
+            <div><output class="num" id="t-kg">26</output><small>kg</small><span><button type="button" data-pas="kg" data-v="-2" aria-label="Enlever 2 kg">−</button><button type="button" data-pas="kg" data-v="2" aria-label="Ajouter 2 kg">+</button></span></div>
+            <div><output class="num" id="t-rep">10</output><small>répétitions</small><span><button type="button" data-pas="rep" data-v="-1" aria-label="Enlever une répétition">−</button><button type="button" data-pas="rep" data-v="1" aria-label="Ajouter une répétition">+</button></span></div>
+          </div>
+        </div>
+        <div class="t-recup" id="t-recup" hidden>
+          <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86"/><circle id="t-arc" cx="100" cy="100" r="86" pathLength="1"/></svg>
+          <div><b class="num" id="t-temps">0:00</b><small>Récupération</small></div>
+        </div>
+        <button type="button" class="t-go" id="t-go">Série faite · Récup</button>
+        <ol class="t-faites" id="t-faites"></ol>
+      </div>
+    </div>
+    <p class="note">Séance d’exemple. Les boutons fonctionnent.</p>
+  </div></div>
+</section>
+
+<section class="ch" id="technique" data-nom="Technique" style="--c:var(--quads);--n:3.6">
+  <div class="fond"><div class="ecran"><img class="secours" src="images/technique.webp" alt="" loading="lazy"><p class="geant num" id="angle" aria-hidden="true">175°</p></div></div>
+  <div class="devant"><div class="ecran">
+    <svg id="mesures" aria-hidden="true"></svg>
+    <div class="texte bas">
+      <h2>L’angle juste, sous les yeux.</h2>
+      <p>Au squat, l’appli mesure le genou et le buste pendant tout le mouvement. Un appui affiche ou masque ces données.</p>
+      <button type="button" class="inter" id="tech" role="switch" aria-checked="true"><span>Données techniques</span><i></i></button>
+    </div>
+  </div></div>
+</section>
+
+<section class="ch sombre" id="muscles" data-nom="Exercices" style="--c:var(--encre);--n:8.5">
+  <div class="fond"><div class="ecran"><div id="disques"></div></div></div>
+  <div class="devant"><div class="ecran"><h2 class="titre-m">130 exercices, une couleur par muscle.</h2></div></div>
+</section>
+
+<section class="ch" id="ordre" data-nom="Charges" style="--c:#fff;--n:3.2">
+  <div class="fond"><div class="ecran"><div class="grosse" id="grosse" aria-hidden="true"></div></div></div>
+  <div class="devant"><div class="ecran ordre">
+    <div class="texte">
+      <h2>La bonne charge, au bon moment.</h2>
+      <p>En premier ou en troisième, vous ne soulevez pas pareil. L’appli retient vos charges pour chaque position dans la séance.</p>
+    </div>
+    <div class="charge">
+      <p class="num" id="kilos"><span class="roue"></span><small>kg</small></p>
+      <p id="reps"></p>
+      <div class="choix" role="group" aria-label="Position du développé couché" id="choix"><button type="button">En 1er</button><button type="button">En 2e</button><button type="button">En 3e</button></div>
+      <p class="note">Charges d’exemple.</p>
+    </div>
+  </div></div>
+</section>
+
+<section class="ch" id="salle" data-nom="Votre salle" style="--c:var(--fessiers);--n:2.4">
+  <div class="fond"><div class="ecran"><p class="geant num" id="compte" aria-hidden="true">130</p></div></div>
+  <div class="devant"><div class="ecran salle">
+    <div class="texte">
+      <h2>Votre salle, rien de plus.</h2>
+      <p>Retirez le matériel qui manque : ses exercices disparaissent. <b id="faisables" aria-live="polite">130 exercices faisables.</b></p>
+    </div>
+    <div id="machines" role="group" aria-label="Machines présentes dans la salle"></div>
+    <div id="libre" role="group" aria-label="Autre matériel présent dans la salle"></div>
+  </div></div>
+</section>
+
+<section class="ch" id="historique" data-nom="Historique" style="--c:#fff;--n:3">
+  <div class="fond"><div class="ecran"><canvas id="mur" aria-hidden="true"></canvas></div></div>
+  <div class="devant"><div class="ecran histo">
+    <div class="texte">
+      <h2>Chaque séance laisse sa barre.</h2>
+      <p>Un disque par exercice, à la couleur du muscle, plus haut s’il y a plus de séries.</p>
+    </div>
+    <div class="total"><p class="num" id="total">0</p><p>kg soulevés en <span id="nbs">0</span> séances</p></div>
+    <p class="lecture" id="lecture"></p>
+  </div></div>
+</section>
+
+<section class="ch sombre" id="hors-ligne" data-nom="Hors ligne" style="--c:var(--encre);--n:2.6">
+  <div class="fond"><div class="ecran"><p class="geant num" id="chrono" aria-hidden="true">0:00</p><div id="reseau" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div></div>
+  <div class="devant"><div class="ecran">
+    <div class="texte bas">
+      <h2>Sans réseau, elle continue.</h2>
+      <p>Une fois installée, l’appli s’ouvre et enregistre sans connexion. Vos séances restent sur votre téléphone, sans compte à créer, et s’exportent dans un fichier de sauvegarde.</p>
+    </div>
+    <p class="note haut">Le chrono compte depuis votre arrivée sur la page.</p>
+  </div></div>
+</section>
+
+<section class="ch" id="fin" data-nom="Fin" style="--c:var(--dos);--n:2.6">
+  <div class="fond"><div class="ecran"><img class="secours" src="images/fin.webp" alt="" loading="lazy"><p class="fini" id="fini" aria-hidden="true"><span>Reposez</span> <span>la barre.</span></p></div></div>
+  <div class="devant"><div class="ecran" id="choc">
+    <div class="bilan">
+      <h2>Votre séance sur cette page</h2>
+      <dl><div><dt>répétitions</dt><dd class="num" id="b-reps">0</dd></div><div><dt>durée</dt><dd class="num" id="b-duree">0:00</dd></div><div><dt>défilés, environ</dt><dd class="num" id="b-metres">0 m</dd></div></dl>
+    </div>
+    <div class="suite"><p>La prochaine, à la salle.</p><a class="btn xl" data-appli href="https://leclercqhippolyte-cell.github.io/appli-sport/">Ouvrir l’appli</a></div>
+  </div></div>
+</section>
+</main>
+
+<footer class="pied">
+  <h2>L’installer sur votre téléphone</h2>
+  <div class="tels">
+    <div><h3>iPhone</h3><p>Ouvrez l’appli dans Safari. Touchez Partager, puis « Sur l’écran d’accueil » et « Ajouter ».</p></div>
+    <div><h3>Android</h3><p>Ouvrez l’appli dans Chrome. Touchez le menu ⋮, puis « Installer l’application ».</p></div>
+    <div><h3>Déjà sur un autre téléphone ?</h3><p>Dans Paramètres, « Mes données » exporte vos séances, puis les restaure sur le nouveau.</p></div>
+  </div>
+  <p class="credits">Personnage dérivé de MakeHuman (CC0), affiché avec three.js (licence MIT). Polices Anybody et Figtree (OFL).</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="../exos.js"></script>
+<script src="../lib/three-lite.js"></script>
+<script src="../anim3d.js"></script>
+<script src="../anims3d.js"></script>
+<script src="../exos3d.js"></script>
+<script src="../machines3d.js"></script>
+<script src="scene.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
