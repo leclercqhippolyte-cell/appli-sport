@@ -80,6 +80,9 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
 - Changements de page (`move` dans `app.js`) : View Transitions. `vtDir` choisit le mouvement (`fwd`, `back`, `open` depuis une ligne, `flood`
   pour la récup…) ; les éléments `data-vt="fig"` et `data-vt="bar"` voyagent d'une page à l'autre. Sans prise en charge, ou avec le réglage
   « réduire les animations » du téléphone, tout s'affiche sans mouvement. Une action qui change de page s'ajoute à `MOVES`.
+- Contrôle des poses : `node tools/controle.mjs mesures [ids]` liste ce qu'un corps humain ne peut pas faire (portée, poignets, coudes,
+  épaules, matériel qui traverse le corps, pieds sous le sol) ; `node tools/controle.mjs planche sortie.jpg ids… --vues=0/8,90/6 --k=0,0.5,1`
+  dessine l'exercice (`--zoom=hand.L:0.32` pour les mains). À lancer après toute modification d'une pose ou d'une machine.
 - Images des exercices : `node tools/vignettes.mjs [ids]` (Playwright) les refait depuis la 3D ; à relancer pour les exercices dont la machine
   ou la pose change. `tools/vignettes.json` : instant du mouvement montré, si la fin ne convient pas. Le service worker les garde dans un cache
   à part, renouvelé quand `FIGV` change.
@@ -94,11 +97,18 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
 
 - `lib/three-lite.js` : three.js r187 réduit aux modules utilisés (licence MIT, `lib/THREE-LICENSE.txt`).
 - `3d/body.bin`, `3d/body.json`, `3d/skin.jpg`, `3d/hair.png`, `3d/zones.png`, `3d/normal.png` : corps (homme musclé et sec),
-  squelette simplifié (60 os), peau avec short peint, cheveux courts, zones musculaires, sillons entre les muscles.
+  squelette simplifié (60 os), peau (bleu nuit sous le short), cheveux courts, zones musculaires, sillons entre les muscles.
   Dérivés de MakeHuman (makehumancommunity.org), actifs CC0 depuis 2020, par
   `python3 -I tools/body/build_body.py <paquet npm makehuman-data> <dossier de sortie>` (numpy, pillow, scipy ;
   `tools/body/mhload.py` lit les fichiers ; `BODY_MORPH='{"muscle": 1, …}'` permet d'essayer d'autres réglages).
   Après une modification, changer `REV` dans `anim3d.js` et le `?v=` des scripts dans `apercu-3d.html`.
+- Tenue : `3d/accessoires.bin` et `.json` (chaussures et chaussettes, short, gants, montre, ceinture de force), `3d/accessoires.webp`
+  (couleur) et `3d/accessoires-zones.png` (muscles sous le short : ils s'allument à travers le tissu). Même disposition que
+  `body.bin`, mêmes os ; `groupes` donne les triangles de chaque accessoire. La peau cachée par les vêtements est rangée
+  à la fin des triangles de peau (`cache` dans `body.json`) et n'est pas dessinée, sauf avec `new Figure(B, { nu: true })`.
+  La ceinture n'apparaît que sur les exercices de la liste `CEINTURE` (`anims3d.js`), jamais où elle cacherait un muscle affiché.
+  À refaire après `build_body.py`, lancé avec `BODY_BASE=base.npz` :
+  `python3 -I tools/body/accessoires.py <paquet npm makehuman-data> base.npz [dossier 3d]`.
 - Muscles dessinés : `tools/body/relief.py` creuse des sillons le long des limites entre muscles voisins (zones ci-dessous)
   et de quelques lignes anatomiques (ligne blanche et « tablettes » des abdominaux, sternum, colonne, quadriceps, mollets) ;
   `build_body.py` en tire une carte de normales (`3d/normal.png`, dans le repère des tangentes rangées dans `body.bin`)
@@ -124,15 +134,17 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
 
 Chest press convergente (`chest-press`), tirage vertical et tirage serré (`tirage-vertical`), rowing assis (`rowing-assis`),
 pec fly et oiseau (`pec-fly`, tournée d'un demi-tour pour l'oiseau), leg extension (`leg-extension`), leg curl assis
-(`leg-curl-assis`), leg curl allongé (`leg-curl-allonge`), presse à cuisses horizontale (`presse-cuisses`) ; les autres machines sont dessinées dans `anims3d.js`
-et `exos3d.js`. Une machine n'est lue qu'à l'ouverture de sa fiche ; `sw.js` met ses quatre fichiers en cache (liste à
+(`leg-curl-assis`), leg curl allongé (`leg-curl-allonge`), presse à cuisses horizontale (`presse-cuisses`), et toutes les autres
+machines guidées : la correspondance exercice → machine est la liste `MACHINES` de `tools/cdp.mjs`. Restent dessinés dans `anims3d.js`
+et `exos3d.js` : poulies, bancs, barres, haltères et petits accessoires. Une machine n'est lue qu'à l'ouverture de sa fiche ; `sw.js` met ses quatre fichiers en cache (liste à
 compléter pour chaque machine).
 
 - `tools/machines/atelier.py` : outils de modélisation communs (tubes cintrés, coussins, plaques arrondies, poulies, boulons,
   pieds), calcul des ombres de contact et export compact. `tools/machines/tour.py` : la tour de charge, commune à toutes.
   Un fichier par machine, avec les cotes relevées sur la photo de la salle ou sur l'image officielle du
   modèle : `chest_press.py`, `lat_pulldown.py`, `seated_row.py`, `pec_fly.py`, `leg_extension.py` et `seated_leg_curl.py`
-  (châssis commun dans `jambes.py`), `prone_leg_curl.py`, `leg_press.py`. Blender s'installe comme module Python, sans interface :
+  (châssis commun dans `jambes.py`), `prone_leg_curl.py`, `leg_press.py`, etc. Pièces partagées : `pieces.py`, `hanches.py`,
+  `epaules.py`, `pupitre.py`, `disques.py` (disques et broches des machines à charge libre). Blender s'installe comme module Python, sans interface :
   `pip install bpy numpy pillow scipy` (essayé avec Python 3.13 et bpy 5.3.1), puis par exemple
   `python tools/machines/pec_fly.py` (écrit dans `3d/machines/` ; `--sans-ombres` pour un essai rapide,
   `--blend fichier.blend` pour ouvrir le modèle dans Blender).
@@ -142,6 +154,8 @@ compléter pour chaque machine).
   `<nom>.webp` (ombres de contact), `<nom>-sol.webp` (ombre au sol). Après une modification, changer `REV` dans `machines3d.js`.
 - `machines3d.js` : lecture de ces fichiers, matériau commun (couleurs par matière, reflets d'un petit studio), pièces mobiles
   (bras, barre, bascule, câbles, pile, chariot). `prise(nom, pos)` donne l'option `drive` d'un exercice : les mains suivent les poignées ;
+  un chariot coulisse selon `chariot.dir` (vers le bas par défaut) ; `["machine", "smith", { suit: true }]` : la machine se place à
+  l'aplomb des mains et la barre guidée suit leur hauteur (`suit: 1.0` = barre fixe à cette hauteur, en mètres) ;
   `levier(nom, pos, cheville, angle)` : mains sur des poignées fixes, chevilles menées par le levier ou le plateau.
   Se charge après `exos3d.js` et avant `view3d.js`.
 

@@ -10,12 +10,14 @@
 
   // ---------- interpolation de paramètres (nombres, tableaux, objets) ----------
   // valeurs par défaut des paramètres absents d'une des deux positions
+  // (tableaux de longueurs différentes : décalage nul, et sens de flexion du coude « vers l'avant du buste » pour c)
+  const PLUS = { c: [0, 0, 0, 0, 0, 0, 1] };
   const DEF = { sq: 0, bk: 0, lean: 0, ptilt: 0, proll: 0, ptwist: 0, roll: 0, twist: 0, nod: 0, hturn: 0, yaw: 0, shrug: 1, prot: 1, lift: 0, z: 0, y: 0, fp: 0, toe2: 0 };
   function mix(a, b, t, key) {
     if (b === undefined) return a;
     if (a === undefined) return key in DEF && typeof b === "number" ? lerp(DEF[key], b, t) : b;
     if (typeof a === "number") return lerp(a, b, t);
-    if (Array.isArray(a)) return a.map((x, i) => mix(x, b[i], t));
+    if (Array.isArray(a)) return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => { const d = (PLUS[key] || [])[i] || 0; return mix(a[i] ?? d, b[i] ?? d, t); });
     if (typeof a === "object" && a) { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) o[k] = a[k] === undefined && b[k] !== undefined && k in DEF && typeof b[k] === "number" ? lerp(DEF[k], b[k], t) : b[k] === undefined && typeof a[k] === "number" && k in DEF ? lerp(a[k], DEF[k], t) : mix(a[k], b[k], t, k); return o; }
     return t < 0.5 ? a : b;
   }
@@ -66,7 +68,7 @@
       const sp = spine01.clone().sub(F.h0[F.ix.pelvis]).applyQuaternion(qmid).add(pel);
       const shW = sh.applyQuaternion(chFr.q).add(sp);
       const a = p["a" + S] || p.a || {};
-      let w;
+      let w, coude = null; // coude : direction exacte du coude, quand la pose la donne
       if (a.world) w = v3(...a.world);
       else if (a.G) w = null; // poignet calculé plus bas pour que la main tienne le point de prise G (scène, côté gauche)
       else if (a.W) w = mir(a.W, S);
@@ -81,11 +83,12 @@
         const [fl, ux, uy, uz, ...bd] = a.c, A0 = F.arm[S];
         const u = inFrame([ux, uy, uz], S, chFr).normalize(), b0 = bd.length === 3 ? inFrame(bd, S, chFr) : chFr.fwd.clone();
         const f = b0.sub(u.clone().multiplyScalar(b0.dot(u))).normalize();
+        coude = u;
         w = shW.clone().add(u.clone().multiplyScalar(A0.a)).add(u.clone().multiplyScalar(Math.cos(fl * R)).add(f.multiplyScalar(Math.sin(fl * R))).multiplyScalar(A0.b * 0.995));
       } else w = shW.clone().add(inFrame(a.h || [0.02, -0.52, 0.06], S, chFr));
       // e, p, d : dans le repère du buste, ou de la scène si wf (corps suspendu, en appui…)
       const vec = x => (a.wf ? mir(x, S) : inFrame(x, S, chFr));
-      const pole = vec(a.e || (a.c ? [0.15, -0.1, -1] : [0.3, -0.2, -1]));
+      const pole = coude || vec(a.e || [0.3, -0.2, -1]);
       const palmMode = typeof a.p === "string" ? a.p : null;
       const palm = a.p && !palmMode ? vec(a.p) : null;
       const dir = a.d ? vec(a.d) : null;
@@ -353,24 +356,17 @@
   };
   X["elev-lat"] = {
     fam: "stand",
-    A: { lean: 6, a: { r: [10, 60, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle" }, sq: 0.02 },
+    A: { lean: 6, a: { r: [17, 50, 0.54], e: [0.3, -0.1, -1], p: [-1, 0, 0.15], grip: "handle" }, sq: 0.02 },
     B: { lean: 6, a: { r: [88, 20, 0.54], e: [0, 0.35, -1], p: [0, -1, 0.15], grip: "handle", shrug: 0.8 }, sq: 0.02 },
     props: [["db", "L"], ["db", "R"]], zt: ["delt-lat"], zs: ["delt-ant", "traps"], view: "face",
     tech: { flare: "L", mark: { at: "epaules", txt: "Montez les mains jusqu'à la hauteur des épaules, pas plus haut", short: "Hauteur des épaules", span: 0.8 } }
   };
   X.squat = {
     fam: "stand",
-    A: { st: 0.2, toe: 18, lean: 8, a: { h: [0.16, 0.02, -0.12], e: [0.2, -1, -0.6], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
-    B: { st: 0.2, toe: 18, sq: 0.42, bk: 0.2, lean: 40, ptilt: 30, nod: -25, a: { h: [0.16, 0.02, -0.12], e: [0.2, -1, -0.6], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
+    A: { st: 0.2, toe: 18, lean: 8, a: { h: [0.16, 0.02, -0.12], e: [0.5, -1, -0.5], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
+    B: { st: 0.2, toe: 18, sq: 0.48, bk: 0.21, lean: 42, ptilt: 32, nod: -27, a: { h: [0.16, 0.02, -0.12], e: [0.5, -1, -0.5], p: [0, -0.2, 1], grip: "bar", shrug: 0, prot: 0 } },
     props: [["barback"]], zt: ["quads"], zs: ["fess", "adduct", "lomb"], view: "34",
     tech: { knee: true, torso: "v" }
-  };
-  X["di-machine"] = {
-    fam: "seat",
-    A: { sh: 0.44, lean: -26, sz: 0.04, fz: 0.4, st: 0.17, a: { h: [0.14, -0.06, 0.07], e: [0.8, -0.45, -0.45], p: [-0.85, 0, 0.5], grip: "handle", shrug: 0.2, prot: 0.3 } },
-    B: { sh: 0.44, lean: -26, sz: 0.04, fz: 0.4, st: 0.17, a: { h: [-0.07, 0.02, 0.5], e: [1, -0.8, -0.1], p: [-0.85, 0, 0.5], grip: "handle", shrug: 0.4, prot: 1 } },
-    props: [["press", { pivot: [0.52, 2.08, -0.28] }]], zt: ["pec-haut"], zs: ["pec-mil", "delt-ant", "tri-lat"], view: "34", views: "gauche",
-    tech: { mark: { at: "pec-haut", to: "L", txt: "Réglez le siège : poignées à hauteur du haut des pectoraux", short: "Haut des pectoraux" }, flare: "L", flareK: 0.35, push: "h" }
   };
   X["dc-barre"] = {
     fam: "lie",
@@ -394,11 +390,14 @@
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const KEYB = ["head", "neck01", "spine01", "spine03", "pelvis", "upperarm.L", "upperarm.R", "forearm.L", "forearm.R", "hand.L", "hand.R", "thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R", "toes.L", "toes.R"];
 
+  // ceinture de force : charges lourdes debout, sauf si elle cache un muscle affiché (lombaires)
+  const CEINTURE = new Set(["squat-smith", "front-squat", "dev-militaire-barre", "rowing-barre", "rowing-tbar"]);
+
   // ---------- scène ----------
   function stage(B, id) {
     const spec = X[id] || X.repos;
     const fam = FAM[spec.fam];
-    const F = new BD.Figure(B);
+    const F = new BD.Figure(B, { ceinture: CEINTURE.has(id) });
     // muscles en rouge (ciblé) et rose (secondaires) : ceux de la fiche de l'exercice, sauf indication contraire
     const exo = typeof EXERCISES !== "undefined" ? EXERCISES.find(e => e.id === id) : null; // eslint-disable-line no-undef
     F.highlight(spec.zt || (exo ? [exo.z] : []), spec.zs || (exo ? exo.s : []));
@@ -550,7 +549,7 @@
     function dispose() {
       scene.traverse(o => { if (o.geometry && o !== F.mesh) o.geometry.dispose(); });
       for (const m of fades) m.dispose();
-      for (const m of [].concat(F.mesh.material)) m.dispose();
+      for (const m of [].concat(F.mesh.material, F.tenue.material)) m.dispose();
     }
     // exécute fn dans la pose k, puis revient à la pose courante
     function withK(k, fn) { const k0 = curK; set(k); const r = fn(); if (k0 >= 0) set(k0); return r; }
@@ -589,99 +588,6 @@
         c.stat.add(back);
         c.stat.add(oval(v3(0, sh - 0.06, sz - 0.3), v3(0, sh + 0.5, sz - 0.3 + Math.sin(-lean * R) * 0.5), 0.06, 0.09, c.fade(MAT.frame, "dos")));
       }
-    },
-    // développé assis à bras convergents, d'après la machine des salles Basic-Fit : bras noirs cintrés qui pivotent
-    // en bas, juste devant les pieds (o.pivot absent), ou au-dessus du dossier (o.pivot = [x, y, z], z compté depuis
-    // le siège) ; poignées verticales gainées à embout blanc ; dossier haut monté sur un cadre arrière noir en arche ;
-    // tour de charge orange à droite, devant, reliée au cadre par une poutre noire à hauteur de poitrine.
-    press: (c, o = {}) => {
-      const p = c.p0, sh = p.sh ?? 0.46, lean = p.lean ?? 0, sz = p.sz || 0, st = c.stat;
-      const over = Array.isArray(o.pivot);
-      const pv = over ? v3(o.pivot[0], o.pivot[1], sz + o.pivot[2]) : v3(0.4, 0.1, sz + 0.5);
-      const kB = c.fade(MAT.black, "dos"), padB = c.fade(MAT.pad, "dos");
-      const right = v3(-1, 0, 0), kR = c.fade(MAT.black, "cote", right);
-      // piètement : longeron central du cadre arrière aux pivots (ou à l'avant du siège), pieds transversaux
-      const zR = over ? pv.z : sz - 0.44, wR = over ? 0.3 : 0.26, zF = over ? sz + 0.32 : pv.z;
-      st.add(oval(v3(0, 0.04, zR - 0.04), v3(0, 0.04, zF), 0.11, 0.07, MAT.black, v3(1, 0, 0)));
-      st.add(oval(v3(-wR - 0.04, 0.035, zR), v3(wR + 0.04, 0.035, zR), 0.1, 0.06, kB, v3(0, 0, 1)));
-      if (over) st.add(oval(v3(-0.3, 0.035, zF), v3(0.3, 0.035, zF), 0.1, 0.06, MAT.black, v3(0, 0, 1)));
-      // siège : chariot noir sur colonne, goupille de réglage jaune à l'avant, cames de part et d'autre
-      st.add(cushion(0.44, 0.09, 0.4, v3(0, sh - 0.045, sz + 0.05)));
-      st.add(box(0.16, 0.09, 0.3, MAT.black, v3(0, sh - 0.135, sz + 0.03)));
-      st.add(oval(v3(0, 0.05, sz - 0.02), v3(0, sh - 0.16, sz - 0.02), 0.08, 0.12, MAT.black));
-      st.add(knob(v3(0, sh - 0.15, sz + 0.18), v3(0, -0.15, 1)));
-      st.add(oval(v3(-0.2, 0.27, sz - 0.14), v3(0.2, 0.27, sz - 0.14), 0.05, 0.05, MAT.black, v3(0, 1, 0)));
-      for (const s of [-1, 1]) {
-        st.add(box(0.025, 0.26, 0.3, MAT.black, v3(s * 0.19, 0.16, sz - 0.14)));
-        st.add(disc(0.11, 0.035, MAT.black, v3(s * 0.225, 0.27, sz - 0.14)));
-        st.add(disc(0.03, 0.045, MAT.steel, v3(s * 0.235, 0.27, sz - 0.14)));
-      }
-      // dossier haut (appui-tête compris) sur sa poutre, incliné comme le buste
-      const u = v3(0, Math.cos(lean * R), Math.sin(lean * R)), bk = v3(0, -u.z, u.y).negate();
-      const pc = v3(0, sh + 0.41, sz - 0.19 + Math.sin(-lean * R) * 0.32).add(u.clone().multiplyScalar(0.09));
-      st.add(cushion(0.42, 0.94, 0.1, pc, lean, padB, 0.04));
-      const b0 = pc.clone().add(bk.clone().multiplyScalar(0.08)), bLow = b0.clone().sub(u.clone().multiplyScalar(0.47)), bTop = b0.clone().add(u.clone().multiplyScalar(0.36));
-      st.add(oval(bLow, bTop, 0.07, 0.05, kB, v3(1, 0, 0)));
-      st.add(oval(v3(0, sh - 0.12, sz - 0.1), bLow, 0.07, 0.06, kB, v3(1, 0, 0)));
-      // cadre arrière : arche noire derrière le dossier (portant les pivots si le bras vient d'en haut)
-      const hR = over ? pv.y + 0.12 : sh + 1.02;
-      const fr = new T.Group();
-      fr.add(arch(wR, hR, kB));
-      for (const s of [-1, 1]) fr.add(oval(v3(s * wR, 0.035, -0.16), v3(s * wR, 0.035, 0.16), 0.1, 0.06, kB, v3(1, 0, 0)));
-      fr.add(disc(0.055, 0.03, kB, v3(wR + 0.05, 0.62, 0)), disc(0.055, 0.03, kB, v3(wR + 0.05, 0.84, 0)));
-      fr.position.z = zR;
-      st.add(fr);
-      st.add(oval(v3(0, hR - 0.04, zR), bTop.clone().add(bk.clone().multiplyScalar(0.02)), 0.07, 0.06, kB, v3(1, 0, 0)));
-      // tour de charge à droite, devant, panneau tourné vers le pratiquant ; poutre à hauteur de poitrine
-      const xT = -0.66, zT = sz + 0.6, yB = 0.98;
-      st.add(tower(xT, zT, 1.9, -Math.PI / 2, { o: c.fade(MAT.orange, "cote", right), k: kR, s: c.fade(MAT.stack, "cote", right), g: c.fade(MAT.panel, "cote", right), y: c.fade(MAT.knob, "cote", right) }));
-      st.add(oval(v3(-wR, yB, zR), v3(xT - 0.04, yB, zR), 0.08, 0.06, kR, v3(0, 0, 1)));
-      st.add(oval(v3(xT, yB, zR - 0.04), v3(xT, yB, zT - 0.22), 0.1, 0.07, kR, v3(0, 1, 0)));
-      // pivots : en bas, paliers sur une traverse au sol ; en haut, moyeux à embout jaune portés par l'arche
-      const xa = over ? wR * Math.sqrt(1 - ((pv.y - hR + wR) / wR) ** 2) : 0;
-      if (!over) st.add(oval(v3(-pv.x, 0.06, pv.z), v3(pv.x, 0.06, pv.z), 0.06, 0.07, MAT.black, v3(0, 1, 0)));
-      for (const s of [-1, 1]) {
-        st.add(disc(over ? 0.06 : 0.065, 0.11, over ? kB : MAT.black, v3(s * pv.x, pv.y, pv.z)));
-        if (over) st.add(disc(0.042, 0.02, MAT.knob, v3(s * (pv.x + 0.065), pv.y, pv.z)), oval(v3(s * (xa - 0.02), pv.y, pv.z), v3(s * (pv.x - 0.05), pv.y, pv.z), 0.07, 0.07, kB, v3(0, 1, 0)));
-        else st.add(box(0.1, 0.03, 0.2, MAT.rubber, v3(s * pv.x, 0.015, pv.z)));
-      }
-      // bras mobiles. Venant du bas : tube cintré qui monte au-dessus des mains (embout blanc), poignée horizontale
-      // tournée vers l'intérieur, tenue en pronation, embout blanc. Venant d'en haut : tube cintré, crochet jusqu'à
-      // une poignée verticale gainée, embout blanc.
-      const arms = {};
-      for (const S of ["L", "R"]) {
-        const s = S === "L" ? 1 : -1;
-        const m = c.fade(MAT.black, "cote", v3(s, 0, 0), [0.9, 0.98]);
-        const a = over ? Arm(1.0, 0.03, s * 0.07, 0, m) : Arm(0.86, 0.034, 0, -0.12, m, 0.13, -0.035);
-        arms[S] = { a, h1: Rod(0.024, m), h2: Rod(0.024, m), k1: ball(0.024, m), j: ball(0.03, m), g: Rod(0.019, MAT.rubber), w: Rod(0.023, MAT.white), t: Rod(0.027, MAT.white) };
-        if (!over) { arms[S].h2.visible = arms[S].k1.visible = false; arms[S].j.visible = false; }
-        if (over) arms[S].t.visible = false;
-        c.dyn.add(...Object.values(arms[S]));
-      }
-      return () => {
-        for (const S of ["L", "R"]) {
-          const g = grip(c.F, S), s = S === "L" ? 1 : -1, A = arms[S], P = v3(s * pv.x, pv.y, pv.z);
-          if (!over) {
-            const out = g.ac.clone().multiplyScalar(g.ac.x * s >= 0 ? 1 : -1).normalize(), at = d => g.c.clone().add(out.clone().multiplyScalar(d));
-            const J = at(0.1);
-            A.g.set(at(0.055), at(-0.055));
-            A.w.set(at(-0.055), at(-0.078));
-            A.h1.set(at(0.05), J);
-            A.a.set(P, J);
-            A.t.set(A.a.at(A.a.tip[0]), A.a.at(A.a.tip[1]));
-            continue;
-          }
-          const ax = g.ac.clone().multiplyScalar(g.ac.y >= 0 ? 1 : -1);
-          const top = g.c.clone().add(ax.clone().multiplyScalar(0.085)), bot = g.c.clone().sub(ax.clone().multiplyScalar(0.075));
-          A.g.set(bot, top);
-          A.w.set(top, top.clone().add(ax.clone().multiplyScalar(0.025)));
-          // crochet au-dessus de la poignée, puis vers l'extérieur jusqu'au bras
-          const k1 = top.clone().add(ax.clone().multiplyScalar(0.055)), J = k1.clone().add(v3(s * 0.1, 0.02, 0));
-          A.h1.set(top, k1); A.k1.position.copy(k1);
-          A.h2.set(k1, J); A.j.position.copy(J);
-          A.a.set(P, J);
-        }
-      };
     },
     // banc plat olympique : coussin sur longeron ovale, pieds à patins
     bench: c => {
