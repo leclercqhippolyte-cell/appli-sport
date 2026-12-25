@@ -80,6 +80,9 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
 - Changements de page (`move` dans `app.js`) : View Transitions. `vtDir` choisit le mouvement (`fwd`, `back`, `open` depuis une ligne, `flood`
   pour la récup…) ; les éléments `data-vt="fig"` et `data-vt="bar"` voyagent d'une page à l'autre. Sans prise en charge, ou avec le réglage
   « réduire les animations » du téléphone, tout s'affiche sans mouvement. Une action qui change de page s'ajoute à `MOVES`.
+- Contrôle des poses : `node tools/controle.mjs mesures [ids]` liste ce qu'un corps humain ne peut pas faire (portée, poignets, coudes,
+  épaules, matériel qui traverse le corps, pieds sous le sol) ; `node tools/controle.mjs planche sortie.jpg ids… --vues=0/8,90/6 --k=0,0.5,1`
+  dessine l'exercice (`--zoom=hand.L:0.32` pour les mains). À lancer après toute modification d'une pose ou d'une machine.
 - Images des exercices : `node tools/vignettes.mjs [ids]` (Playwright) les refait depuis la 3D ; à relancer pour les exercices dont la machine
   ou la pose change. `tools/vignettes.json` : instant du mouvement montré, si la fin ne convient pas. Le service worker les garde dans un cache
   à part, renouvelé quand `FIGV` change.

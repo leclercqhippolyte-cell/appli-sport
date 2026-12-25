@@ -605,7 +605,7 @@
     fam: "seat",
     A: { ...UPR, a: { h: [0.27, 0.21, 0.05], e: [1, -0.7, 0.1], p: [0, 0, 1], grip: "handle", shrug: 0.5 } },
     B: { ...UPR, a: { h: [0.08, 0.54, 0.03], e: [1, 0, 0], p: [0, 0, 1], grip: "handle", shrug: 1 } },
-    props: [["benchA", { L: 0.78 }], ["db", "L"], ["db", "R"]], view: "face",
+    props: [["benchA", { L: 0.78, gap: 0.09 }], ["db", "L"], ["db", "R"]], view: "face",
     tech: { mark: { at: "menton", txt: "Haltères à hauteur du menton au départ", short: "Menton", span: 0.5 }, flare: "L", flareK: 0.35 }
   };
   X["dev-arnold"] = {
@@ -613,7 +613,7 @@
     A: { ...UPR, a: { h: [-0.06, 0.03, 0.2], e: [0.15, -1, 0.6], p: [0, 0, -1], grip: "handle", shrug: 0.4 } },
     M: { ...UPR, a: { h: [0.24, 0.17, 0.05], e: [1, -0.7, 0.1], p: [0, 0, 1], grip: "handle", shrug: 0.5 } },
     B: { ...UPR, a: { h: [0.08, 0.54, 0.03], e: [1, 0, 0], p: [0, 0, 1], grip: "handle", shrug: 1 } },
-    props: [["benchA", { L: 0.78 }], ["db", "L"], ["db", "R"]], view: "face"
+    props: [["benchA", { L: 0.78, gap: 0.09 }], ["db", "L"], ["db", "R"]], view: "face"
   };
   // assis au bout du banc, buste penché, coude gauche calé contre l'intérieur de la cuisse
   X["curl-concentre"] = {
@@ -818,7 +818,7 @@
     fam: "seat",
     A: { ...UPR, nod: -6, a: { h: [0.17, 0.06, 0.17], e: [0.7, -1, 0.3], p: [0, 0.1, 1], d: [0, 1, -0.2], grip: "bar", shrug: 0.5 } },
     B: { ...UPR, a: { h: [0.16, 0.53, 0.24], e: [1, -0.2, 0.2], p: [0, 0.1, 1], d: [0, 1, 0], grip: "bar", shrug: 1 } },
-    props: [["benchA", { L: 0.78 }], ["machine", "smith", { suit: true }]], view: "34",
+    props: [["benchA", { L: 0.78, gap: 0.09 }], ["machine", "smith", { suit: true }]], view: "34",
     tech: { mark: { at: "menton", txt: "Placez le banc pour que la barre descende juste devant le menton", short: "Menton", tick: true } }
   };
   X["squat-smith"] = {

@@ -505,7 +505,7 @@
     };
     // hack squat : le corps descend avec le chariot, le long des rails
     const HS = [0, 0, 1.0], hack = m => ({ m, at: [0, 1.127 - 0.5372 * m - H0, -0.56 + 0.5927 * m], lean: -46 });
-    const HSL = { A: [0.14, 0.552, 0.57], fq: [-54, 8, 0], kp: [0.2, 1, 0.5] }, HSA = { e: [0.9, -1, 0.5], p: [-1, 0, 0], d: [0, 0.69, -0.72], grip: "machine", shrug: 0.4 };
+    const HSL = { A: [0.14, 0.552, 0.57], fq: [-54, 8, 0], kp: [0.2, 1, 0.5] }, HSA = { e: [0.25, -1, 0.4], p: [-1, 0, 0], d: [0, 0.69, -0.72], grip: "machine", shrug: 0.4 };
     X["hack-squat"] = {
       fam: "stand", drive: prise("hack-squat", HS),
       A: { ...hack(0.5), ptilt: -44, nod: 26, l: HSL, a: HSA },
