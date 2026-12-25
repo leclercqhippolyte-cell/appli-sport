@@ -97,18 +97,11 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
 
 - `lib/three-lite.js` : three.js r187 réduit aux modules utilisés (licence MIT, `lib/THREE-LICENSE.txt`).
 - `3d/body.bin`, `3d/body.json`, `3d/skin.jpg`, `3d/hair.png`, `3d/zones.png`, `3d/normal.png` : corps (homme musclé et sec),
-  squelette simplifié (60 os), peau (bleu nuit sous le short), cheveux courts, zones musculaires, sillons entre les muscles.
+  squelette simplifié (60 os), peau avec short peint, cheveux courts, zones musculaires, sillons entre les muscles.
   Dérivés de MakeHuman (makehumancommunity.org), actifs CC0 depuis 2020, par
   `python3 -I tools/body/build_body.py <paquet npm makehuman-data> <dossier de sortie>` (numpy, pillow, scipy ;
   `tools/body/mhload.py` lit les fichiers ; `BODY_MORPH='{"muscle": 1, …}'` permet d'essayer d'autres réglages).
   Après une modification, changer `REV` dans `anim3d.js` et le `?v=` des scripts dans `apercu-3d.html`.
-- Tenue : `3d/accessoires.bin` et `.json` (chaussures et chaussettes, short, gants, montre, ceinture de force), `3d/accessoires.webp`
-  (couleur) et `3d/accessoires-zones.png` (muscles sous le short : ils s'allument à travers le tissu). Même disposition que
-  `body.bin`, mêmes os ; `groupes` donne les triangles de chaque accessoire. La peau cachée par les vêtements est rangée
-  à la fin des triangles de peau (`cache` dans `body.json`) et n'est pas dessinée, sauf avec `new Figure(B, { nu: true })`.
-  La ceinture n'apparaît que sur les exercices de la liste `CEINTURE` (`anims3d.js`), jamais où elle cacherait un muscle affiché.
-  À refaire après `build_body.py`, lancé avec `BODY_BASE=base.npz` :
-  `python3 -I tools/body/accessoires.py <paquet npm makehuman-data> base.npz [dossier 3d]`.
 - Muscles dessinés : `tools/body/relief.py` creuse des sillons le long des limites entre muscles voisins (zones ci-dessous)
   et de quelques lignes anatomiques (ligne blanche et « tablettes » des abdominaux, sternum, colonne, quadriceps, mollets) ;
   `build_body.py` en tire une carte de normales (`3d/normal.png`, dans le repère des tangentes rangées dans `body.bin`)
@@ -129,6 +122,22 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
 - `view3d.js`, `view3d.css` : visionneuse (rotation, angles de vue, lecture en boucle, données techniques).
 - `tools/body/apercu.cjs` : captures de l'aperçu sous tous les angles (`node tools/body/apercu.cjs <dossier> [dark] [ids] [phase]`) ;
   `tools/body/mesure.cjs` : angles mesurés au départ et à la fin de chaque exercice ; `tools/body/look.html` + `look.cjs` : planche de poses.
+
+## Nouveau personnage (essai, pas encore dans l'appli)
+
+Page `essai-athlete/index.html` : le personnage actuel, un corps d'athlète plus réaliste et ses muscles à nu, sur quatre
+machines. L'appli ne charge rien de ce dossier.
+
+- Même squelette et mêmes poses que `anim3d.js` et `anims3d.js` : les exercices existants fonctionnent sans être réécrits.
+- `essai-athlete/athlete.js` : lecture du corps, matières (peau, muscles visibles à travers, cheveux ras), correction des
+  plis et des volumes. Pour six poses clés de chaque exercice, la peau est lissée au chargement (« delta mush ») ; pendant
+  le mouvement, on mélange ces corrections. Les muscles ciblés gonflent quand ils se contractent.
+- `essai-athlete/essai.js` : la page d'essai et le réglage de pose de la chest press.
+- `essai-athlete/3d/` : géométrie et textures, refaites par `bash tools/body/athlete/fabrique.sh [dossier de travail]`
+  (npm, et `pip install bpy numpy scipy pillow`). Étapes : corps, recalage sur l'atlas, muscle situé sous chaque point de
+  la peau, textures, pièces, petites textures.
+- Sources : MakeHuman et ses textures (CC0) ; muscles BodyParts3D, © The Database Center for Life Science, CC BY 4.0,
+  modifiés. Ce crédit doit rester visible partout où ce personnage est affiché.
 
 ## Machines modélisées dans Blender
 

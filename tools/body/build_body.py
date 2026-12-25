@@ -206,11 +206,6 @@ if RELIEF > 0:
     N = np.where(bodyv[:, None], Ne, N)
 
 
-if os.environ.get("BODY_BASE"):  # corps complet (enveloppes de vêtements comprises) pour tools/body/accessoires.py
-    _f = V[used, 1].min()
-    np.savez(os.environ["BODY_BASE"], V=V, floor=_f, W=W, names=names, F=fb,
-             H=np.array([(b["head"] - [0, _f, 0]) * 0.1 for b in SK]), T=np.array([(b["tail"] - [0, _f, 0]) * 0.1 for b in SK]))
-
 # ---------- cheveux courts (accessoire MakeHuman « short02 », ajusté sur le corps morphé) ----------
 HAIR = os.path.join(SRC, "public/data/proxies/hair/short02/short02.json")
 hp = mhload.load_proxy(HAIR)
@@ -360,7 +355,7 @@ A = np.asarray(tex).astype(np.float32)
 paint = np.zeros((TS, TS), np.float32)
 brow = np.zeros((TS, TS), np.float32)
 hip_y, knee_y = L["hip"][1], L["knee"][1]
-waist_y = hip_y + 0.74  # juste sous le bord du short porté (accessoires.py)
+waist_y = hip_y + 0.62
 hem_y = hip_y - 0.38 * (hip_y - knee_y)
 
 

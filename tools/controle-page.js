@@ -17,7 +17,7 @@
   async function planche(ids, o) {
     const t = o.t, blocs = [];
     for (const id of ids) {
-      const st = A3.stage(await corps(id), id), r = rendu(t);
+      const st = A3.stage(await A3.load("3d/", id), id), r = rendu(t);
       const vues = o.vues || st.views.map(v => [v[2], v[3]]), ks = phases(st.spec, o.ks);
       const c = document.createElement("canvas"), g = c.getContext("2d");
       c.width = t * vues.length; c.height = t * ks.length + 18;
@@ -41,12 +41,10 @@
     return f.toDataURL("image/jpeg", 0.85).split(",")[1];
   }
 
-  // window.CorpsEssai : pour contrôler les poses sur un autre corps au même squelette
-  const corps = async id => { const B = await A3.load("3d/", id); if (!window.CorpsEssai) return B; const E = await window.CorpsEssai(); E.acc = { ...B.acc, groupes: [] }; return E; };
   // capsules du corps, pour repérer le matériel qui traverse un membre ou le buste
   const CAPS = [["head", "head", 0.075], ["forearm", "hand", 0.03], ["upperarm", "forearm", 0.038], ["thigh", "shin", 0.055], ["shin", "foot", 0.04]];
   async function mesures(id) {
-    const st = A3.stage(await corps(id), id), F = st.F, out = {}, spec = st.spec;
+    const st = A3.stage(await A3.load("3d/", id), id), F = st.F, out = {}, spec = st.spec;
     // garde le pire de chaque anomalie sur le mouvement
     const note = (cle, val, txt, k) => { if (!out[cle] || Math.abs(val) > Math.abs(out[cle][0])) out[cle] = [val, `${txt} (k = ${k})`]; };
     const cibles = {};
@@ -144,18 +142,25 @@
   // Collisions : points de la surface du matériel situés à l'intérieur de la peau (maillage réel, pose par pose).
   // Rend, par membre et par pièce, la profondeur la plus grande en cm. Les mains (prise) sont comptées à part.
   const MEMBRE = n => /finger|thumb|metacarpal|^hand/.test(n) ? "main" : /arm/.test(n) ? "bras" : /thigh|leg|shin/.test(n) ? "jambe" : /foot|toe/.test(n) ? "pied" : /head|neck|jaw|eye/.test(n) ? "tête" : "buste";
-  async function collisions(id, { ks = [0, 0.25, 0.5, 0.75, 1], pas = 0.012, seuil = 0.006, debut, apres } = {}) {
-    const st = A3.stage(await corps(id), id), F = st.F, geo = F.mesh.geometry, nb = geo.attributes.position.count, ind = geo.index, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  async function collisions(id, { ks = [0, 0.25, 0.5, 0.75, 1], pas = 0.012, seuil = 0.006, vetement = 0.006, debut, apres } = {}) {
+    const st = A3.stage(await A3.load("3d/", id), id), F = st.F, geo = F.mesh.geometry, nb = geo.attributes.position.count, ind = geo.index, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
     if (debut) debut(st);
     const C = 0.02, cle = (a, b) => (a + 500) * 1000 + b + 500, S = new Float32Array(nb * 3), pt = v3(), out = {};
     const os = Array.from({ length: nb }, (_, i) => { let m = 0, j = 0; for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > m) { m = w; j = q; } } const n = F.names[si.getComponent(i, j)]; return [MEMBRE(n), /\.R$/.test(n) ? "D" : /\.L$/.test(n) ? "G" : ""]; });
     for (const k of ks) {
       st.set(k); if (apres) apres(st, k);
       st.scene.updateMatrixWorld(true); F.mesh.skeleton.update();
-      const lo = [9, 9, 9], hi = [-9, -9, -9], som = new Map(), tri = new Map();
+      const lo = [9, 9, 9], hi = [-9, -9, -9], som = new Map(), tri = new Map(), N = new Float32Array(nb * 3);
+      for (let i = 0; i < nb; i++) { F.mesh.getVertexPosition(i, pt); pt.applyMatrix4(F.mesh.matrixWorld); S.set([pt.x, pt.y, pt.z], i * 3); }
+      // la peau est épaissie de quelques millimètres : short, chaussures
+      for (let t = 0; t < ind.count; t += 3) {
+        const a = ind.getX(t) * 3, b = ind.getX(t + 1) * 3, c = ind.getX(t + 2) * 3, u = [0, 1, 2].map(j => S[b + j] - S[a + j]), v = [0, 1, 2].map(j => S[c + j] - S[a + j]);
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        for (const i of [a, b, c]) for (let j = 0; j < 3; j++) N[i + j] += n[j];
+      }
       for (let i = 0; i < nb; i++) {
-        F.mesh.getVertexPosition(i, pt); pt.applyMatrix4(F.mesh.matrixWorld); const q = [pt.x, pt.y, pt.z];
-        for (let a = 0; a < 3; a++) { S[i * 3 + a] = q[a]; lo[a] = Math.min(lo[a], q[a]); hi[a] = Math.max(hi[a], q[a]); }
+        const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1, q = [];
+        for (let a = 0; a < 3; a++) { q[a] = S[i * 3 + a] += N[i * 3 + a] / l * vetement; lo[a] = Math.min(lo[a], q[a]); hi[a] = Math.max(hi[a], q[a]); }
         const c = q.map(x => Math.floor(x / 0.03)).join(); (som.get(c) || som.set(c, []).get(c)).push(i);
       }
       for (let t = 0; t < ind.count; t += 3) { // triangles rangés par colonne (y, z), pour lancer des rayons selon x
