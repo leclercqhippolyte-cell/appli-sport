@@ -3,6 +3,7 @@ package fr.applisport.trois
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.sqrt
 
 /**
@@ -264,7 +265,8 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
     inner class Mouvement(e: Exo3D) {
         private val alterne = e.alterne
         private val etapes = e.etapes
-        private val cles = if (alterne) 2 * CLES else CLES
+        private val quand = if (alterne) repartit(e, 0, etapes / 2) + repartit(e, etapes / 2, etapes / 2) else repartit(e, 0, etapes)
+        private val cles = quand.size
         private val pos = Array(cles) { fausse }
         private val nor = Array(cles) { fausse }
         private val quat = Array(cles) { fausse }
@@ -282,7 +284,7 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
             vise(part)
             val os = FloatArray(nOs * 12)
             for (c in 0 until cles) {
-                matrices(e, etape(c), os)
+                matrices(e, quand[c], os)
                 corrige(os, c)
             }
         }
@@ -299,10 +301,26 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
             }
         }
 
-        /** Étape du mouvement où se trouve la pose clé c. */
-        private fun etape(c: Int): Float {
-            val n = if (alterne) etapes / 2 else etapes
-            return (if (c >= CLES) n else 0) + (c % CLES) * (n - 1f) / (CLES - 1)
+        /** Étape de chaque pose clé, de [debut] à [debut] + [n] - 1 : plus serrées là où un os tourne vite. */
+        private fun repartit(e: Exo3D, debut: Int, n: Int): FloatArray {
+            val total = FloatArray(n)
+            for (i in 1 until n) {
+                var pire = 1f // cosinus du demi-angle du plus grand écart entre deux étapes
+                for (j in 0 until nOs) {
+                    val b = ((debut + i) * nOs + j) * 7
+                    val a = b - nOs * 7
+                    var m = 0f
+                    for (c in 0..3) m += e.os[a + c] * e.os[b + c]
+                    pire = minOf(pire, abs(m))
+                }
+                total[i] = total[i - 1] + 0.05f + 2 * acos(pire)
+            }
+            var i = 1
+            return FloatArray(CLES) { c ->
+                val v = total[n - 1] * c / (CLES - 1)
+                while (i < n - 1 && total[i] < v) i++
+                debut + i - 1 + ((v - total[i - 1]) / (total[i] - total[i - 1])).coerceIn(0f, 1f)
+            }
         }
 
         /** Matrices 3 × 4 des os (colonnes), à l'étape f. */
@@ -466,10 +484,10 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
             val n = if (alterne) etapes / 2 else etapes
             val second = alterne && f >= n
             val k = ((if (second) f - n else f) / (n - 1)).coerceIn(0f, 1f)
-            val x = k * (CLES - 1)
-            val i = x.toInt().coerceAtMost(CLES - 2)
-            val u = x - i
-            val a = if (second) i + CLES else i
+            var a = if (second) CLES else 0
+            val fin = a + CLES - 2
+            while (a < fin && quand[a + 1] <= f) a++
+            val u = ((f - quand[a]) / (quand[a + 1] - quand[a])).coerceIn(0f, 1f)
             val b = (0.25f + 0.75f * k) * (0.55f + 0.45f * effort) // un muscle qui se raccourcit s'épaissit
             melange(peau, 0, 0, a, u, b, r)
             melange(short, peau.m, peau.n, a, u, 0f, r)
