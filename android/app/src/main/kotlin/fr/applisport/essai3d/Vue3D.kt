@@ -137,7 +137,7 @@ class Vue3D(context: Context, donnees: Donnees) : SurfaceView(context), Choreogr
         images++
         val s = (t - depuis) / 1e9f
         if (s >= 1f) {
-            surCadence(Math.round(images / s))
+            if (!pause) surCadence(Math.round(images / s))
             images = 0
             depuis = t
         }
@@ -190,7 +190,7 @@ class Vue3D(context: Context, donnees: Donnees) : SurfaceView(context), Choreogr
             } else {
                 val parPixel = 0.45f / resources.displayMetrics.density / zoom.pow(0.7f)
                 az += distanceX * parPixel
-                el = (el - distanceY * parPixel * 0.6f).coerceIn(-4f, 60f)
+                el = (el - distanceY * parPixel * 0.6f).coerceIn(1f, 60f)
                 surAngle(az)
             }
             return true
@@ -206,12 +206,15 @@ class Vue3D(context: Context, donnees: Donnees) : SurfaceView(context), Choreogr
             return true
         }
 
-        override fun onDoubleTap(e: MotionEvent): Boolean { // zoom à l'endroit touché, ou retour au cadrage d'origine
+        // Zoom à l'endroit touché, ou retour au cadrage d'origine. Au lever du doigt, et pas dans onDoubleTap :
+        // Android appelle onDown juste après onDoubleTap, ce qui annulerait le mouvement à peine lancé.
+        override fun onDoubleTapEvent(e: MotionEvent): Boolean {
+            if (e.actionMasked != MotionEvent.ACTION_UP) return true
             val m = metresParPixel()
             if (zoom > 1.05f) tourneVers(az, el) else va(az, el, 2.4f, (e.x - width / 2f) * m, (height / 2f - e.y) * m)
             return true
         }
-    })
+    }).apply { setIsLongpressEnabled(false) } // un appui prolongé ne doit pas bloquer la rotation qui suit
 
     @SuppressLint("ClickableViewAccessibility") // performClick est appelé par onSingleTapConfirmed
     override fun onTouchEvent(e: MotionEvent): Boolean {

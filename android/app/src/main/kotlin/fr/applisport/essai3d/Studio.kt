@@ -299,7 +299,7 @@ class Studio(private val engine: Engine, private val d: Donnees) {
         val ombres = LightManager.ShadowOptions().apply {
             mapSize = 1024
             shadowFar = 8f
-            vsm.blurWidth = 14f
+            setVsm(LightManager.ShadowOptions.Vsm(false, 14f)) // « vsm » en lecture rend une copie
         }
         LightManager.Builder(LightManager.Type.DIRECTIONAL).color(1f, 0.97f, 0.93f).intensity(92_000f).direction(-1.6f, -3.2f, -1.9f)
             .castShadows(true).shadowOptions(ombres).build(engine, soleil)
