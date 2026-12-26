@@ -3,16 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Aperçu du personnage 3D · Appli Sport</title>
+<title>Atelier 3D · Appli Sport</title>
 <meta name="theme-color" content="#d62230">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="view3d.css?v=14">
+<link rel="stylesheet" href="view3d.css?v=15">
 <style>
-  body{overflow:auto}
-  #app{height:auto;min-height:100%}
-  main{overflow:visible}
-  .top{position:static}
   .lead{margin:0 0 12px;font-size:15px;color:var(--mut)}
   .pick{display:grid;gap:4px;margin:0 0 12px;font-size:14px;color:var(--mut)}
   .pick select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px var(--sans)}
@@ -24,7 +18,7 @@
 </head>
 <body>
 <div id="app"><main>
-  <header class="top"><h1>Personnage 3D</h1><p class="lead">Tous les exercices déjà en 3D, tels qu'ils apparaissent dans les fiches de l'appli. Glissez sur le personnage pour tourner autour, ou choisissez un angle de vue. « Données techniques » montre l'écartement des coudes de face, l'angle de poussée de profil et le repère sur le corps ; touchez une ligne de la légende pour tourner la vue.</p></header>
+  <header class="top"><h1>Personnage 3D</h1><p class="lead">Les exercices, leurs poses et leurs machines, avant de fabriquer l'appli Android.</p></header>
   <label class="pick"><span>Exercice</span><select id="list"></select></label>
   <figure class="anim" id="fig">
     <div id="host"></div>
@@ -32,16 +26,17 @@
     <ol class="tech" id="leg" hidden></ol>
   </figure>
   <p class="tipx" id="tip"></p>
-  <p class="credit">Personnage dérivé de MakeHuman (actifs CC0) · moteur 3D three.js (licence MIT).</p>
+  <p class="credit">Personnage dérivé de MakeHuman (actifs CC0) ; muscles d'après BodyParts3D, © The Database Center for Life Science, CC BY 4.0, modifiés · moteur 3D three.js (licence MIT).</p>
 </main></div>
 <script src="data.js"></script>
 <script src="exos.js"></script>
 <script src="lib/three-lite.js"></script>
-<script src="anim3d.js?v=14"></script>
-<script src="anims3d.js?v=14"></script>
-<script src="exos3d.js?v=14"></script>
-<script src="machines3d.js?v=14"></script>
-<script src="view3d.js?v=14"></script>
+<script src="anim3d.js?v=15"></script>
+<script src="anims3d.js?v=15"></script>
+<script src="exos3d.js?v=15"></script>
+<script src="machines3d.js?v=15"></script>
+<script src="athlete.js?v=1"></script>
+<script src="view3d.js?v=15"></script>
 <script>
 (function () {
   // exercices en 3D, par groupe musculaire, dans l'ordre de la bibliothèque

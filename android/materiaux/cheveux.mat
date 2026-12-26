@@ -1,0 +1,31 @@
+// Cheveux ras : quatre coques emboîtées ; chacune garde les brins qui montent jusqu'à elle.
+// Partie entière de u : numéro de la coque ; crane : densité des cheveux.
+material {
+    name : cheveux,
+    shadingModel : lit,
+    requires : [ uv0, tangents ],
+    parameters : [ { type : sampler2d, name : crane } ],
+    blending : masked,
+    maskThreshold : 0.5,
+    variantFilter : [ fog, stereo ]
+}
+fragment {
+    float brin(highp vec2 p) {
+        highp vec2 i = floor(p);
+        highp vec2 f = fract(p) - 0.5;
+        highp vec3 h = fract(sin(vec3(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3)), dot(i, vec2(419.2, 371.9)))) * 43758.5453);
+        return (0.35 + 0.65 * h.z) * (1.0 - smoothstep(0.1, 0.62, length(f + (h.xy - 0.5) * 0.5)));
+    }
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec2 v = getUV0();
+        float q = floor(v.x);
+        highp vec2 u = vec2(v.x - q, v.y);
+        float k = texture(materialParams_crane, u).r;
+        float d = max(brin(u * 620.0), brin(u * 620.0 + 0.37));
+        material.baseColor = vec4(vec3(0.034, 0.020, 0.013) * (0.65 + 0.28 * q), d * k < 0.10 + q * 0.13 ? 0.0 : 1.0);
+        material.metallic = 0.0;
+        material.roughness = 0.75;
+        material.reflectance = 0.25;
+    }
+}

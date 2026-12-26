@@ -1,5 +1,27 @@
-/* Personnage 3D : vue orientable, boutons d'angle de vue, données techniques projetées.
-   Feuille chargée avec les scripts 3D (dans l'appli, après le premier affichage). */
+/* Atelier 3D (apercu-3d.html) : page, vue orientable, boutons d'angle de vue, données techniques projetées. */
+@font-face{font-family:"Figtree";font-weight:300 900;src:url(android/app/src/main/res/font/figtree.ttf)}
+/* --<groupe>-fort : couleurs des muscles, lues par tools/muscles.mjs */
+:root{color-scheme:light dark;--sans:"Figtree",system-ui,sans-serif;
+ --bg:light-dark(#ffffff,#0e1829);--ink:light-dark(#11213b,#eef3fa);--mut:light-dark(#52617a,#a7b5c9);--line:light-dark(#dbe4ee,#2a3a54);--soft:light-dark(#eef4fa,#1b2940);
+ --pecs-fort:#ee3f26;--dos-fort:#0f7be0;--epaules-fort:#eda200;--biceps-fort:#f07a10;--triceps-fort:#ec4a94;--quads-fort:#12a865;--ischios-fort:#7fae0c;--fessiers-fort:#8a55f0;--mollets-fort:#0a9c8b;--abdos-fort:#0aa5b8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--sans)}
+main{max-width:640px;margin:0 auto;padding:14px 20px 28px}
+h1{margin:0 0 6px;font-size:28px;font-weight:620;line-height:1.15}
+p{margin:0}
+figure{margin:16px 40px} /* cadrage des images de tools/vignettes.mjs */
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px;border-radius:14px}
+figcaption{display:flex;align-items:center;gap:10px;margin-top:10px}
+figcaption span{flex:1}
+.techb{padding:0 14px;background:var(--soft);font-weight:620}
+.ico{width:44px}
+.tech{list-style:none;margin:4px 0 0;padding:0}
+.tech li{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"v n" "v r";column-gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tech .tn{grid-area:n;font-weight:620}
+.tech .tv{grid-area:v;align-self:center;min-width:72px;font:680 24px/1.1 var(--sans)}
+.tech .tv:empty{display:none}
+.tech li:has(.tv:empty){grid-template-columns:minmax(0,1fr);grid-template-areas:"n" "r"}
+.tech .tr{grid-area:r;color:var(--mut);font-size:14.5px}
 .v3{display:grid;gap:8px}
 .v3w{position:relative;height:min(41vh,326px);overflow:hidden}
 .v3w canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
@@ -12,7 +34,6 @@
 .v3o .t3-mark path{stroke:#fff;stroke-width:3px}
 .v3o .t3l{font:700 16px/1 var(--sans);fill:#11213b;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
 .v3m{position:absolute;left:0;right:0;top:45%;margin:0;text-align:center;font-size:15px}
-.poster~#anim-3d .v3m{opacity:0}
 .v3v{display:flex;gap:6px;justify-content:center;padding:0 44px}
 .v3v button{min-height:42px;min-width:52px;padding:0 13px;border-radius:14px;background:rgba(255,255,255,.62);font:600 14.5px var(--sans);color:#11213b;transition:background-color .2s,color .2s,transform .16s}
 .v3v button:active{transform:scale(.94)}

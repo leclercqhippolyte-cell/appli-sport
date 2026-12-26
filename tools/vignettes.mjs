@@ -75,8 +75,8 @@ async function work(p) {
     if (n % 10 === 0) console.log(`${n} / ${ids.length}`);
   }
 }
-await Promise.all([work(first), ...await Promise.all([open(), open()].slice(0, ids.length > 4 ? 2 : 0)).then(l => l.map(work))]);
+await Promise.all([work(first), ...await Promise.all(ids.length > 4 ? [open(), open()] : []).then(l => l.map(work))]);
 await browser.close(); server.close();
 const sorted = Object.fromEntries(all.filter(id => dims[id]).map(id => [id, dims[id]]));
-writeFileSync(join(root, "figs.js"), `// Écrit par tools/vignettes.mjs : largeur et hauteur des images fig/<id>.webp ; FIGV change à chaque nouvelle série (cache du service worker).\nconst FIGV = "${Date.now().toString(36)}";\nconst FIGS = ${JSON.stringify(sorted)};\n`);
+writeFileSync(join(root, "figs.js"), `// Écrit par tools/vignettes.mjs : largeur et hauteur des images fig/<id>.webp ; FIGV change à chaque nouvelle série.\nconst FIGV = "${Date.now().toString(36)}";\nconst FIGS = ${JSON.stringify(sorted)};\n`);
 console.log(`${ids.length} exercices, ${Object.keys(sorted).length} au total`);
