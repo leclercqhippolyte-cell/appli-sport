@@ -23,7 +23,8 @@ télécharge l'APK, vérifie son empreinte et le confie à l'installateur d'Andr
 
 1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`, fabriquer l'APK avec la clé.
 2. `python3 android/outils/publie.py "Ce qui change."` écrit `apk/appli-sport-<version>.apk` et `apk/version.json`.
-3. Mettre ces fichiers en ligne avec le site (branche `gh-pages`). C'est ce geste qui propose la version aux téléphones.
+3. Ajouter le dossier `apk/` à la branche `gh-pages`, sans toucher au reste du site. C'est ce geste qui propose la
+   version aux téléphones.
 
 Pour essayer sans publier : `-Ppublication=https://…/apk/` change l'adresse lue par l'appli.
 

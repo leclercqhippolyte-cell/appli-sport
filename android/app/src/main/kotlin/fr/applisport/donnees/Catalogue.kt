@@ -83,7 +83,7 @@ class Catalogue(json: String) {
             e.id to simple(
                 "${e.nom} ${groupeParId.getValue(e.groupe).nom} ${zones.getValue(e.zone).nom} " +
                     e.besoin.flatten().joinToString(" ") { materielParId.getValue(it).nom } + " " + genres(e).joinToString(" "),
-            )
+            ).replace("-", "")
         }
     }
 
@@ -97,10 +97,10 @@ class Catalogue(json: String) {
     /** Nom court de la zone, vide si le groupe n'en a qu'une. */
     fun zoneCourte(e: Exercice): String = if (groupeParId.getValue(e.groupe).zones.size > 1) zones.getValue(e.zone).court.lowercase() else ""
 
-    /** Tous les mots doivent être trouvés, dans n'importe quel ordre, sans tenir compte des accents ni du pluriel. */
+    /** Tous les mots doivent être trouvés, dans n'importe quel ordre, sans tenir compte des accents, des traits d'union ni du pluriel. */
     fun trouve(e: Exercice, recherche: String): Boolean {
         val t = textes.getValue(e.id)
-        return simple(recherche).split(Regex("\\s+")).filter { it.isNotEmpty() }.all { m -> (if (m.length > 3) m.removeSuffix("s") else m) in t }
+        return simple(recherche).replace("-", "").split(Regex("\\s+")).filter { it.isNotEmpty() }.all { m -> (if (m.length > 3) m.removeSuffix("s") else m) in t }
     }
 
     private fun vrai(o: JSONObject, k: String) = o.optBoolean(k, false) || o.optInt(k, 0) == 1

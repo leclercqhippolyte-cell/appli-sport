@@ -154,6 +154,8 @@ class ReglesTest {
         val e = c.exercices.first { it.id == "dc-barre" }
         assertTrue(c.trouve(e, "barres developpe"))
         assertFalse(c.trouve(e, "squat"))
+        val p = c.exercices.first { it.nom.startsWith("Pull-over") }
+        assertTrue(c.trouve(p, "pullover") && c.trouve(p, "pull-over"))
     }
 
     @Test fun versionPubliee() {
