@@ -74,6 +74,12 @@ fun PageParametres() {
                 Discret("Le téléphone vibre une fois ce temps atteint, même écran éteint.")
             }
         }
+        item {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                TitreSection("Tenue du personnage")
+                ChoixTenue(Modifier.padding(top = 8.dp))
+            }
+        }
         item { MiseAJour() }
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {

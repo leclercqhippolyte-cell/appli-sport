@@ -28,12 +28,11 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import java.time.LocalTime
-import androidx.compose.ui.layout.ContentScale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Fond de l'ouverture : bleu ciel dans les deux thèmes, différent des couleurs de muscle. */
-private val Ciel = Color(0xFFCFE3F5)
+internal val Ciel = Color(0xFFCFE3F5)
 
 /** Accueil : un bonjour et des chiffres, les sept derniers jours en couleurs (le mois se déplie), puis les séances à démarrer (fiche de construction dans LISEZMOI.md). */
 @Composable
@@ -82,8 +81,8 @@ private fun Ouverture(p: Pilote, e: Etat, haut: Dp) = Box(Modifier.fillMaxWidth(
     val ecran = LocalConfiguration.current.screenWidthDp
     val der = e.hist.firstOrNull()?.at
     // le personnage est coupé par la feuille, sans jamais agrandir l'ouverture
-    Box(Modifier.matchParentSize().padding(top = 50.dp, end = 6.dp).clipToBounds()) {
-        image("salut.webp")?.let { Image(it, null, Modifier.align(Alignment.TopEnd).wrapContentHeight(Alignment.Top, true).width(minOf(190f, ecran * .46f).dp), contentScale = ContentScale.FillWidth) }
+    Box(Modifier.matchParentSize().padding(top = 24.dp).clipToBounds()) {
+        Personnage(minOf(234f, ecran * .567f).dp, Modifier.align(Alignment.TopEnd).offset(x = 5.dp).wrapContentHeight(Alignment.Top, true))
     }
     Column(Modifier.padding(start = 20.dp, bottom = 44.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,7 +99,7 @@ private fun Ouverture(p: Pilote, e: Etat, haut: Dp) = Box(Modifier.fillMaxWidth(
             Discret("En cours, ${(maintenant() - l.start) / 60000}${NB}min", milieu.padding(top = 12.dp), 15.sp)
             Fort(l.nom, milieu.padding(bottom = 14.dp), 18.sp, 2)
         } else Texte(if (der == null) "Prêt pour votre première séance ?" else "Dernière séance\n${relatif(der)}.", milieu.padding(top = 10.dp, bottom = 14.dp), couleur = coul.discret, hauteur = 1.35f)
-        Column(Modifier.fillMaxWidth(.5f), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth(.47f), Arrangement.spacedBy(8.dp)) {
             if (l != null) Bouton("Reprendre", Modifier.fillMaxWidth(), principal = true, taille = 17.sp, haut = 52.dp, f = p::reprends)
             else {
                 if (e.tpls.isEmpty()) Bouton("Créer une séance", Modifier.fillMaxWidth(), principal = true, taille = 17.sp, haut = 52.dp, f = p::nouvelle)

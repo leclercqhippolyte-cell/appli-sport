@@ -71,6 +71,9 @@ chaque exercice, orientable ; l'ouvrir par un serveur local, par exemple `python
   est continue. Le pouce se referme autour des prises listées dans `SERRE` (athlete.js) ; `poteau` sert à tenir un montant épais.
 - Images des exercices : `node tools/vignettes.mjs [ids]` (Playwright) les refait depuis la 3D ; à relancer pour les exercices dont la machine
   ou la pose change. `tools/vignettes.json` : instant du mouvement montré, si la fin ne convient pas.
+- Personnage de l'accueil : `node tools/coucou.mjs [tenue…]` (Playwright) écrit les 44 images de son « coucou » dans chaque tenue
+  (`android/app/src/main/assets/coucou/`). Nouvelle tenue : une fonction et son nom dans `TENUES` (`skins.js`), puis une ligne dans
+  l'énumération `Tenue` de `Coucou.kt`. Si le cadre change dans `tools/coucou.mjs`, reporter la forme dans `Coucou.kt`.
 - `lib/three-lite.js` : three.js r187 réduit aux modules utilisés (licence MIT, `lib/THREE-LICENSE.txt`).
 - `3d/body.bin`, `3d/body.json`, `3d/skin.jpg`, `3d/hair.png`, `3d/zones.png`, `3d/normal.png` : corps (homme musclé et sec),
   squelette simplifié (60 os), peau avec short peint, cheveux courts, zones musculaires, sillons entre les muscles.

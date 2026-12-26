@@ -38,7 +38,8 @@ Pour essayer sans publier : `-Ppublication=https://…/apk/` change l'adresse lu
 
 Accueil : une ouverture qui salue, avec la séance libre, des chiffres, les sept derniers jours (l'icône du coin agrandit au mois et revient à la
 semaine), les séries de la semaine par muscle (`Regles.comptes`), puis « Mes séances », dont un appui ouvre l'aperçu (`Apercu`) avec le bouton pour démarrer, sans en proposer une. Un nom de séance peut être long : il s'écrit à côté des boutons, jamais dedans. La
-couleur d'un jour est celle du muscle du premier exercice réellement fait (`Regles.couleur`).
+couleur d'un jour est celle du muscle du premier exercice réellement fait (`Regles.couleur`). Le personnage fait coucou au toucher, dans la tenue choisie dans
+Paramètres (`Coucou.kt`, images de `tools/coucou.mjs`).
 
 Séance en cours : `Appli.kt` (`Rond`) la rappelle par un rond que l'on déplace au doigt, sur toutes les autres pages. Hors de l'appli, la
 notification de `Chrono` demande à être une « Live Update » d'Android 16 : chrono dans la barre d'état, près de la caméra.
