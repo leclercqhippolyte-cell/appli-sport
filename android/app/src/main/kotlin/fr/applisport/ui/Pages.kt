@@ -48,7 +48,7 @@ fun PageListe(titre: @Composable (Boolean) -> Unit, etat: LazyListState = rememb
     val defile by remember(etat) { derivedStateOf { etat.firstVisibleItemIndex > 0 || etat.firstVisibleItemScrollOffset > 12 } }
     Column(Modifier.fillMaxSize().background(coul.fond).imePadding()) {
         titre(defile)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), etat, PaddingValues(bottom = if (!rondVisible(LocalPilote.current)) 28.dp else if (pied == null) 178.dp else 108.dp), content = contenu)
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), etat, PaddingValues(bottom = if (rondVisible(LocalPilote.current)) 108.dp else 28.dp), content = contenu)
         if (pied != null) Pied(contenu = pied)
     }
 }

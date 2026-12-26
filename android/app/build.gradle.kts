@@ -18,8 +18,8 @@ android {
         applicationId = "fr.applisport.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 60500 // à augmenter à chaque version publiée, sinon l'appli ne la propose pas
-        versionName = "6.5"
+        versionCode = 60600 // à augmenter à chaque version publiée, sinon l'appli ne la propose pas
+        versionName = "6.6"
         // où l'appli cherche ses mises à jour ; -Ppublication=… pour un essai
         buildConfigField("String", "PUBLICATION", "\"${project.findProperty("publication") ?: "https://leclercqhippolyte-cell.github.io/appli-sport/apk/"}\"")
         ndk { abiFilters += (project.findProperty("abis") as String? ?: "arm64-v8a").split(",") }

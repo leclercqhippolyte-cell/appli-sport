@@ -19,6 +19,7 @@ import android.app.Activity
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.saveable.Saver
@@ -61,7 +62,7 @@ fun PageAccueil() {
                 Rythme(p, e)
                 Hausses(p, e)
                 // le bas de la page passe au-dessus du rond
-                if (l != null) Spacer(Modifier.height(150.dp))
+                if (l != null) Spacer(Modifier.height(100.dp))
             }
         }
         if (passe) Box(Modifier.fillMaxWidth().height(haut).background(c.fond))
@@ -124,12 +125,27 @@ private fun TroisChiffres(p: Pilote, e: Etat) {
     }
 }
 
+/** Catégorie de l'accueil : un appui sur son titre la replie ou la déplie, et le téléphone s'en souvient. */
+@Composable
+private fun Repliable(cle: String, titre: String, contenu: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(horizontal = 20.dp)) {
+    val memoire = LocalContext.current.let { remember { it.getSharedPreferences("ecran", android.content.Context.MODE_PRIVATE) } }
+    var ouvert by remember { mutableStateOf(!memoire.getBoolean("replie.$cle", false)) }
+    val tourne by animateFloatAsState(if (ouvert) 180f else 0f, tween(250, easing = Sortie), label = "chevron")
+    Row(
+        Modifier.padding(top = 18.dp).fillMaxWidth().appui(if (ouvert) "Replier" else "Déplier", tasse = .985f) { ouvert = !ouvert; memoire.edit().putBoolean("replie.$cle", !ouvert).apply() }.heightIn(min = 48.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Texte(titre, Modifier.weight(1f).semantics { heading() }, 21.sp, poids = Gras, hauteur = 1.2f)
+        Icone(Ic.BAS, Modifier.padding(end = 8.dp).rotate(tourne), couleur = coul.discret)
+    }
+    AnimatedVisibility(ouvert, enter = expandVertically(tween(300, easing = Sortie), Alignment.Top) + fadeIn(tween(240, 60)), exit = shrinkVertically(tween(260, easing = Sortie), Alignment.Top) + fadeOut(tween(120))) { Column(content = contenu) }
+}
+
 /** Les séances enregistrées, dans l'ordre de la page Séances : un appui démarre. */
 @Composable
 private fun ADemarrer(p: Pilote, e: Etat) {
     if (e.tpls.isEmpty()) return
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        TitreSection("Mes séances")
+    Repliable("seances", "Mes séances") {
         for (t in e.tpls.take(5)) Row(
             Modifier.fillMaxWidth().appui("Démarrer ${t.nom}", tasse = .985f) { p.demarre(t.id) }.padding(vertical = 8.dp),
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
@@ -159,8 +175,7 @@ private fun SeriesSemaine(p: Pilote, e: Etat) {
     val echelle = ZONE_MAX + 1f
     val gauche = (if (grand > 1.2f) 0.dp else 48.dp) + 80.dp * grand
     val droite = 66.dp * grand
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        TitreSection("Séries de la semaine")
+    Repliable("series", "Séries de la semaine") {
         Texte(
             if (reste.isEmpty()) "Tous vos muscles sont dans la zone." else if (l.all { it.second == 0.0 }) "Nouvelle semaine : tout est à faire."
             else "À travailler encore : " + reste.map { p.c.groupe(it.first)!!.court.lowercase() }.let { if (it.size < 2) it[0] else it.dropLast(1).joinToString(", ") + " et " + it.last() } + ".",
@@ -210,8 +225,7 @@ private fun SeriesSemaine(p: Pilote, e: Etat) {
 private fun Rythme(p: Pilote, e: Etat) {
     val auj = LocalDate.now()
     val r = remember(e.hist, auj) { p.r.rythme(e, auj) } ?: return
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        TitreSection("Votre rythme")
+    Repliable("rythme", "Votre rythme") {
         r.moyenne?.let {
             Row(Modifier.padding(top = 4.dp).semantics(true) { }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Texte(num(Math.round(it * 10) / 10.0), taille = 44.sp, police = Chiffres, poids = FontWeight(640), hauteur = 1.1f)
@@ -382,8 +396,7 @@ private fun CarteJour(p: Pilote, h: Seance) = Column(
 private fun Hausses(p: Pilote, e: Etat) {
     val l = remember(e.hist) { p.r.hausses(e, System.currentTimeMillis()) }
     if (l.isEmpty()) return
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        TitreSection("Charges en hausse")
+    Repliable("hausses", "Charges en hausse") {
         Discret("Sur les 30 derniers jours", taille = 15.sp)
         for (h in l) {
             val x = p.r.ex(h.ex)

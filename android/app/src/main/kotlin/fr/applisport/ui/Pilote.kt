@@ -114,10 +114,6 @@ class Pilote(val depot: Depot) {
     fun reduit() { modifie = false; accueil() }
 
     fun dit(texte: String, bouton: String? = null, action: (() -> Unit)? = null) { message = Message(texte, bouton, action) }
-    /** Message avec « Annuler ». */
-    private fun annulable(texte: String, avant: Etat, suite: () -> Unit = {}) = dit(texte, "Annuler") { depot.change { defait(it, avant) }; suite() }
-    /** Une récupération ou une séance lancée entre-temps n'est pas perdue par l'annulation d'autre chose. */
-    private fun defait(maintenant: Etat, avant: Etat) = avant.copy(live = if (avant.live?.start == maintenant.live?.start || maintenant.live == null) avant.live else maintenant.live)
 
     // ---------- exercices ----------
     fun favori(id: String) = depot.change { it.copy(favs = if (id in it.favs) it.favs - id else it.favs + id) }
@@ -208,18 +204,12 @@ class Pilote(val depot: Depot) {
     fun sonne() = live { l -> l.copy(rest = l.rest?.copy(sonne = true)) }
     fun recup(d: Int) = depot.change { it.copy(rest = (it.rest + d).coerceIn(15, 600)) }
 
-    fun oteSerie(k: Int) {
-        val avant = etat
-        live { r.oteSerie(it, k) }
-        annulable("Série ${k + 1} supprimée", avant)
-    }
+    fun oteSerie(k: Int) = live { r.oteSerie(it, k) }
 
     fun deplaceEnCours(k: Int, d: Int) = live { l -> l.items.deplace(k, d)?.let { n -> l.copy(items = n, i = n.indexOf(l.actuel)) } ?: l }
     fun oteEnCours(k: Int) {
-        val avant = etat
         val x = live?.items?.get(k) ?: return
         live { l -> (l.items - x).let { n -> l.copy(items = n, i = if (l.actuel == x) k.coerceIn(0, maxOf(0, n.size - 1)) else n.indexOf(l.actuel)) } }
-        annulable("${r.ex(x.ex).nom} retiré", avant)
     }
 
     // ---------- fin de séance ----------
@@ -245,11 +235,9 @@ class Pilote(val depot: Depot) {
     }
 
     fun abandonne() {
-        val avant = etat
         feuille = null
         depot.change { it.copy(live = null) }
         accueil()
-        annulable("Séance abandonnée", avant)
     }
 
     // ---------- séances enregistrées ----------
@@ -260,11 +248,7 @@ class Pilote(val depot: Depot) {
     fun regle(k: Int, x: ModeleExo) { brouillon?.let { b -> brouillon = b.copy(items = b.items.toMutableList().also { it[k] = x }) } }
     fun ote(k: Int) {
         val b = brouillon ?: return
-        val (x, cle) = b.items[k] to b.cles[k]
-        brouillon = b.copy(items = b.items.filterIndexed { i, _ -> i != k }, cles = b.cles - cle)
-        dit("${r.ex(x.ex).nom} retiré", "Annuler") {
-            brouillon?.takeIf { it.id == b.id }?.let { n -> val j = minOf(k, n.items.size); brouillon = n.copy(items = n.items.toMutableList().apply { add(j, x) }, cles = n.cles.toMutableList().apply { add(j, cle) }) }
-        }
+        brouillon = b.copy(items = b.items.filterIndexed { i, _ -> i != k }, cles = b.cles - b.cles[k])
     }
 
     fun enregistre() {
@@ -277,19 +261,16 @@ class Pilote(val depot: Depot) {
     }
 
     fun supprimeModele() {
-        val avant = etat
-        val t = avant.tpls.find { it.id == brouillon?.id } ?: return
+        val t = etat.tpls.find { it.id == brouillon?.id } ?: return
         feuille = null
         depot.change { it.copy(tpls = it.tpls - t) }
         va(Page.Seances, true, Sens.ARRIERE)
-        annulable("Séance « ${t.nom} » supprimée", avant)
     }
 
     fun ajouteA(modele: String, id: String) {
-        val avant = etat
         feuille = null
         depot.change { e -> e.copy(tpls = e.tpls.map { t -> if (t.id == modele) t.copy(items = t.items + r.modele(e, id, r.rangDans(t.items, r.groupe(id)))) else t }) }
-        etat.tpls.find { it.id == modele }?.let { annulable("Ajouté à « ${it.nom} »", avant) }
+        etat.tpls.find { it.id == modele }?.let { dit("Ajouté à « ${it.nom} »") }
     }
 
     // ---------- historique ----------
@@ -299,11 +280,9 @@ class Pilote(val depot: Depot) {
     }
 
     fun supprime(id: String) {
-        val avant = etat
         feuille = null
         ouverte = null
         depot.change { e -> e.copy(hist = e.hist.filter { it.id != id }) }
-        annulable("Séance supprimée", avant) { ouverte = id }
     }
 
     fun change(id: String, k: Int) {
@@ -319,11 +298,9 @@ class Pilote(val depot: Depot) {
         val a = aChanger()
         feuille = null
         if (a == null) return
-        val avant = etat
         depot.change { r.change(it, a, id, corrige) }
         ouverte = a.seance.id
         va(Page.Historique, true, Sens.ARRIERE)
-        annulable(if (corrige) "Exercice changé, séance enregistrée aussi" else "Exercice changé", avant)
     }
 
     // ---------- salle, réglages, données ----------

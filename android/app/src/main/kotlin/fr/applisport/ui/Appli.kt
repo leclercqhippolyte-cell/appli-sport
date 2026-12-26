@@ -8,7 +8,9 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -25,15 +27,18 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -41,12 +46,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -55,14 +62,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import fr.applisport.donnees.NB
 import fr.applisport.donnees.mmss
@@ -111,10 +124,7 @@ fun Appli(p: Pilote) = CompositionLocalProvider(LocalPilote provides p) {
             }
             AnimatedVisibility(!plein(p.page), enter = expandVertically(tween(260, easing = Sortie)), exit = shrinkVertically(tween(180))) { Onglets(p) }
         }
-        val enCours = dernier(p.etat.live)
-        Box(Modifier.widthIn(max = 640.dp).fillMaxSize().navigationBarsPadding().padding(end = 16.dp, bottom = 168.dp), Alignment.BottomEnd) {
-            AnimatedVisibility(rondVisible(p), enter = scaleIn(tween(260, easing = Sortie)) + fadeIn(tween(160)), exit = scaleOut(tween(180)) + fadeOut(tween(140))) { if (enCours != null) Rond(p, enCours) }
-        }
+        RondFlottant(p)
         Bandeau(p)
         Feuilles(p)
     }
@@ -164,14 +174,50 @@ private fun Onglets(p: Pilote) {
                 ) {
                     Icone(icone, couleur = if (ici) c.encre else c.discret, trait = if (ici) 2.4f else 2f, plein = if (ici) c.encre.copy(alpha = .18f) else null)
                     // les quatre noms tiennent côte à côte, même avec les textes agrandis au maximum
-                    Texte(nom, taille = (13 * (1.2f / androidx.compose.ui.platform.LocalDensity.current.fontScale).coerceAtMost(1f)).sp, couleur = if (ici) c.encre else c.discret, poids = FontWeight(if (ici) 680 else 500), lignes = 1)
+                    Texte(nom, taille = (13 * (1.2f / LocalDensity.current.fontScale).coerceAtMost(1f)).sp, couleur = if (ici) c.encre else c.discret, poids = FontWeight(if (ici) 680 else 500), lignes = 1)
                 }
             }
         }
     }
 }
 
-/** Rond qui ramène à la séance en cours, à la même place sur toutes les pages, au-dessus de leurs boutons du bas. */
+private val TAILLE_ROND = 72.dp
+
+/**
+ * Place du rond : en bas à gauche, où il ne cache aucun bouton, jusqu'à ce qu'on le déplace au doigt.
+ * Il reste ensuite où on l'a posé, sur toutes les pages ; sa place est gardée en parts de l'écran.
+ */
+@Composable
+private fun RondFlottant(p: Pilote) {
+    val memoire = LocalContext.current.let { remember { it.getSharedPreferences("ecran", android.content.Context.MODE_PRIVATE) } }
+    var place by remember { mutableStateOf(if (memoire.contains("rondX")) Offset(memoire.getFloat("rondX", 0f), memoire.getFloat("rondY", 0f)) else null) }
+    var tenu by remember { mutableStateOf(false) }
+    val enCours = dernier(p.etat.live)
+    // jamais sur les onglets, hauts de 69 dp
+    BoxWithConstraints(Modifier.widthIn(max = 640.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(bottom = 69.dp)) {
+        val densite = LocalDensity.current
+        val libre = with(densite) { Offset((constraints.maxWidth - TAILLE_ROND.toPx()).coerceAtLeast(1f), (constraints.maxHeight - TAILLE_ROND.toPx()).coerceAtLeast(1f)) }
+        // au-dessus des onglets ou des boutons fixes de la page
+        val bas by animateDpAsState(when (p.page) { Page.Seances, Page.Editeur -> 96.dp; is Page.Fiche -> 73.dp; else -> 12.dp }, tween(260, easing = Sortie), label = "bas")
+        val grossi by animateFloatAsState(if (tenu) 1.12f else 1f, tween(160, easing = Sortie), label = "tenu")
+        fun ou() = place?.let { Offset(it.x * libre.x, it.y * libre.y) } ?: with(densite) { Offset(16.dp.toPx(), (libre.y - bas.toPx()).coerceAtLeast(0f)) }
+        AnimatedVisibility(
+            rondVisible(p),
+            Modifier.offset { ou().round() }.systemGestureExclusion().pointerInput(libre) {
+                var o = Offset.Zero
+                fun lache() { tenu = false; place?.let { memoire.edit().putFloat("rondX", it.x).putFloat("rondY", it.y).apply() } }
+                detectDragGestures({ o = ou(); tenu = true }, ::lache, ::lache) { x, d ->
+                    x.consume()
+                    o += d
+                    place = Offset((o.x / libre.x).coerceIn(0f, 1f), (o.y / libre.y).coerceIn(0f, 1f))
+                }
+            }.scale(grossi),
+            enter = scaleIn(tween(260, easing = Sortie)) + fadeIn(tween(160)), exit = scaleOut(tween(180)) + fadeOut(tween(140)),
+        ) { if (enCours != null) Rond(p, enCours) }
+    }
+}
+
+/** Rond qui ramène à la séance en cours. */
 @Composable
 private fun Rond(p: Pilote, l: fr.applisport.donnees.EnCours) {
     val t = maintenant()
@@ -179,9 +225,9 @@ private fun Rond(p: Pilote, l: fr.applisport.donnees.EnCours) {
     val onde by rememberInfiniteTransition(label = "onde").animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = Sortie)), label = "onde")
     val halo = l.actuel?.let { val g = p.r.groupe(it.ex); if (c.sombre) couleurDe(g) else couleurForte(g) } ?: c.acier
     // le rond garde sa taille : son texte ne grandit que jusqu'à 1,2
-    val k = (1.2f / androidx.compose.ui.platform.LocalDensity.current.fontScale).coerceAtMost(1f)
+    val k = (1.2f / LocalDensity.current.fontScale).coerceAtMost(1f)
     Column(
-        Modifier.appui("Revenir à la séance en cours", tasse = .9f, f = p::reprends).size(72.dp)
+        Modifier.appui("Revenir à la séance en cours", tasse = .9f, f = p::reprends).size(TAILLE_ROND)
             .drawBehind { drawCircle(halo, size.minDimension / 2 * (1 + .28f * onde), alpha = .6f * (1 - onde)) }
             .shadow(10.dp, CircleShape).background(c.action, CircleShape).border(3.5.dp, halo, CircleShape),
         Arrangement.Center, Alignment.CenterHorizontally,
@@ -191,7 +237,7 @@ private fun Rond(p: Pilote, l: fr.applisport.donnees.EnCours) {
     }
 }
 
-/** Message en haut de l'écran, avec parfois un bouton pour annuler. */
+/** Message en haut de l'écran, avec parfois un bouton. */
 @Composable
 private fun Bandeau(p: Pilote) {
     val m = p.message
@@ -207,7 +253,7 @@ private fun Bandeau(p: Pilote) {
             if (vu.action != null) Row(
                 Modifier.appui { p.message = null; vu.action.invoke() }.clip(RoundedCornerShape(14.dp)).background(Color(0x29FFFFFF)).heightIn(min = 44.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-            ) { Texte(vu.bouton ?: "Annuler", couleur = Color.White, poids = Gras) }
+            ) { Texte(vu.bouton.orEmpty(), couleur = Color.White, poids = Gras) }
         }
     }
 }
