@@ -265,7 +265,9 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
     inner class Mouvement(e: Exo3D) {
         private val alterne = e.alterne
         private val etapes = e.etapes
-        private val quand = if (alterne) repartit(e, 0, etapes / 2) + repartit(e, etapes / 2, etapes / 2) else repartit(e, 0, etapes)
+        private val tours = FloatArray(etapes) // rotation cumulée de l'os le plus rapide, à chaque étape (rad)
+        private val aller = repartit(e, 0, if (alterne) etapes / 2 else etapes)
+        private val quand = if (alterne) aller + repartit(e, etapes / 2, etapes / 2) else aller
         private val cles = quand.size
         private val pos = Array(cles) { fausse }
         private val nor = Array(cles) { fausse }
@@ -301,9 +303,8 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
             }
         }
 
-        /** Étape de chaque pose clé, de [debut] à [debut] + [n] - 1 : plus serrées là où un os tourne vite. */
+        /** Étape de chaque pose clé, de [debut] à [debut] + [n] - 1 : une tous les [ECART] radians environ, donc plus serrées là où un os tourne vite. */
         private fun repartit(e: Exo3D, debut: Int, n: Int): FloatArray {
-            val total = FloatArray(n)
             for (i in 1 until n) {
                 var pire = 1f // cosinus du demi-angle du plus grand écart entre deux étapes
                 for (j in 0 until nOs) {
@@ -313,14 +314,23 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
                     for (c in 0..3) m += e.os[a + c] * e.os[b + c]
                     pire = minOf(pire, abs(m))
                 }
-                total[i] = total[i - 1] + 0.05f + 2 * acos(pire)
+                tours[debut + i] = tours[debut + i - 1] + 0.02f + 2 * acos(pire)
             }
             var i = 1
-            return FloatArray(CLES) { c ->
-                val v = total[n - 1] * c / (CLES - 1)
-                while (i < n - 1 && total[i] < v) i++
-                debut + i - 1 + ((v - total[i - 1]) / (total[i] - total[i - 1])).coerceIn(0f, 1f)
+            val total = tours[debut + n - 1]
+            val m = (total / ECART).toInt().coerceIn(CLES_MIN, CLES_MAX) - 1
+            return FloatArray(m + 1) { c ->
+                val v = total * c / m
+                while (i < n - 1 && tours[debut + i] < v) i++
+                val a = tours[debut + i - 1]
+                debut + i - 1 + ((v - a) / (tours[debut + i] - a)).coerceIn(0f, 1f)
             }
+        }
+
+        /** Rotation cumulée à l'étape f : c'est elle, et non le temps, qui mesure l'avancement entre deux poses clés. */
+        private fun tour(f: Float): Float {
+            val i = f.toInt().coerceIn(0, etapes - 2)
+            return tours[i] + (tours[i + 1] - tours[i]) * (f - i)
         }
 
         /** Matrices 3 × 4 des os (colonnes), à l'étape f. */
@@ -484,10 +494,11 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
             val n = if (alterne) etapes / 2 else etapes
             val second = alterne && f >= n
             val k = ((if (second) f - n else f) / (n - 1)).coerceIn(0f, 1f)
-            var a = if (second) CLES else 0
-            val fin = a + CLES - 2
+            var a = if (second) aller.size else 0
+            val fin = (if (second) quand.size else aller.size) - 2
             while (a < fin && quand[a + 1] <= f) a++
-            val u = ((f - quand[a]) / (quand[a + 1] - quand[a])).coerceIn(0f, 1f)
+            val t = tour(quand[a])
+            val u = ((tour(f) - t) / (tour(quand[a + 1]) - t)).coerceIn(0f, 1f)
             val b = (0.25f + 0.75f * k) * (0.55f + 0.45f * effort) // un muscle qui se raccourcit s'épaissit
             melange(peau, 0, 0, a, u, b, r)
             melange(short, peau.m, peau.n, a, u, 0f, r)
@@ -526,7 +537,9 @@ class Peau(sommets: ByteBuffer, indices: IntArray, groupes: Pair<IntArray, IntAr
     companion object {
         /** Octets par sommet écrits par [Mouvement.ecrit]. */
         const val PAS = 20
-        private const val CLES = 9
+        private const val CLES_MIN = 9
+        private const val CLES_MAX = 25
+        private const val ECART = 0.2f
         private const val VOISINS = 8
         private const val JEU = 0.006f // entre la peau et le tissu (m)
     }
