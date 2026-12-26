@@ -78,8 +78,8 @@ class Pilote(val depot: Depot) {
     /** Modification de l'ordre de la séance en cours. */
     var modifie by mutableStateOf(false)
 
-    /** Séance montrée sur l'accueil, si ce n'est pas la conseillée. */
-    var choisie by mutableStateOf<String?>(null)
+    /** L'accueil a défilé : son bouton « Reprendre » n'est plus visible. */
+    var ouverturePassee by mutableStateOf(false)
     /** Les chiffres de l'accueil montent de zéro une fois par lancement. */
     var accueilli = false
 
@@ -179,7 +179,6 @@ class Pilote(val depot: Depot) {
         if (live != null) { feuille = Feuille.DejaEnCours; return false }
         depot.change { it.copy(live = r.demarre(t, ids, System.currentTimeMillis())) }
         modifie = false
-        choisie = null
         va(Page.EnCours, true)
         return true
     }
@@ -360,7 +359,6 @@ class Pilote(val depot: Depot) {
     fun restaure(e: Etat) {
         feuille = null
         depot.change { e.copy(nom = e.nom ?: it.nom) } // l'appli web n'a pas de prénom
-        choisie = null
         va(Page.Accueil, true)
         dit("Sauvegarde restaurée")
     }

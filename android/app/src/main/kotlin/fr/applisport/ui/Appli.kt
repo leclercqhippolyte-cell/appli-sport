@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.applisport.donnees.NB
 import fr.applisport.donnees.mmss
 import kotlinx.coroutines.delay
 
@@ -79,6 +81,15 @@ fun maintenant(): Long {
 /** Pages de saisie ou de séance : sans les onglets. */
 private fun plein(p: Page) = p == Page.EnCours || p == Page.Suite || p == Page.Fin || p is Page.Fiche || (p is Page.Exercices && p.choix != null)
 
+/** Partout, sauf là où la séance ou un bouton pour la reprendre est déjà à l'écran. */
+private fun rappelle(p: Pilote) = when (val x = p.page) {
+    Page.Accueil -> p.ouverturePassee
+    Page.EnCours, Page.Suite, Page.Fin -> false
+    is Page.Fiche -> x.choix != Choix.ENCOURS
+    is Page.Exercices -> x.choix != Choix.ENCOURS
+    else -> true
+}
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Appli(p: Pilote) = CompositionLocalProvider(LocalPilote provides p) {
@@ -98,10 +109,7 @@ fun Appli(p: Pilote) = CompositionLocalProvider(LocalPilote provides p) {
             }
             val e = p.etat
             val enCours = dernier(e.live)
-            AnimatedVisibility(
-                e.live != null && p.page != Page.Accueil && (!plein(p.page) || (p.page as? Page.Fiche)?.choix == null && p.page is Page.Fiche),
-                enter = expandVertically(tween(260, easing = Sortie)), exit = shrinkVertically(tween(180)),
-            ) { if (enCours != null) Rappel(p, enCours) }
+            AnimatedVisibility(e.live != null && rappelle(p), enter = expandVertically(tween(260, easing = Sortie)), exit = shrinkVertically(tween(180))) { if (enCours != null) Rappel(p, enCours) }
             AnimatedVisibility(!plein(p.page), enter = expandVertically(tween(260, easing = Sortie)), exit = shrinkVertically(tween(180))) { Onglets(p) }
         }
         Bandeau(p)
@@ -160,22 +168,19 @@ private fun Onglets(p: Pilote) {
     }
 }
 
-/** Séance en cours, rappelée en bas des autres pages. */
+/** Petit bouton qui ramène à la séance en cours. */
 @Composable
 private fun Rappel(p: Pilote, l: fr.applisport.donnees.EnCours) {
     val t = maintenant()
-    val min = "${(t - l.start) / 60000} min"
-    val bas = plein(p.page)
-    Row(
-        Modifier.fillMaxWidth().background(coul.fond).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Nuit).then(if (bas) Modifier.navigationBarsPadding() else Modifier).padding(20.dp, 10.dp, 10.dp, 10.dp),
-        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-    ) {
-        l.actuel?.let { Point(p.r.groupe(it.ex), haut = 32.dp) }
-        Column(Modifier.weight(1f)) {
-            Texte(l.nom, couleur = Color.White, poids = Gras, hauteur = 1.25f, lignes = 1)
-            Texte(l.rest?.let { "Récup ${mmss(((t - it.at) / 1000).toInt())} · $min" } ?: "En cours · $min", taille = 14.5.sp, couleur = Color(0xFFC6D2E2), hauteur = 1.25f)
+    Box(Modifier.fillMaxWidth().background(coul.fond).then(if (plein(p.page)) Modifier.navigationBarsPadding() else Modifier).padding(vertical = 6.dp), Alignment.Center) {
+        Row(
+            Modifier.appui("Revenir à la séance en cours", f = p::reprends).clip(CircleShape).background(if (coul.sombre) Color(0xFF24344E) else Nuit).heightIn(min = 48.dp).padding(start = 18.dp, end = 12.dp),
+            Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+        ) {
+            l.actuel?.let { Point(p.r.groupe(it.ex)) }
+            Texte(l.rest?.let { "Récup ${mmss(((t - it.at) / 1000).toInt())}" } ?: "Séance en cours, ${(t - l.start) / 60000}${NB}min", couleur = Color.White, poids = Gras, lignes = 1)
+            Icone(Ic.SUITE, taille = 20.dp, couleur = Color.White)
         }
-        Row(Modifier.appui { p.reprends() }.clip(R16).background(Color.White).heightIn(min = 46.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) { Texte("Reprendre", couleur = Nuit, poids = Gras) }
     }
 }
 

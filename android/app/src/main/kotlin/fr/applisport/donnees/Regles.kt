@@ -91,8 +91,6 @@ class Regles(val c: Catalogue) {
     fun fait(id: String, plan: Prevu?, sets: List<Serie>) = ex(id).let { Fait(id, it.nom, it.groupe, 0, plan, it.duree, it.assiste, sets) }
 
     fun derniereFaite(e: Etat, tpl: String): Long? = e.hist.firstOrNull { it.tpl == tpl }?.at
-    /** Séance faite il y a le plus longtemps ; jamais faite = d'abord. */
-    fun conseillee(e: Etat): Modele? = e.tpls.minByOrNull { derniereFaite(e, it.id) ?: 0 }
     fun duree(e: Etat, t: Modele) = maxOf(10, Math.round(t.items.sumOf { it.sets * (45 + e.rest) } / 300.0).toInt() * 5)
     fun groupes(items: List<ModeleExo>) = cap(items.map { c.groupe(groupe(it.ex))!!.nom.lowercase() }.distinct().joinToString(", "))
     /** Exercice qui illustre une séance : le mieux cadré parmi ceux du premier muscle. */

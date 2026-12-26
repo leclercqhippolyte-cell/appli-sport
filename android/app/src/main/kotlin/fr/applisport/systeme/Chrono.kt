@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import fr.applisport.Application
@@ -58,6 +59,8 @@ object Chrono {
         val x = l.actuel?.let { p.r.ex(it.ex).nom }
         val b = Notification.Builder(c, SEANCE).setSmallIcon(R.drawable.barre).setColor(0xFF11213B.toInt()).setContentIntent(ouvre(c))
             .setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_WORKOUT).setVisibility(Notification.VISIBILITY_PUBLIC)
+        // Android 16 : chrono affiché dans la barre d'état, à côté de la caméra (« Live Update »), sur les téléphones qui le proposent
+        if (Build.VERSION.SDK_INT >= 36) b.addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
         val r = l.rest
         if (r != null) b.setContentTitle("Récupération, objectif ${mmss(p.etat.rest)}").setContentText(x ?: l.nom).setWhen(r.at).setUsesChronometer(true).setShowWhen(true)
             .addAction(Notification.Action.Builder(null, "Reprendre", reprends(c)).build())

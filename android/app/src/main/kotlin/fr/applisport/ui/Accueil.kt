@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
 /** Fond de l'ouverture : bleu ciel dans les deux thèmes, différent des couleurs de muscle. */
 private val Ciel = Color(0xFFCFE3F5)
 
-/** Accueil : un bonjour et des chiffres, les sept derniers jours en couleurs (le mois se déplie), puis la prochaine séance (fiche de construction dans LISEZMOI.md). */
+/** Accueil : un bonjour et des chiffres, les sept derniers jours en couleurs (le mois se déplie), puis les séances à démarrer (fiche de construction dans LISEZMOI.md). */
 @Composable
 fun PageAccueil() {
     val p = LocalPilote.current
@@ -50,14 +50,14 @@ fun PageAccueil() {
         if (e.nom == null) { p.nomme(""); if (p.feuille == null) p.feuille = Feuille.Prenom(true) }
     }
     BarreEtat(sombre = passe && c.sombre)
+    SideEffect { p.ouverturePassee = passe }
     Box(Modifier.fillMaxSize().background(c.fond)) {
         Column(Modifier.fillMaxSize().verticalScroll(defile)) {
             SurChamp { Ouverture(p, e, haut) }
             Column(Modifier.offset(y = (-28).dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.fond).padding(top = 16.dp)) {
                 if (e.hist.isNotEmpty()) TroisChiffres(p, e)
-                if (l != null) EnCoursAccueil(p, l)
                 Calendrier(p, e)
-                if (l == null) Prochaine(p, e)
+                if (l == null) ADemarrer(p, e)
                 Rythme(p, e)
                 Semaine(p, e)
                 Hausses(p, e)
@@ -78,7 +78,6 @@ fun BarreEtat(sombre: Boolean) {
 private fun Ouverture(p: Pilote, e: Etat, haut: Dp) = Box(Modifier.fillMaxWidth().background(Ciel).padding(top = haut).heightIn(min = 290.dp).height(IntrinsicSize.Min)) {
     val l = e.live
     val ecran = LocalConfiguration.current.screenWidthDp
-    val auj = LocalDate.now()
     val der = e.hist.firstOrNull()?.at
     // le personnage est coupé par la feuille, sans jamais agrandir l'ouverture
     Box(Modifier.matchParentSize().padding(top = 50.dp, end = 6.dp).clipToBounds()) {
@@ -86,28 +85,23 @@ private fun Ouverture(p: Pilote, e: Etat, haut: Dp) = Box(Modifier.fillMaxWidth(
     }
     Column(Modifier.padding(start = 20.dp, bottom = 44.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Fort(dateJour(auj), Modifier.weight(1f))
+            Fort(dateJour(LocalDate.now()), Modifier.weight(1f))
             BoutonIcone(Ic.ROUE, "Paramètres") { p.va(Page.Parametres) }
         }
         val nom = e.nom.orEmpty()
         val k = (ecran / 412f).coerceIn(.8f, 1f) * if (nom.length > 9) .76f else 1f
         val salut = if (LocalTime.now().hour in 5..17) "Bonjour" else "Bonsoir"
         Texte(if (nom.isEmpty()) salut else "$salut\n$nom", Modifier.padding(top = 10.dp).fillMaxWidth(.56f).semantics { heading() }, (42 * k).sp, poids = Gras, hauteur = 1f, lignes = 3, serre = -.02f)
-        val mot = when {
-            l != null -> "${l.nom} en cours,\ndepuis ${(maintenant() - l.start) / 60000}${NB}min."
-            der == null -> "Prêt pour votre première séance ?"
-            jour(der) == auj -> "Séance du jour faite. Bravo !"
-            ChronoUnit.DAYS.between(jour(der), auj) > 14 -> "Content de vous revoir.\nDernière séance ${relatif(der)}."
-            else -> "Dernière séance\n${relatif(der)}."
-        }
-        Texte(mot, Modifier.padding(top = 10.dp, bottom = 14.dp).fillMaxWidth(.5f), couleur = coul.discret, hauteur = 1.35f)
-        // commencer sans détour : la séance conseillée (ou celle choisie plus bas), ou une séance libre
+        val milieu = Modifier.fillMaxWidth(.52f)
+        // un nom de séance peut être long : il s'écrit ici, jamais dans un bouton
+        if (l != null) {
+            Discret("En cours, ${(maintenant() - l.start) / 60000}${NB}min", milieu.padding(top = 12.dp), 15.sp)
+            Fort(l.nom, milieu.padding(bottom = 14.dp), 18.sp, 2)
+        } else Texte(if (der == null) "Prêt pour votre première séance ?" else "Dernière séance\n${relatif(der)}.", milieu.padding(top = 10.dp, bottom = 14.dp), couleur = coul.discret, hauteur = 1.35f)
         Column(Modifier.fillMaxWidth(.5f), Arrangement.spacedBy(8.dp)) {
-            val t = e.tpls.find { it.id == p.choisie } ?: p.r.conseillee(e)
             if (l != null) Bouton("Reprendre", Modifier.fillMaxWidth(), principal = true, taille = 17.sp, haut = 52.dp, f = p::reprends)
             else {
-                if (t != null) Bouton(t.nom, Modifier.fillMaxWidth(), principal = true, icone = Ic.LIRE, taille = 17.sp, haut = 52.dp, dit = "Démarrer la séance ${t.nom}") { p.demarre(t.id) }
-                else Bouton("Créer une séance", Modifier.fillMaxWidth(), principal = true, taille = 17.sp, haut = 52.dp, f = p::nouvelle)
+                if (e.tpls.isEmpty()) Bouton("Créer une séance", Modifier.fillMaxWidth(), principal = true, taille = 17.sp, haut = 52.dp, f = p::nouvelle)
                 Bouton("Séance libre", Modifier.fillMaxWidth(), fond = Color.White.copy(alpha = .72f), taille = 17.sp, haut = 52.dp, f = p::libre)
             }
         }
@@ -129,72 +123,25 @@ private fun TroisChiffres(p: Pilote, e: Etat) {
     }
 }
 
+/** Les séances enregistrées, dans l'ordre de la page Séances : un appui démarre. */
 @Composable
-private fun EnCoursAccueil(p: Pilote, l: EnCours) = Column(Modifier.padding(horizontal = 20.dp)) {
-    val n = l.items.count { it.sets.isNotEmpty() }
-    TitreSection("Séance en cours", Modifier.padding(bottom = 6.dp))
-    CarteSeance(p, l.nom, "depuis ${(maintenant() - l.start) / 60000}${NB}min", l.actuel?.ex, l.actuel?.let { p.r.groupe(it.ex) }, Modifier.appui("Reprendre la séance", tasse = .985f, f = p::reprends))
-    if (l.items.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Barre(l.items.map { Disque(p.r.groupe(it.ex), p.r.prevues(p.etat, it), it.sets.isNotEmpty()) }, Modifier.voyage("barre"), large = 19, max = 200)
-        Discret("${pluriel(n, "exercice")} fait${if (n > 1) "s" else ""}\nsur ${l.items.size}", taille = 15.sp, aligne = TextAlign.End)
-    }
-    l.actuel?.let { Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Point(p.r.groupe(it.ex)); Fort(p.r.ex(it.ex).nom, taille = 17.sp) } }
-}
-
-/** Carte à la couleur du premier muscle, avec le personnage en action. */
-@Composable
-private fun CarteSeance(p: Pilote, nom: String, etat: String, figure: String?, groupe: String?, modifier: Modifier = Modifier) = SurChamp {
-    val fond by animateColorAsState(couleurDe(groupe), tween(300), label = "carte")
-    val k = (LocalConfiguration.current.screenWidthDp / 412f).coerceIn(.72f, 1f)
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(fond).heightIn(min = 196.dp)) {
-        AnimatedContent(figure, Modifier.align(Alignment.BottomEnd), { slideInHorizontally(tween(420, easing = Sortie)) { it } togetherWith slideOutHorizontally(tween(260)) { it } }, label = "personnage") { id ->
-            val large = id != null && p.c.figures[id]?.let { it.first > it.second * 1.12f } == true
-            if (id != null) Figure(id, true, Modifier.offset(x = (-8).dp).size((if (large) 214.dp else 196.dp) * k, (if (large) 160.dp else 180.dp) * k).voyage("fig-$id"), Alignment.BottomEnd)
-        }
-        Column(Modifier.padding(18.dp).fillMaxWidth(.6f)) {
-            Texte(nom, Modifier.semantics { heading() }, ((if (nom.split(' ').any { it.length > 9 } || nom.length > 20) 28 else 36) * k).sp, poids = Gras, hauteur = 1f, lignes = 4, serre = -.02f)
-            Texte(etat, Modifier.padding(top = 8.dp).fillMaxWidth(.85f), 15.5.sp, coul.discret, hauteur = 1.35f)
-        }
-    }
-}
-
-@Composable
-private fun Prochaine(p: Pilote, e: Etat) {
-    val conseil = p.r.conseillee(e) ?: return
-    val t = e.tpls.find { it.id == p.choisie } ?: conseil
-    val ordre = remember(e.tpls, e.hist) { listOf(conseil) + (e.tpls - conseil).sortedBy { p.r.derniereFaite(e, it.id) ?: 0 } }
-    fun voisine(d: Int) { ordre.getOrNull(ordre.indexOf(t) + d)?.let { p.choisie = it.id } }
-    val glisse = with(LocalDensity.current) { 60.dp.toPx() }
-    var ouverte by rememberSaveable { mutableStateOf(false) }
-    val tourne by animateFloatAsState(if (ouverte) 180f else 0f, tween(250, easing = Sortie), label = "chevron")
-    Column {
-        TitreSection("Prochaine séance", Modifier.padding(start = 20.dp, bottom = 6.dp))
-        if (ordre.size > 1) Puces(Modifier.padding(bottom = 8.dp)) { for (m in ordre) Puce(m.nom, m == t, haut = 48.dp) { p.choisie = m.id } }
-        CarteSeance(
-            p, t.nom, (if (t == conseil) "Séance conseillée" else "Séance choisie") + (p.r.derniereFaite(e, t.id)?.let { "\nfaite ${relatif(it)}" } ?: ""), p.r.couverture(t.items), t.items.firstOrNull()?.let { p.r.groupe(it.ex) },
-            Modifier.padding(horizontal = 20.dp).pointerInput(ordre, t) {
-                var d = 0f
-                if (ordre.size > 1) detectHorizontalDragGestures({ d = 0f }, { if (d < -glisse) voisine(1) else if (d > glisse) voisine(-1) }) { _, x -> d += x }
-            },
-        )
-        Row(
-            Modifier.fillMaxWidth().appui(dit = if (ouverte) "Cacher les exercices" else "Voir les exercices", tasse = .985f) { ouverte = !ouverte }.padding(horizontal = 20.dp).padding(top = 8.dp).heightIn(min = 60.dp),
-            Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+private fun ADemarrer(p: Pilote, e: Etat) {
+    if (e.tpls.isEmpty()) return
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        TitreSection("Mes séances")
+        for (t in e.tpls.take(5)) Row(
+            Modifier.fillMaxWidth().appui("Démarrer ${t.nom}", tasse = .985f) { p.demarre(t.id) }.padding(vertical = 8.dp),
+            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
         ) {
-            BarreModele(p, t.items, 1f, 18, 210, Modifier.voyage("barre"), t.id)
-            Discret("${pluriel(t.items.size, "exercice")}\nenviron ${p.r.duree(e, t)}${NB}min", Modifier.weight(1f), 15.sp, TextAlign.End)
-            Icone(Ic.BAS, Modifier.rotate(tourne), couleur = coul.discret)
+            val x = p.r.couverture(t.items)
+            if (x != null) Vignette(x, p.r.groupe(t.items[0].ex), taille = 60.dp) else Spacer(Modifier.size(60.dp))
+            Column(Modifier.weight(1f)) {
+                Fort(t.nom, taille = 17.sp, lignes = 2)
+                Discret(p.r.derniereFaite(e, t.id)?.let { "Faite ${relatif(it)}" } ?: "Jamais faite")
+            }
+            Box(Modifier.size(46.dp).clip(CircleShape).background(coul.doux), Alignment.Center) { Icone(Ic.LIRE, taille = 20.dp, plein = coul.encre) }
         }
-        AnimatedContent(ouverte, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) using SizeTransform(false) { _, _ -> tween(300, easing = Sortie) } }, label = "exercices") { o ->
-            if (o) Column(Modifier.padding(20.dp, 4.dp)) {
-                for (x in t.items) Row(Modifier.heightIn(min = 34.dp).padding(vertical = 3.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                    Point(p.r.groupe(x.ex))
-                    Texte(p.r.ex(x.ex).nom, Modifier.weight(1f), 15.sp, hauteur = 1.25f)
-                    Fort(p.r.prevu(x), taille = 15.sp)
-                }
-            } else Legende(p.c, t.items.map { p.r.groupe(it.ex) }.distinct(), Modifier.padding(20.dp, 4.dp))
-        }
-        Bouton("Démarrer", Modifier.fillMaxWidth().padding(20.dp, 12.dp, 20.dp, 0.dp), principal = true, grand = true) { p.demarre(t.id) }
+        if (e.tpls.size > 5) Bouton("Toutes les séances", Modifier.fillMaxWidth().padding(top = 8.dp)) { p.onglet(Page.Seances) }
     }
 }
 
