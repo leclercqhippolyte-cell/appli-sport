@@ -1,8 +1,8 @@
 {
- "code": 60400,
- "nom": "6.4",
- "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.4.apk",
+ "code": 60500,
+ "nom": "6.5",
+ "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.5.apk",
  "taille": 19616634,
- "sha256": "d8bd875c66cd479b997593f113618628672ba79912aea05a34a50cb9916ffe00",
- "nouveautes": "Accueil : une petite icône, en haut à droite du calendrier, agrandit au mois et revient à la semaine."
+ "sha256": "84aac56342e474d878bd71008479a8d1a46898cf5fa388d567138bbd9edefd21",
+ "nouveautes": "Séance en cours : un rond bien visible sur toutes les pages y ramène d'un appui. Calendrier : la séance d'un jour s'affiche seulement quand vous le touchez."
 }
