@@ -14,6 +14,13 @@ Une fois installée, l'appli s'ouvre en plein écran et marche sans connexion (s
 Les données restent sur le téléphone ; Paramètres (roue dentée en haut à droite de l'accueil) > Mes données
 permet d'exporter une sauvegarde (fichier JSON) et de la restaurer, par exemple sur un autre téléphone.
 
+## Appli Android native
+
+Le dossier `android/` contient la version native (Kotlin, Jetpack Compose, 3D avec Filament) : mêmes fonctions, nouvel
+accueil avec calendrier et rythme des entraînements, vibration de fin de récupération écran éteint, et mises à jour
+téléchargées depuis l'appli. Elle reprend les séances de l'appli web par sa sauvegarde (Exporter, puis Restaurer).
+Fabrication et publication : [android/LISEZMOI.md](android/LISEZMOI.md).
+
 ## Fonctions
 
 - Bibliothèque de 130 exercices : recherche et filtres par muscle, zone, matériel et favoris ; fiche avec animation du mouvement

@@ -367,7 +367,7 @@ fun PageFin() {
                 for (i in items) Row(Modifier.heightIn(min = 32.dp).padding(vertical = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
                     Point(i.groupe)
                     Texte(i.nom, Modifier.weight(1f), 15.sp, hauteur = 1.25f)
-                    Texte(r.series(i.sets, i.ex), Modifier.weight(1.1f), 15.sp, poids = Gras, hauteur = 1.25f, aligne = TextAlign.End)
+                    Texte(r.series(i.sets, i.ex), Modifier.widthIn(max = 190.dp), 15.sp, poids = Gras, hauteur = 1.25f, aligne = TextAlign.End)
                 }
                 if (t == null) {
                     Texte("Enregistrer ces exercices comme séance ?", Modifier.padding(top = 20.dp), 21.sp, poids = Gras, hauteur = 1.2f)
