@@ -137,7 +137,7 @@ private fun MiseAJour() {
                 Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(9.dp).clip(CircleShape).background(coul.doux)) { Box(Modifier.fillMaxHeight().fillMaxWidth(s.part.coerceIn(0f, 1f)).clip(CircleShape).background(coul.action)) }
             }
             is MiseAJour.Etat.Autorise -> Texte("Android demande votre accord, une seule fois : autorisez Appli Sport à installer des applications, puis revenez ici.")
-            is MiseAJour.Etat.Installe -> Discret("Installation… Android vous demande de confirmer.", taille = 16.sp)
+            is MiseAJour.Etat.Installe -> Discret("Installation… Confirmez si Android le demande. L'appli se ferme ensuite : rouvrez-la pour continuer.", taille = 16.sp)
             is MiseAJour.Etat.Echec -> Discret(s.raison, taille = 16.sp)
         }
         val s = m.etat
