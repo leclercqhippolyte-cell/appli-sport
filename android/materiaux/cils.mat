@@ -1,0 +1,20 @@
+// Cils et sourcils : fines bandes transparentes.
+material {
+    name : cils,
+    shadingModel : lit,
+    requires : [ uv0, tangents ],
+    parameters : [ { type : sampler2d, name : couleur } ],
+    blending : transparent,
+    doubleSided : true,
+    variantFilter : [ fog, stereo ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec4 c = texture(materialParams_couleur, getUV0());
+        material.baseColor = vec4(c.rgb * c.a, c.a);
+        material.metallic = 0.0;
+        material.roughness = 0.7;
+        material.reflectance = 0.25;
+    }
+}

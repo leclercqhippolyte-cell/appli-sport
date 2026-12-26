@@ -1,0 +1,18 @@
+// Sol invisible : on n'en voit que l'ombre portée du personnage et des machines, sur le fond de la page.
+material {
+    name : sol,
+    shadingModel : unlit,
+    shadowMultiplier : true,
+    blending : transparent,
+    depthWrite : false,
+    parameters : [ { type : float4, name : teinte } ],
+    variantFilter : [ fog, stereo, skinning ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        // l'ombre s'efface loin du personnage, au-delà de la zone calculée
+        float d = 1.0 - smoothstep(2.6, 3.6, length(getUserWorldPosition().xz));
+        material.baseColor = vec4(materialParams.teinte.rgb, 1.0) * (materialParams.teinte.a * d);
+    }
+}

@@ -119,7 +119,7 @@ for s in (-1, 1):
 
 arr = lambda p: np.round(p, 4).tolist()  # noqa: E731
 INFOS = {
-    "bras": {"pivot": arr(PIV), "axe": np.round(AX, 5).tolist(), "angle": ANGLE, "prise": [arr(H0 + h * 0.055), arr(H0 + h * 0.135)]},
+    "bras": {"pivot": arr(PIV), "axe": np.round(AX, 5).tolist(), "angle": ANGLE, "prise": [arr(H0 + h * 0.055), arr(H0 + h * 0.135)], "debout": [arr(J + g * 0.060), arr(J + g * 0.150)]},
     "bascule": {"pivot": [0, PIVY, round(PIVZ + 0.04, 4)], "axe": [1, 0, 0], "angle": ANGLE, "cables": [[0, Y1 + 0.043, Z1 - 0.010, 0, 1.675, -0.525], [0, Y0 - 0.020, Z0 - 0.040, 0, 1.593, -0.549]]},
     "pile": {"cable": arr(tour.loc(0, tour.yt + 0.044, NC)), "haut": arr((0, YA, 0.129)), "course": 0.36},
     "fondu": {"tour": ["face"], "potence": ["face"], "pile": ["face"]},

@@ -1,0 +1,21 @@
+// Yeux et chaussures : une image de couleur, plus ou moins brillante.
+material {
+    name : piece,
+    shadingModel : lit,
+    requires : [ uv0, tangents ],
+    parameters : [
+        { type : sampler2d, name : couleur },
+        { type : float, name : rugosite },
+        { type : float, name : clarte }
+    ],
+    variantFilter : [ fog, stereo ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor.rgb = texture(materialParams_couleur, getUV0()).rgb * materialParams.clarte;
+        material.metallic = 0.0;
+        material.roughness = materialParams.rugosite;
+        material.reflectance = 0.45;
+    }
+}

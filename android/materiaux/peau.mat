@@ -1,0 +1,62 @@
+// Peau du personnage : les muscles travaillés se voient à travers la peau (rouge vif : ciblés, rosé : secondaires),
+// avec leur propre relief ; pores et lumière diffusée sous la peau.
+material {
+    name : peau,
+    shadingModel : lit,
+    customSurfaceShading : true,
+    requires : [ uv0, tangents ],
+    parameters : [
+        { type : sampler2d, name : couleur },
+        { type : sampler2d, name : muscles },
+        { type : sampler2d, name : reliefs },  // rg : peau, ba : muscles
+        { type : sampler2d, name : grain },
+        { type : sampler2d, name : vises },    // r : part de muscle ciblé, g : secondaire
+        { type : float, name : effort }
+    ],
+    variantFilter : [ fog, stereo ],
+    specularAntiAliasing : true
+}
+fragment {
+    // Lumière diffusée sous la peau : à la limite de l'ombre, le rouge s'éteint après le vert et le bleu.
+    // Reflet : GGX. Le modèle « subsurface » de Filament laissait des taches claires dans l'ombre.
+    vec3 surfaceShading(const MaterialInputs materialInputs, const ShadingData shadingData, const LightData lightData) {
+        highp vec3 v = getWorldViewVector();
+        highp vec3 n = getWorldNormalVector();
+        highp vec3 h = normalize(v + lightData.l);
+        float nl = clamp(lightData.NdotL, 0.0, 1.0);
+        float nv = max(dot(n, v), 1e-3);
+        highp float nh = clamp(dot(n, h), 0.0, 1.0);
+        float vh = clamp(dot(v, h), 0.0, 1.0);
+        highp float a2 = shadingData.roughness * shadingData.roughness;
+        highp float d = nh * nh * (a2 - 1.0) + 1.0;
+        float k = shadingData.roughness * 0.5;
+        float reflet = a2 / (3.14159 * d * d) * 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
+        vec3 f = shadingData.f0 + (1.0 - shadingData.f0) * pow(1.0 - vh, 5.0);
+        vec3 c = shadingData.diffuseColor * 0.31831 * pow(vec3(nl), vec3(0.92, 1.08, 1.14)) + reflet * f * nl;
+        return c * lightData.colorIntensity.rgb * (lightData.colorIntensity.w * lightData.attenuation * lightData.visibility);
+    }
+    void material(inout MaterialInputs material) {
+        highp vec2 uv = getUV0();
+        vec2 z = smoothstep(vec2(0.25), vec2(0.75), texture(materialParams_vises, uv).rg);
+        float nu = max(z.x, z.y * 0.62); // muscle visible
+
+        vec4 r = texture(materialParams_reliefs, uv) * 2.0 - 1.0;
+        vec2 g = texture(materialParams_grain, uv * 34.0).xy * 2.0 - 1.0;
+        vec2 n = mix(r.xy + g * 0.16, r.zw * 1.15, nu);
+        material.normal = normalize(vec3(n, sqrt(max(0.04, 1.0 - dot(n, n)))));
+        prepareMaterial(material);
+
+        // un peu plus claire et moins orangée que l'image : ici, une seule lampe et le studio l'éclairent
+        vec3 peau = min(texture(materialParams_couleur, uv).rgb * vec3(1.24, 1.32, 1.42), vec3(0.9));
+        vec3 mu = texture(materialParams_muscles, uv).rgb;
+        float l = dot(mu, vec3(0.35, 0.45, 0.2));
+        vec3 vif = mu * mix(vec3(1.10, 0.80, 0.74), vec3(1.80, 0.74, 0.62), materialParams.effort);
+        vec3 doux = mix(vec3(l), mu, 0.62) * vec3(1.85, 1.55, 1.46);
+        material.baseColor.rgb = mix(mix(peau, doux, z.y * 0.62), vif, z.x);
+        material.metallic = 0.0;
+        material.roughness = mix(0.52, 0.40, nu);
+        material.reflectance = 0.42;
+        // creux du relief légèrement plus sombres
+        material.ambientOcclusion = 1.0 - 0.2 * smoothstep(0.1, 0.8, length(n));
+    }
+}

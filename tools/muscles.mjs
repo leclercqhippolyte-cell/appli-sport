@@ -14,6 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
 const server = createServer((q, r) => {
   const f = join(root, decodeURIComponent(new URL(q.url, "http://x").pathname));
+  if (q.url.startsWith("/athlete.js")) { r.writeHead(404); return r.end(); } // le mannequin des images de muscles reste le corps de 3d/body.bin
   if (!f.startsWith(root) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" });
   r.end(readFileSync(f));
@@ -34,8 +35,8 @@ const VUES = {
   mollets: { az: 200, at: [0, 0.32, 0], h: 0.72 },
   abdos: { az: 12, at: [0, 1.14, 0], h: 0.74 }
 };
-// couleurs franches des muscles : --<groupe>-fort dans style.css
-const css = readFileSync(join(root, "style.css"), "utf8");
+// couleurs franches des muscles : --<groupe>-fort dans view3d.css
+const css = readFileSync(join(root, "view3d.css"), "utf8");
 for (const g in VUES) VUES[g].c = css.match(new RegExp(`--${g}-fort:(#[0-9a-f]{6})`))[1];
 const RATIO = 64 / 72; // largeur / hauteur d'une tuile
 
