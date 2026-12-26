@@ -102,7 +102,7 @@ private fun Saisie(p: Pilote, l: EnCours, x: ExoEnCours) {
                     val f = p.c.figures[x.ex]
                     val large = f != null && f.first > f.second * 1.12f
                     AnimatedContent(x.ex, Modifier.align(Alignment.BottomEnd), { slideInHorizontally(tween(380, easing = Sortie)) { it } togetherWith slideOutHorizontally(tween(240)) { it } }, label = "personnage") {
-                        Figure(it, true, Modifier.offset(x = 10.dp).padding(bottom = 36.dp).fillMaxWidth(if (large) .52f else .46f).height(if (large) 146.dp else 172.dp).voyage("fig-$it"), Alignment.BottomEnd)
+                        Figure(it, true, Modifier.offset(x = (-4).dp).padding(bottom = 36.dp).fillMaxWidth(if (large) .52f else .46f).height(if (large) 146.dp else 172.dp).voyage("fig-$it"), Alignment.BottomEnd)
                     }
                     Column(Modifier.fillMaxWidth(.58f).padding(start = 20.dp, top = 6.dp, bottom = 46.dp), Arrangement.spacedBy(8.dp)) {
                         Texte(ex.nom, Modifier.semantics { heading() }, if (ex.nom.length > 30) 25.sp else 30.sp, poids = Gras, hauteur = 1.08f, serre = -.015f)

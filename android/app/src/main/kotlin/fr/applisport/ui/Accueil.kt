@@ -157,7 +157,7 @@ private fun CarteSeance(p: Pilote, nom: String, etat: String, figure: String?, g
     Box(modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(fond).heightIn(min = 196.dp)) {
         AnimatedContent(figure, Modifier.align(Alignment.BottomEnd), { slideInHorizontally(tween(420, easing = Sortie)) { it } togetherWith slideOutHorizontally(tween(260)) { it } }, label = "personnage") { id ->
             val large = id != null && p.c.figures[id]?.let { it.first > it.second * 1.12f } == true
-            if (id != null) Figure(id, true, Modifier.offset(x = 12.dp).size((if (large) 214.dp else 196.dp) * k, (if (large) 160.dp else 180.dp) * k).voyage("fig-$id"), Alignment.BottomEnd)
+            if (id != null) Figure(id, true, Modifier.offset(x = (-8).dp).size((if (large) 214.dp else 196.dp) * k, (if (large) 160.dp else 180.dp) * k).voyage("fig-$id"), Alignment.BottomEnd)
         }
         Column(Modifier.padding(18.dp).fillMaxWidth(.6f)) {
             Texte(nom, Modifier.semantics { heading() }, ((if (nom.split(' ').any { it.length > 9 } || nom.length > 20) 28 else 36) * k).sp, poids = Gras, hauteur = 1f, lignes = 4, serre = -.02f)

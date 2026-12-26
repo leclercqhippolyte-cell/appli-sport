@@ -1,5 +1,6 @@
 package fr.applisport.ui
 
+import android.content.ActivityNotFoundException
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -52,6 +53,8 @@ fun PageParametres() {
             if (ok) { p.depot.change { it.copy(saved = System.currentTimeMillis()) }; p.dit("Sauvegarde exportée") } else p.dit("La sauvegarde n'a pas pu être écrite")
         }
     }
+    // quelques téléphones n'ont pas le sélecteur de fichiers d'Android
+    fun fichiers(f: () -> Unit) = try { f() } catch (e: ActivityNotFoundException) { p.dit("Ce téléphone n'a pas de sélecteur de fichiers.") }
     val importe = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) fil.launch { p.recoit(lisFichier(x, u)) } }
     PageListe({ BarreTitre("Paramètres", it) }) {
         item {
@@ -84,8 +87,8 @@ fun PageParametres() {
                 Discret("Pour reprendre vos séances de l'appli web : dans ses Paramètres, touchez Exporter, puis choisissez Appli Sport ou enregistrez le fichier et restaurez-le ici.", Modifier.padding(top = 8.dp), 16.sp)
                 e.saved?.let { Discret("Dernière sauvegarde exportée ${relatif(it)}.", Modifier.padding(top = 8.dp), 16.sp) }
                 Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(10.dp)) {
-                    Bouton("Exporter", Modifier.weight(1f), icone = Ic.ENREGISTRE) { exporte.launch("appli-sport-sauvegarde-${LocalDate.now()}.json") }
-                    Bouton("Restaurer", Modifier.weight(1f), icone = Ic.CHARGE) { importe.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+                    Bouton("Exporter", Modifier.weight(1f), icone = Ic.ENREGISTRE) { fichiers { exporte.launch("appli-sport-sauvegarde-${LocalDate.now()}.json") } }
+                    Bouton("Restaurer", Modifier.weight(1f), icone = Ic.CHARGE) { fichiers { importe.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } }
                 }
                 Bouton("Tout effacer", Modifier.fillMaxWidth().padding(top = 12.dp), alerte = true) {
                     p.feuille = Feuille.Confirme("Tout effacer ?", "Séances enregistrées, historique, favoris, réglages et prénom seront supprimés de ce téléphone. Le matériel coché pour votre salle reste. Exportez d'abord une sauvegarde si vous voulez pouvoir les retrouver.", "Tout effacer", p::efface)
