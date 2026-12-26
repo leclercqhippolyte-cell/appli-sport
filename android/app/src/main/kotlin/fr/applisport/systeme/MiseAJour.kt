@@ -1,13 +1,16 @@
 package fr.applisport.systeme
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +36,9 @@ class MiseAJour private constructor(private val c: Context) {
         data object Cherche : Etat
         class Prete(val v: Version) : Etat
         class Telecharge(val part: Float) : Etat
-        data object Installe : Etat
+        /** Android demande une fois d'autoriser l'appli à installer ses mises à jour. */
+        class Autorise(val v: Version) : Etat
+        class Installe(val v: Version) : Etat
         class Echec(val raison: String) : Etat
     }
 
@@ -43,6 +48,7 @@ class MiseAJour private constructor(private val c: Context) {
     private val ecran = Handler(Looper.getMainLooper())
     private val memoire = c.getSharedPreferences("maj", Context.MODE_PRIVATE)
     @Volatile private var arret = false
+    private var demandee = false // la question d'Android a été affichée
     private val occupe get() = etat is Etat.Cherche || etat is Etat.Telecharge || etat is Etat.Installe
 
     init { etat = Etat.Rien(memoire.getLong("verifiee", 0).takeIf { it > 0 }) }
@@ -73,15 +79,35 @@ class MiseAJour private constructor(private val c: Context) {
 
     fun annule() { arret = true }
 
+    /** Ouvre le réglage d'Android qui autorise l'appli à s'installer elle-même. */
+    fun autorise() {
+        val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { c.startActivity(i) } catch (e: ActivityNotFoundException) { (etat as? Etat.Autorise)?.let { telechargeEtInstalle(it.v) } } // l'installateur posera la question
+    }
+
+    /** Au retour dans l'appli, après le réglage d'Android ou une demande de confirmation restée sans réponse. */
+    fun retour() {
+        when (val s = etat) {
+            is Etat.Autorise -> if (c.packageManager.canRequestPackageInstalls()) telechargeEtInstalle(s.v)
+            is Etat.Installe -> if (demandee) etat = Etat.Prete(s.v)
+            else -> {}
+        }
+    }
+
     fun installe(v: Version) {
         if (occupe) return
+        if (c.packageManager.canRequestPackageInstalls()) telechargeEtInstalle(v) else etat = Etat.Autorise(v)
+    }
+
+    private fun telechargeEtInstalle(v: Version) {
+        demandee = false
         arret = false
         etat = Etat.Telecharge(0f)
         fil.execute {
             val f = File(c.cacheDir, "maj.apk")
             try {
                 telecharge(v, f)
-                if (!arret) { ecran.post { etat = Etat.Installe }; confie(f) } else ecran.post { etat = Etat.Prete(v) }
+                if (!arret) { ecran.post { etat = Etat.Installe(v) }; confie(f) } else ecran.post { etat = Etat.Prete(v) }
             } catch (e: Exception) {
                 Log.w("AppliSport", "mise à jour impossible", e)
                 ecran.post { etat = Etat.Echec(if (e is Abimee) "Le fichier téléchargé est abîmé. Réessayez." else "La mise à jour n'a pas pu être téléchargée. Réessayez avec une bonne connexion.") }
@@ -134,6 +160,7 @@ class MiseAJour private constructor(private val c: Context) {
         when (val s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val q = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_INTENT)
+                demandee = true
                 if (q != null) c.startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             PackageInstaller.STATUS_SUCCESS -> etat = Etat.Rien(System.currentTimeMillis())

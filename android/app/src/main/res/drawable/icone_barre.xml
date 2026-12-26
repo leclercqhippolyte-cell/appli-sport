@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- la barre chargée de icons/icon.svg, dans la zone que les lanceurs ne rognent jamais -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="54" android:translateY="54" android:scaleX="0.155" android:scaleY="0.155">
+        <path android:fillColor="#AAB8C8" android:pathData="M-193,-13h386a13,13 0,0 1,13 13v0a13,13 0,0 1,-13 13h-386a13,13 0,0 1,-13 -13v-0a13,13 0,0 1,13 -13z" />
+        <path android:fillColor="#FF8370" android:pathData="M-130,-150h24a20,20 0,0 1,20 20v260a20,20 0,0 1,-20 20h-24a20,20 0,0 1,-20 -20v-260a20,20 0,0 1,20 -20z" />
+        <path android:fillColor="#62B8FF" android:pathData="M-54,-116h24a20,20 0,0 1,20 20v192a20,20 0,0 1,-20 20h-24a20,20 0,0 1,-20 -20v-192a20,20 0,0 1,20 -20z" />
+        <path android:fillColor="#FFCD38" android:pathData="M22,-88h24a20,20 0,0 1,20 20v136a20,20 0,0 1,-20 20h-24a20,20 0,0 1,-20 -20v-136a20,20 0,0 1,20 -20z" />
+        <path android:fillColor="#4AD496" android:pathData="M98,-64h24a20,20 0,0 1,20 20v88a20,20 0,0 1,-20 20h-24a20,20 0,0 1,-20 -20v-88a20,20 0,0 1,20 -20z" />
+    </group>
+</vector>

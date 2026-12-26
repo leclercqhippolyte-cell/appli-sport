@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
         recoit(i)
     }
 
-    override fun onStart() { super.onStart(); Chrono.visible = true }
+    override fun onStart() { super.onStart(); Chrono.visible = true; MiseAJour.de(this).retour() }
     override fun onStop() { super.onStop(); Chrono.visible = false }
 
     private fun recoit(i: Intent?) {

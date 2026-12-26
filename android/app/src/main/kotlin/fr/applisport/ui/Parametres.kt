@@ -136,14 +136,15 @@ private fun MiseAJour() {
                 Discret("Téléchargement : ${(s.part * 100).toInt()}${NB}%", taille = 16.sp)
                 Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(9.dp).clip(CircleShape).background(coul.doux)) { Box(Modifier.fillMaxHeight().fillMaxWidth(s.part.coerceIn(0f, 1f)).clip(CircleShape).background(coul.action)) }
             }
-            MiseAJour.Etat.Installe -> Discret("Installation… Android vous demande de confirmer.", taille = 16.sp)
+            is MiseAJour.Etat.Autorise -> Texte("Android demande votre accord, une seule fois : autorisez Appli Sport à installer des applications, puis revenez ici.")
+            is MiseAJour.Etat.Installe -> Discret("Installation… Android vous demande de confirmer.", taille = 16.sp)
             is MiseAJour.Etat.Echec -> Discret(s.raison, taille = 16.sp)
         }
         val s = m.etat
         Bouton(
-            when (s) { is MiseAJour.Etat.Prete -> "Télécharger et installer"; is MiseAJour.Etat.Telecharge -> "Annuler"; else -> "Chercher une mise à jour" },
-            Modifier.fillMaxWidth().padding(top = 12.dp), principal = s is MiseAJour.Etat.Prete, actif = s != MiseAJour.Etat.Cherche && s != MiseAJour.Etat.Installe,
-        ) { when (s) { is MiseAJour.Etat.Prete -> m.installe(s.v); is MiseAJour.Etat.Telecharge -> m.annule(); else -> m.cherche(true) } }
+            when (s) { is MiseAJour.Etat.Prete -> "Télécharger et installer"; is MiseAJour.Etat.Telecharge -> "Annuler"; is MiseAJour.Etat.Autorise -> "Ouvrir le réglage"; else -> "Chercher une mise à jour" },
+            Modifier.fillMaxWidth().padding(top = 12.dp), principal = s is MiseAJour.Etat.Prete || s is MiseAJour.Etat.Autorise, actif = s != MiseAJour.Etat.Cherche && s !is MiseAJour.Etat.Installe,
+        ) { when (s) { is MiseAJour.Etat.Prete -> m.installe(s.v); is MiseAJour.Etat.Telecharge -> m.annule(); is MiseAJour.Etat.Autorise -> m.autorise(); else -> m.cherche(true) } }
     }
 }
 
