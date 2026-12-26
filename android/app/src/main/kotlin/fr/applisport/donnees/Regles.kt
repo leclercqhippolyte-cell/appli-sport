@@ -102,11 +102,6 @@ class Regles(val c: Catalogue) {
     fun derniereFaite(e: Etat, tpl: String): Long? = e.hist.firstOrNull { it.tpl == tpl }?.at
     fun duree(e: Etat, t: Modele) = maxOf(10, Math.round(t.items.sumOf { it.sets * (45 + e.rest) } / 300.0).toInt() * 5)
     fun groupes(items: List<ModeleExo>) = cap(items.map { c.groupe(groupe(it.ex))!!.nom.lowercase() }.distinct().joinToString(", "))
-    /** Exercice qui illustre une séance : le mieux cadré parmi ceux du premier muscle. */
-    fun couverture(items: List<ModeleExo>): String? {
-        val m = items.map { it.ex }.filter { groupe(it) == groupe(items[0].ex) }
-        return m.firstOrNull { id -> c.figures[id]?.let { it.second.toFloat() / it.first in 0.8f..1.5f } == true } ?: m.firstOrNull()
-    }
 
     // ---------- séances enregistrées ----------
     fun rangDans(items: List<ModeleExo>, g: String) = items.count { groupe(it.ex) == g } + 1

@@ -141,22 +141,23 @@ private fun Repliable(cle: String, titre: String, contenu: @Composable ColumnSco
     AnimatedVisibility(ouvert, enter = expandVertically(tween(300, easing = Sortie), Alignment.Top) + fadeIn(tween(240, 60)), exit = shrinkVertically(tween(260, easing = Sortie), Alignment.Top) + fadeOut(tween(120))) { Column(content = contenu) }
 }
 
-/** Les séances enregistrées, dans l'ordre de la page Séances : un appui démarre. */
+/** Les séances enregistrées, dans l'ordre de la page Séances : un appui montre la séance, sans la démarrer. */
 @Composable
 private fun ADemarrer(p: Pilote, e: Etat) {
     if (e.tpls.isEmpty()) return
     Repliable("seances", "Mes séances") {
-        for (t in e.tpls.take(5)) Row(
-            Modifier.fillMaxWidth().appui("Démarrer ${t.nom}", tasse = .985f) { p.demarre(t.id) }.padding(vertical = 8.dp),
-            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
-        ) {
-            val x = p.r.couverture(t.items)
-            if (x != null) Vignette(x, p.r.groupe(t.items[0].ex), taille = 60.dp) else Spacer(Modifier.size(60.dp))
-            Column(Modifier.weight(1f)) {
-                Fort(t.nom, taille = 17.sp, lignes = 2)
-                Discret(p.r.derniereFaite(e, t.id)?.let { "Faite ${relatif(it)}" } ?: "Jamais faite")
+        e.tpls.take(5).forEachIndexed { k, t ->
+            if (k > 0) Trait()
+            Row(
+                Modifier.fillMaxWidth().appui("Voir ${t.nom}", tasse = .985f) { p.feuille = Feuille.Apercu(t.id) }.heightIn(min = 72.dp).padding(vertical = 10.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Fort(t.nom, taille = 17.sp, lignes = 3)
+                    Discret(p.r.derniereFaite(e, t.id)?.let { "Faite ${relatif(it)}" } ?: "Jamais faite")
+                }
+                BarreModele(p, t.items, .72f, 14, 170)
             }
-            Box(Modifier.size(46.dp).clip(CircleShape).background(coul.doux), Alignment.Center) { Icone(Ic.LIRE, taille = 20.dp, plein = coul.encre) }
         }
         if (e.tpls.size > 5) Bouton("Toutes les séances", Modifier.fillMaxWidth().padding(top = 8.dp)) { p.onglet(Page.Seances) }
     }

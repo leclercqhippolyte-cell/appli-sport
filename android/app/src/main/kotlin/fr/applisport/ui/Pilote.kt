@@ -348,6 +348,8 @@ sealed interface Feuille {
     data object DejaEnCours : Feuille
     data class Prenom(val premier: Boolean) : Feuille
     data class AjouterA(val id: String) : Feuille
+    /** Contenu d'une séance enregistrée, avant de la démarrer. */
+    data class Apercu(val id: String) : Feuille
     /** Séries de la semaine pour un muscle. */
     data class Series(val groupe: String) : Feuille
     data class Reglages(val id: String) : Feuille

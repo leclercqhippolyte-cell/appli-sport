@@ -19,6 +19,7 @@ import fr.applisport.donnees.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 
 /** Feuilles qui montent du bas, sur un voile. */
 @Composable
@@ -93,9 +94,33 @@ private fun ColumnScope.Contenu(p: Pilote, f: Feuille) {
             BoutonLarge("Restaurer", true) { p.restaure(e) }
             Bouton("Annuler", Modifier.fillMaxWidth(), f = ::ferme)
         }
+        is Feuille.Apercu -> Apercu(p, f.id)
         is Feuille.Echange -> Echange(p, f.id)
         is Feuille.Series -> Series(p, f.groupe)
     }
+}
+
+/** Une séance enregistrée, exercice par exercice : rien ne commence avant « Démarrer ». */
+@Composable
+private fun Apercu(p: Pilote, id: String) {
+    val t = p.etat.tpls.find { it.id == id } ?: return
+    Column {
+        Titre(t.nom)
+        Discret(pluriel(t.items.size, "exercice") + ", " + (p.r.derniereFaite(p.etat, t.id)?.let { "faite ${relatif(it)}" } ?: "jamais faite"), taille = 15.sp)
+    }
+    BarreModele(p, t.items, 1f, 22, 330)
+    // la liste défile seule : le bouton reste à l'écran
+    Column(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * .45f).dp).verticalScroll(rememberScrollState())) {
+        t.items.forEachIndexed { k, x ->
+            if (k > 0) Trait()
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(true) { }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Vignette(x.ex, p.r.groupe(x.ex), taille = 52.dp)
+                Column(Modifier.weight(1f)) { Fort(p.r.ex(x.ex).nom); Discret(p.r.prevu(x)) }
+            }
+        }
+    }
+    BoutonLarge("Démarrer", true) { p.feuille = null; p.demarre(t.id) }
+    Bouton("Fermer", Modifier.fillMaxWidth()) { p.feuille = null }
 }
 
 /** D'où viennent les séries d'un muscle cette semaine, et la séance qui en apporterait le plus. */
