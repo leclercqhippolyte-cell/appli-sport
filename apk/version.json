@@ -1,8 +1,8 @@
 {
- "code": 60500,
- "nom": "6.5",
- "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.5.apk",
+ "code": 60600,
+ "nom": "6.6",
+ "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.6.apk",
  "taille": 19616634,
- "sha256": "84aac56342e474d878bd71008479a8d1a46898cf5fa388d567138bbd9edefd21",
- "nouveautes": "Séance en cours : un rond bien visible sur toutes les pages y ramène d'un appui. Calendrier : la séance d'un jour s'affiche seulement quand vous le touchez."
+ "sha256": "d962debf1139311122df66e35f051eca314464a0e5704b8ece4bbf6ff16ef414",
+ "nouveautes": "Le rond de la séance en cours se déplace au doigt et garde sa place. Les catégories de l'accueil se plient et se déplient en touchant leur titre. Plus de message « Annuler » après une suppression ou une modification."
 }
