@@ -6,9 +6,9 @@ historique détaillé, et mises à jour téléchargées depuis l'appli.
 
 Fabrication, essais et publication : [android/LISEZMOI.md](android/LISEZMOI.md).
 
-L'ancienne appli web (5.0) n'est plus dans ce dossier. Elle reste sur la branche `gh-pages`, à
-https://leclercqhippolyte-cell.github.io/appli-sport/, et ses séances se reprennent dans l'appli Android par sa sauvegarde
-(Paramètres > Mes données > Exporter, puis Restaurer).
+L'ancienne appli web (5.0) est arrêtée ; son code reste dans l'historique (commit `ddc191d`). Une sauvegarde exportée depuis
+elle se reprend dans l'appli Android (Paramètres > Mes données > Restaurer). La branche `gh-pages` ne sert plus que `apk/`,
+lu par l'appli pour ses mises à jour.
 
 ## Fonctions
 
