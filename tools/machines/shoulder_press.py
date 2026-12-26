@@ -67,7 +67,8 @@ P("fixe", tube([(0.050, 0.360, -0.150), (0.050, 0.930, -0.790)], 0.0110, 10), "n
 P("fixe", plaque(contour([(-0.180, 0.330), (-0.120, 0.330), (-0.110, 0.400), (-0.190, 0.400)], 0.015, 3), 0.110, (0, 0, 0), Z, Y), "noir", dens=0.6)
 
 INFOS = {
-    "bras": {"pivot": [0, PY, PZ], "axe": [-1, 0, 0], "angle": 47, "prise": [arr(G0 + v(0.02, 0, 0)), arr(G1)]},
+    "bras": {"pivot": [0, PY, PZ], "axe": [-1, 0, 0], "angle": 47, "prise": [arr(G0 + v(0.02, 0, 0)), arr(G1)],
+             "neutre": [arr(C + (D - C) * 0.62), arr(C + (D - C) * 0.98)]},
     "pile": {"cable": arr(tour.loc(0, tour.yt + 0.044, -0.129)), "haut": arr(tour.loc(0, YA, -0.129)), "course": 0.36},
     "fondu": {"tour": ["cote", [-1, 0, 0]], "pile": ["cote", [-1, 0, 0]]},
     "sol": [-1.15, -1.10, 0.70, 0.75],
