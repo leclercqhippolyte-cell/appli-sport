@@ -1,8 +1,8 @@
 {
- "code": 60300,
- "nom": "6.3",
- "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.3.apk",
+ "code": 60400,
+ "nom": "6.4",
+ "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.4.apk",
  "taille": 19616634,
- "sha256": "2bc97f11f5eb962bd0eef98607f18ebddd0290ac5203b56ff41494cfe18c7cc4",
- "nouveautes": "Accueil plus simple : vos séances enregistrées à démarrer d'un appui, et les séries de la semaine par muscle. Petit bouton pour revenir à la séance en cours, et chrono près de la caméra sur les téléphones compatibles (Android 16)."
+ "sha256": "d8bd875c66cd479b997593f113618628672ba79912aea05a34a50cb9916ffe00",
+ "nouveautes": "Accueil : une petite icône, en haut à droite du calendrier, agrandit au mois et revient à la semaine."
 }
