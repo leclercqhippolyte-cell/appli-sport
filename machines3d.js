@@ -374,7 +374,7 @@
   const CB = [0, 0, -0.095], ET = [0, 0, -0.095]; // biceps et triceps au pupitre
   X["curl-machine"] = {
     fam: "seat", drive: prise("curl-biceps", CB),
-    A: { m: 0.5, sh: 0.61, lean: 28, fz: 0.33, st: 0.18, nod: 10, sz: -0.085, a: { e: [0.1, -1, 0.2], p: [0, 0.8, 0.6], d: [0, -0.6, 0.8], grip: "machine", shrug: 0.4 } },
+    A: { m: 0.5, sh: 0.61, lean: 28, fz: 0.33, st: 0.18, nod: 10, sz: -0.093, a: { e: [0.1, -1, 0.2], p: [0, 0.8, 0.6], d: [0, -0.6, 0.8], grip: "machine", shrug: 0.4 } },
     B: { m: 1, sh: 0.61, lean: 28, fz: 0.33, st: 0.18, nod: 10, sz: -0.1, a: { e: [0.1, -1, 0.2], p: [0, 0.2, -1], d: [0, 1, 0.2], grip: "machine", shrug: 0.4 } },
     props: [["machine", "curl-biceps", { pos: CB }]], view: "34", views: cote(-52)
   };
@@ -420,7 +420,7 @@
   const CH = [0, 0, 0.3]; // chest press classique, bras suspendus à un axe au-dessus de la tête
   X["chest-press"] = {
     fam: "seat", drive: prise("chest-press-haut", CH),
-    A: { m: 0.45, sh: 0.61, lean: -8, ptilt: -8, nod: 22, st: 0.15, fz: 0.4, sz: 0.0675, a: { e: [0.66, -0.74, -0.15], p: [-0.16, -1.04, 0.72], d: [-0.01, 0.73, 1.05], grip: "machine", shrug: 0.2, prot: 0.2 } },
+    A: { m: 0.62, sh: 0.61, lean: -8, ptilt: -8, nod: 22, st: 0.15, fz: 0.4, sz: 0.0675, a: { e: [0.66, -0.74, -0.15], p: [-0.16, -1.04, 0.72], d: [-0.01, 0.73, 1.05], grip: "machine", shrug: 0.2, prot: 0.2 } },
     B: { m: 1.75, sh: 0.61, lean: -8, ptilt: -8, nod: 22, st: 0.15, fz: 0.4, sz: 0.0675, a: { e: [0.6, -0.8, 0.01], p: [0.06, -0.68, 1.08], d: [0, 1.08, 0.68], grip: "machine", shrug: 0.2, prot: 1 } },
     props: [["machine", "chest-press-haut", { pos: CH }]], view: "34", views: cote(-52),
     tech: { mark: { at: "pec-mil", to: "L", txt: "Réglez le siège : poignées à hauteur du milieu de la poitrine", short: "Milieu de la poitrine" }, flare: "L", flareK: 0.35, push: "h" }
@@ -561,7 +561,7 @@
     const DD = [0, 0, -0.046], DDA = { p: [-1, 0, 0.2], d: [0, 0.1, 1], grip: "machine" };
     X["dd-machine"] = {
       fam: "seat", drive: prise("developpe-decline", DD),
-      A: { m: 0, sh: 0.63, sz: 0, lean: -38, ptilt: -30, fz: 0.44, st: 0.19, nod: 16, a: { p: [-1, 0.02, 0.18], d: [-0.02, 0.09, 1], grip: "machine", e: [0.46, -0.39, -0.79], shrug: 0, prot: 0.2 } },
+      A: { m: 0.1, sh: 0.63, sz: 0, lean: -38, ptilt: -30, fz: 0.44, st: 0.19, nod: 16, a: { p: [-1, 0.02, 0.18], d: [-0.02, 0.09, 1], grip: "machine", e: [0.46, -0.39, -0.79], shrug: 0, prot: 0.2 } },
       B: { m: 0.9, sh: 0.63, sz: 0, lean: -38, ptilt: -30, fz: 0.44, st: 0.19, nod: 16, a: { p: [-1.01, 0.06, 0.08], d: [-0.11, 0.07, 1], grip: "machine", e: [0.69, -0.6, -0.4], shrug: 0.1, prot: 1 } },
       props: [["machine", "developpe-decline", { pos: DD }]], view: "34", views: "gauche",
       tech: { mark: { at: "pec-bas", to: "L", txt: "Réglez le siège : poignées à hauteur du bas de la poitrine", short: "Bas de la poitrine" }, flare: "L", flareK: 0.35, push: "h" }

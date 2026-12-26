@@ -86,7 +86,7 @@
         }
         const hd = A0.hd.clone().applyQuaternion(F.Qw[F.ix["hand." + S]]), pm = A0.palm.clone().applyQuaternion(F.Qw[F.ix["hand." + S]]);
         const poignet = ang(f, hd), dansPlan = Math.asin(Math.max(-1, Math.min(1, f.clone().cross(hd).dot(pm)))) * D;
-        if (poignet > 55) note("poignet" + S, poignet, `poignet ${S} cassé de ${poignet.toFixed(0)}°`, k);
+        if (poignet > 45) note("poignet" + S, poignet, `poignet ${S} cassé de ${poignet.toFixed(0)}°`, k);
         else if (Math.abs(dansPlan) > 32) note("devie" + S, dansPlan, `poignet ${S} dévié de côté de ${Math.abs(dansPlan).toFixed(0)}°`, k);
         // pronation : rotation de la main autour de l'avant-bras, 0 = pouce vers le biceps
         if (coude > 20) {

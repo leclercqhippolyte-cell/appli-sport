@@ -92,6 +92,9 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
 - Contrôle des poses : `node tools/controle.mjs mesures [ids]` liste ce qu'un corps humain ne peut pas faire (portée, poignets, coudes,
   épaules, matériel qui traverse le corps, pieds sous le sol) ; `node tools/controle.mjs planche sortie.jpg ids… --vues=0/8,90/6 --k=0,0.5,1`
   dessine l'exercice (`--zoom=hand.L:0.32` pour les mains). À lancer après toute modification d'une pose ou d'une machine.
+- Poignets et coudes : poignet dans l'axe de l'avant-bras (moins de 30° de flexion, 40° d'extension, 20 à 25° de côté), coude sous 145°. Dans une
+  pose, `fl` impose la flexion du coude (à donner sur A et sur B, par exemple écartés à coude fixe) ; `M` est un point de passage, la courbe
+  est continue. Le pouce se referme autour des prises listées dans `SERRE` (athlete.js) ; `poteau` sert à tenir un montant épais.
 - Images des exercices : `node tools/vignettes.mjs [ids]` (Playwright) les refait depuis la 3D ; à relancer pour les exercices dont la machine
   ou la pose change. `tools/vignettes.json` : instant du mouvement montré, si la fin ne convient pas. Le service worker les garde dans un cache
   à part, renouvelé quand `FIGV` change.
