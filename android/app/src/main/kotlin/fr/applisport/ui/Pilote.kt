@@ -373,6 +373,8 @@ sealed interface Feuille {
     data object DejaEnCours : Feuille
     data class Prenom(val premier: Boolean) : Feuille
     data class AjouterA(val id: String) : Feuille
+    /** Séries de la semaine pour un muscle. */
+    data class Series(val groupe: String) : Feuille
     data class Reglages(val id: String) : Feuille
     data class Echange(val id: String) : Feuille
     class Restaure(val lue: Sauvegarde.Lue) : Feuille

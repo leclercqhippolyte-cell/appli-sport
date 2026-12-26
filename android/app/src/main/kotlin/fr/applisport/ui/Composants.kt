@@ -265,6 +265,12 @@ fun Vignette(id: String, groupe: String, modifier: Modifier = Modifier, taille: 
     ) { Figure(id, false, Modifier.fillMaxSize().graphicsLayer { alpha = if (eteinte) .6f else 1f }) }
 }
 
+/** Gros plan d'un muscle. */
+@Composable
+fun VignetteMuscle(groupe: String, taille: Dp) = Box(Modifier.size(taille).clip(RoundedCornerShape(taille * .25f)).background(mele(couleurDe(groupe), coul.fond, if (coul.sombre) .24f else .42f))) {
+    image("muscles/$groupe.webp")?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+}
+
 /** Mannequin de face ou de dos ; zones : zone, couleur, force. */
 @Composable
 private fun Vue(vue: String, zones: List<Triple<String, Color, Float>>, modifier: Modifier) {

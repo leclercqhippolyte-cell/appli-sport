@@ -94,7 +94,40 @@ private fun ColumnScope.Contenu(p: Pilote, f: Feuille) {
             Bouton("Annuler", Modifier.fillMaxWidth(), f = ::ferme)
         }
         is Feuille.Echange -> Echange(p, f.id)
+        is Feuille.Series -> Series(p, f.groupe)
     }
+}
+
+/** D'où viennent les séries d'un muscle cette semaine, et la séance qui en apporterait le plus. */
+@Composable
+private fun Series(p: Pilote, g: String) {
+    val auj = java.time.LocalDate.now()
+    val l = p.r.comptes(p.etat, auj, g)
+    val n = p.r.total(l)
+    val manque = kotlin.math.ceil(ZONE_MIN - n).toInt()
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        VignetteMuscle(g, 64.dp)
+        Column {
+            Titre(p.c.groupe(g)!!.nom)
+            Discret("${num(n)} série${if (n >= 2) "s" else ""} cette semaine, " + if (manque > 0) "encore $manque pour la zone" else if (n > ZONE_MAX) "inutile d'en ajouter" else "dans la zone", taille = 15.sp)
+        }
+    }
+    Column {
+        if (l.isEmpty()) Discret("Aucune série cette semaine", taille = 16.sp)
+        l.forEachIndexed { k, x ->
+            if (k > 0) Trait()
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Texte(x.x.nom, hauteur = 1.3f); if (x.part < 1) Discret("aide, compte pour moitié") }
+                Fort(num(x.series * x.part), taille = 17.sp)
+            }
+        }
+    }
+    val t = if (manque > 0 && p.live == null) p.r.comble(p.etat, auj, g) else null
+    if (t != null) {
+        Column { Fort(t.first.nom, taille = 17.sp); Discret("+${num(t.second)} série${if (t.second >= 2) "s" else ""} pour ce muscle", taille = 15.sp) }
+        BoutonLarge("Démarrer cette séance", true) { p.feuille = null; p.demarre(t.first.id) }
+    }
+    Bouton("Fermer", Modifier.fillMaxWidth()) { p.feuille = null }
 }
 
 @Composable

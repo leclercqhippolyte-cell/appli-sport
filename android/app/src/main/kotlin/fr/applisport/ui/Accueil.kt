@@ -57,9 +57,9 @@ fun PageAccueil() {
             Column(Modifier.offset(y = (-28).dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.fond).padding(top = 16.dp)) {
                 if (e.hist.isNotEmpty()) TroisChiffres(p, e)
                 Calendrier(p, e)
+                SeriesSemaine(p, e)
                 if (l == null) ADemarrer(p, e)
                 Rythme(p, e)
-                Semaine(p, e)
                 Hausses(p, e)
             }
         }
@@ -142,6 +142,65 @@ private fun ADemarrer(p: Pilote, e: Etat) {
             Box(Modifier.size(46.dp).clip(CircleShape).background(coul.doux), Alignment.Center) { Icone(Ic.LIRE, taille = 20.dp, plein = coul.encre) }
         }
         if (e.tpls.size > 5) Bouton("Toutes les séances", Modifier.fillMaxWidth().padding(top = 8.dp)) { p.onglet(Page.Seances) }
+    }
+}
+
+// ---------- séries de la semaine ----------
+/** Du muscle le plus en retard au plus avancé ; la bande de 10 à 20 séries est la zone idéale, la barre claire va jusqu'à l'objectif. */
+@Composable
+private fun SeriesSemaine(p: Pilote, e: Etat) {
+    if (e.hist.isEmpty() && e.live == null) return
+    val auj = LocalDate.now()
+    val l = remember(e.hist, e.live?.items, auj) { SUIVIS.map { it to p.r.total(p.r.comptes(e, auj, it)) }.sortedBy { it.second } }
+    val reste = l.filter { it.second < ZONE_MIN }
+    val c = coul
+    val grand = LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+    val echelle = ZONE_MAX + 1f
+    val gauche = (if (grand > 1.2f) 0.dp else 48.dp) + 80.dp * grand
+    val droite = 66.dp * grand
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        TitreSection("Séries de la semaine")
+        Texte(
+            if (reste.isEmpty()) "Tous vos muscles sont dans la zone." else if (l.all { it.second == 0.0 }) "Nouvelle semaine : tout est à faire."
+            else "À travailler encore : " + reste.map { p.c.groupe(it.first)!!.court.lowercase() }.let { if (it.size < 2) it[0] else it.dropLast(1).joinToString(", ") + " et " + it.last() } + ".",
+            hauteur = 1.35f,
+        )
+        BoxWithConstraints(Modifier.padding(top = 12.dp)) {
+            val large = maxWidth - gauche - droite
+            Column(Modifier.matchParentSize().clearAndSetSemantics { }) {
+                Box(Modifier.padding(start = gauche + large * (ZONE_MIN / echelle)).width(large * ((ZONE_MAX - ZONE_MIN) / echelle)).weight(1f).clip(RoundedCornerShape(12.dp)).background(if (c.sombre) Color(0xFF20304B) else Color(0xFFDFEAF5)), Alignment.TopCenter) {
+                    Texte("Zone idéale", Modifier.wrapContentWidth(unbounded = true).padding(top = 4.dp), (11.5f / grand).sp, poids = Gras, lignes = 1)
+                }
+                Box(Modifier.fillMaxWidth().height(20.dp)) {
+                    for (n in listOf(ZONE_MIN, ZONE_MAX)) Discret("$n", Modifier.offset(x = gauche + large * (n / echelle) - 15.dp).width(30.dp), (12.5f / grand).sp, TextAlign.Center)
+                }
+            }
+            Column(Modifier.padding(top = 26.dp, bottom = 24.dp)) {
+                for ((g, n) in l) key(g) {
+                    val groupe = p.c.groupe(g)!!
+                    val manque = kotlin.math.ceil(ZONE_MIN - n).toInt()
+                    val dit = "${groupe.nom} : ${num(n)} série${if (n >= 2) "s" else ""}, " + if (n > ZONE_MAX) "assez" else if (manque > 0) "encore $manque" else "dans la zone"
+                    Row(Modifier.fillMaxWidth().appui(tasse = .985f) { p.feuille = Feuille.Series(g) }.clearAndSetSemantics { contentDescription = dit }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.width(gauche), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            if (grand <= 1.2f) VignetteMuscle(g, 40.dp)
+                            Texte(groupe.court, taille = 15.sp, poids = FontWeight(550), lignes = 1)
+                        }
+                        Box(Modifier.width(large).height(28.dp), Alignment.CenterStart) {
+                            val fait = large * (n.toFloat() / echelle).coerceAtMost(1f)
+                            val dedans = n >= 4
+                            Box(Modifier.width(large * (OBJECTIF / echelle)).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(couleurDe(g).copy(alpha = .38f)))
+                            Box(Modifier.width(fait).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(couleurDe(g)))
+                            Texte(num(n), if (dedans) Modifier.width(fait).padding(end = 7.dp).wrapContentWidth(Alignment.End) else Modifier.padding(start = fait + 7.dp), 14.5.sp, if (dedans) Nuit else c.encre, Gras, lignes = 1)
+                        }
+                        Box(Modifier.width(droite), Alignment.CenterEnd) {
+                            if (n > ZONE_MAX) Discret("assez")
+                            else if (manque > 0) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { Discret("encore", Modifier.alignByBaseline(), 14.sp); Fort("$manque", Modifier.alignByBaseline(), 17.sp) }
+                            else Box(Modifier.size(27.dp).clip(CircleShape).background(c.action), Alignment.Center) { Icone(Ic.COCHE, taille = 17.dp, couleur = c.surAction, trait = 3f) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -320,29 +379,6 @@ private fun CarteJour(p: Pilote, h: Seance) = Column(
 }
 
 // ---------- muscles et charges ----------
-@Composable
-private fun Semaine(p: Pilote, e: Etat) {
-    if (e.hist.isEmpty()) return
-    val hs = p.r.septJours(e, LocalDate.now())
-    val m = p.r.parMuscle(hs).sortedByDescending { it.second }
-    val non = p.c.groupes.filter { g -> m.none { it.first == g.id } }
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        TitreSection("Muscles des 7 derniers jours")
-        if (m.isNotEmpty()) {
-            val zones = hs.flatMap { it.items }.mapNotNull { p.c.exercice(it.ex) }.distinctBy { it.zone }.map { Triple(it.zone, couleurForte(it.groupe), 1f) }
-            val dit = "Muscles travaillés : " + m.joinToString(", ") { p.c.groupe(it.first)?.nom ?: "" }
-            val liste: @Composable (Modifier) -> Unit = { mod ->
-                Column(mod) {
-                    for ((g, n) in m) Row(Modifier.padding(vertical = 5.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Point(g); Texte(p.c.groupe(g)?.court ?: "", Modifier.weight(1f), 15.5.sp, lignes = 1); Fort(pluriel(n, "série"), taille = 15.5.sp) }
-                }
-            }
-            if (LocalDensity.current.fontScale > 1.4f) { Corps(p.c, zones, dit, Modifier.width(172.dp).padding(top = 10.dp)); liste(Modifier.fillMaxWidth()) }
-            else Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Corps(p.c, zones, dit, Modifier.width(166.dp)); liste(Modifier.weight(1f)) }
-        }
-        if (non.isNotEmpty()) { Fort("Pas travaillés", Modifier.padding(top = 10.dp), 15.sp); Discret(non.joinToString(", ") { it.nom }, taille = 15.sp) }
-    }
-}
-
 @Composable
 private fun Hausses(p: Pilote, e: Etat) {
     val l = remember(e.hist) { p.r.hausses(e, System.currentTimeMillis()) }

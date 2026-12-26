@@ -11,6 +11,15 @@ class Fois(val fait: Fait, val at: Long)
 /** Dernière fois à un rang donné, et nombre de fois à ce rang. */
 class ParRang(val pos: Int, val sets: List<Serie>, val at: Long, val n: Int)
 
+/** Séries d'un exercice comptées pour un muscle : entières (1) ou à moitié (0,5) quand il ne fait qu'aider. */
+class Compte(val x: Exercice, val series: Int, val part: Double)
+
+/** Séries par muscle et par semaine : entrée et sortie de la zone, objectif au milieu. */
+const val ZONE_MIN = 10
+const val ZONE_MAX = 20
+const val OBJECTIF = 15
+val SUIVIS = listOf("pecs", "dos", "epaules", "biceps", "triceps")
+
 class Suggestion(val e: Exercice, val deja: ExoEnCours?, val favori: Boolean, val nouvelleZone: Boolean, val memeRang: Fois?, val autreRang: Fois?)
 
 /** Filtres d'une liste d'exercices ; auto : muscle présélectionné par l'appli, qu'une recherche enlève. */
@@ -295,7 +304,27 @@ class Regles(val c: Catalogue) {
             jourPrefere, n, Math.round(durees.average() / 60).toInt(), durees.size,
         )
     }
-    fun septJours(e: Etat, jourJ: LocalDate) = e.hist.filter { ChronoUnit.DAYS.between(jour(it.at), jourJ) in 0..6 }
+
+    // ---------- séries de la semaine ----------
+    /** Autres groupes qu'un exercice fait travailler. Les trapèzes en soutien, et le dos sur un exercice d'épaules, ne comptent pas : le bilan du programme les ignore. */
+    fun aides(x: Exercice): Set<String> = x.zones2.filter { it != "traps" && !(x.groupe == "epaules" && it.startsWith("dos")) }
+        .mapNotNull { z -> c.groupes.find { z in it.zones }?.id }.toSet() - x.groupe
+    /** Part d'une série de [x] qui compte pour le groupe [g]. */
+    fun part(x: Exercice, g: String) = if (x.groupe == g) 1.0 else if (g in aides(x)) .5 else 0.0
+
+    /** Du lundi au dimanche, séance en cours comprise : exercices qui comptent pour [g], avec leur nombre de séries. */
+    fun comptes(e: Etat, jourJ: LocalDate, g: String): List<Compte> {
+        val l = e.hist.filter { lundi(jour(it.at)) == lundi(jourJ) }.sortedBy { it.at }.flatMap { h -> h.items.map { it.ex to it.sets.size } } +
+            (e.live?.items?.map { it.ex to it.sets.size } ?: emptyList())
+        return l.filter { it.second > 0 }.mapNotNull { (id, n) -> c.exercice(id)?.let { Compte(it, n, part(it, g)) } }.filter { it.part > 0 }
+            .groupBy { it.x }.map { (x, m) -> Compte(x, m.sumOf { it.series }, m[0].part) }
+    }
+    fun total(l: List<Compte>) = l.sumOf { it.series * it.part }
+
+    /** Séance pas encore faite cette semaine qui apporte le plus de séries à [g]. */
+    fun comble(e: Etat, jourJ: LocalDate, g: String): Pair<Modele, Double>? = e.tpls
+        .filter { t -> e.hist.none { it.tpl == t.id && lundi(jour(it.at)) == lundi(jourJ) } }
+        .map { t -> t to t.items.sumOf { x -> c.exercice(x.ex)?.let { x.sets * part(it, g) } ?: 0.0 } }.filter { it.second > 0 }.maxByOrNull { it.second }
 
     /** Charge maximale de la dernière fois, comparée à la plus ancienne des 30 derniers jours au même rang. */
     fun hausses(e: Etat, maintenant: Long): List<Hausse> {

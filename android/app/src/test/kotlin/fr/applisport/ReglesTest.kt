@@ -124,7 +124,30 @@ class ReglesTest {
         e = faite(e, m - 10 * jourMs, Triple("squat", 80.0, listOf(10)), tpl = b)
         e = faite(e, m - jourMs, Triple("dc-barre", 65.0, listOf(10)), tpl = a)
         assertEquals(listOf(Triple("dc-barre", 60.0, 65.0)), r.hausses(e, m).map { Triple(it.ex, it.de, it.a) })
-        assertEquals(1, r.septJours(e, jour(m)).size)
+    }
+
+    /** Le programme haut du corps en trois séances : totaux de son bilan, puis séance qui comble un retard. */
+    @Test fun seriesDeLaSemaine() {
+        val programme = listOf(
+            "dc-convergent rowing-machine di-halteres tirage-vertical elev-lat curl-incline ext-poulie-nuque",
+            "tirage-serre di-machine tirage-horizontal pec-deck oiseau-machine curl-marteau ext-corde releve-genoux-chaise",
+            "dc-halteres tirage-bras-tendus elev-lat-poulie curl-pupitre ext-triceps-machine crunch-poulie",
+        ).map { it.split(" ") }
+        val mercredi = java.time.LocalDate.of(2026, 12, 23)
+        val midi = mercredi.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        fun semaine(n: Int, seances: List<List<String>>) = seances.foldIndexed(vide) { i, e, l -> faite(e, midi + (i - 1) * jourMs, *l.map { Triple(it, 20.0, List(n) { 10 }) }.toTypedArray()) }
+        fun totaux(e: Etat, d: java.time.LocalDate) = (SUIVIS + "abdos").map { r.total(r.comptes(e, d, it)) }
+        assertEquals(listOf(15.0, 15.0, 19.5, 15.0, 16.5, 7.5), totaux(semaine(3, programme), mercredi))
+        assertEquals(listOf(10.0, 10.0, 13.0, 10.0, 11.0, 5.0), totaux(semaine(2, programme), mercredi))
+        assertEquals(List(6) { 0.0 }, totaux(semaine(2, programme), mercredi.plusWeeks(1)))
+        // la séance en cours compte dès la première série
+        val live = r.note(r.demarre(null, listOf("dc-barre"), midi), 60.0, 10, midi + 1)
+        assertEquals(1.0, r.total(r.comptes(Etat(0, live = live), mercredi, "pecs")), 0.0)
+        val tpls = programme.mapIndexed { i, l -> Modele("t$i", "T$i", l.map { ModeleExo(it, 2, 10, 20.0) }) }
+        val (t, n) = r.comble(Etat(0, tpls = tpls), mercredi, "triceps")!!
+        assertEquals("t0" to 4.0, t.id to n)
+        val apres = faite(Etat(0, tpls = tpls), midi, Triple("dc-convergent", 40.0, listOf(10)), tpl = tpls[0])
+        assertNotEquals("t0", r.comble(apres, mercredi, "triceps")!!.first.id)
     }
 
     /** Export de l'appli web 5.0, puis aller et retour. */
