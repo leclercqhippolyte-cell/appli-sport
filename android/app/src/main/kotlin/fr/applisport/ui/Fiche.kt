@@ -101,10 +101,11 @@ fun PageFiche(id: String, choix: Choix?) {
                 val fois = r.toutes(e, id).take(4)
                 if (fois.isEmpty()) Discret("Pas encore fait.", taille = 16.sp)
                 for (f in fois) Column(Modifier.padding(top = 8.dp)) { Discret("${dateCourte(f.at)}, ${ord(f.fait.pos)} exercice pour ${g.a}"); Fort(r.series(f.fait.sets, id)) }
+                if (rondVisible(p)) Spacer(Modifier.height(100.dp))
             }
         }
         val actuel = choix == Choix.PASSE && p.aChanger()?.fait?.ex == id
-        if (!actuel) Column(Modifier.fillMaxWidth().background(c.fond).padding(20.dp, 10.dp, 20.dp, 10.dp).then(if (l == null || choix != null) Modifier.navigationBarsPadding() else Modifier), Arrangement.spacedBy(4.dp)) {
+        if (!actuel) Column(Modifier.fillMaxWidth().background(c.fond).padding(20.dp, 10.dp, 20.dp, 10.dp).navigationBarsPadding(), Arrangement.spacedBy(4.dp)) {
             when (choix) {
                 null -> {
                     if (l != null) BoutonLarge("Faire maintenant", true) { p.ajoute(id); p.reprends() } else BoutonLarge("Démarrer avec cet exercice", true) { p.libreAvec(id) }

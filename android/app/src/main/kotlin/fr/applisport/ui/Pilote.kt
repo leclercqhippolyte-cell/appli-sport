@@ -78,8 +78,6 @@ class Pilote(val depot: Depot) {
     /** Modification de l'ordre de la séance en cours. */
     var modifie by mutableStateOf(false)
 
-    /** L'accueil a défilé : son bouton « Reprendre » n'est plus visible. */
-    var ouverturePassee by mutableStateOf(false)
     /** Les chiffres de l'accueil montent de zéro une fois par lancement. */
     var accueilli = false
 

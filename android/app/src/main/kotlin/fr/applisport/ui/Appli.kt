@@ -8,10 +8,15 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
@@ -19,6 +24,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
@@ -47,6 +54,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -81,14 +89,8 @@ fun maintenant(): Long {
 /** Pages de saisie ou de séance : sans les onglets. */
 private fun plein(p: Page) = p == Page.EnCours || p == Page.Suite || p == Page.Fin || p is Page.Fiche || (p is Page.Exercices && p.choix != null)
 
-/** Partout, sauf là où la séance ou un bouton pour la reprendre est déjà à l'écran. */
-private fun rappelle(p: Pilote) = when (val x = p.page) {
-    Page.Accueil -> p.ouverturePassee
-    Page.EnCours, Page.Suite, Page.Fin -> false
-    is Page.Fiche -> x.choix != Choix.ENCOURS
-    is Page.Exercices -> x.choix != Choix.ENCOURS
-    else -> true
-}
+/** Le rond de la séance en cours : sur toutes les pages, sauf dans la séance elle-même. */
+fun rondVisible(p: Pilote) = p.etat.live != null && p.page != Page.EnCours && p.page != Page.Suite && p.page != Page.Fin
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -107,10 +109,11 @@ fun Appli(p: Pilote) = CompositionLocalProvider(LocalPilote provides p) {
                     }
                 }
             }
-            val e = p.etat
-            val enCours = dernier(e.live)
-            AnimatedVisibility(e.live != null && rappelle(p), enter = expandVertically(tween(260, easing = Sortie)), exit = shrinkVertically(tween(180))) { if (enCours != null) Rappel(p, enCours) }
             AnimatedVisibility(!plein(p.page), enter = expandVertically(tween(260, easing = Sortie)), exit = shrinkVertically(tween(180))) { Onglets(p) }
+        }
+        val enCours = dernier(p.etat.live)
+        Box(Modifier.widthIn(max = 640.dp).fillMaxSize().navigationBarsPadding().padding(end = 16.dp, bottom = 168.dp), Alignment.BottomEnd) {
+            AnimatedVisibility(rondVisible(p), enter = scaleIn(tween(260, easing = Sortie)) + fadeIn(tween(160)), exit = scaleOut(tween(180)) + fadeOut(tween(140))) { if (enCours != null) Rond(p, enCours) }
         }
         Bandeau(p)
         Feuilles(p)
@@ -168,19 +171,23 @@ private fun Onglets(p: Pilote) {
     }
 }
 
-/** Petit bouton qui ramène à la séance en cours. */
+/** Rond qui ramène à la séance en cours, à la même place sur toutes les pages, au-dessus de leurs boutons du bas. */
 @Composable
-private fun Rappel(p: Pilote, l: fr.applisport.donnees.EnCours) {
+private fun Rond(p: Pilote, l: fr.applisport.donnees.EnCours) {
     val t = maintenant()
-    Box(Modifier.fillMaxWidth().background(coul.fond).then(if (plein(p.page)) Modifier.navigationBarsPadding() else Modifier).padding(vertical = 6.dp), Alignment.Center) {
-        Row(
-            Modifier.appui("Revenir à la séance en cours", f = p::reprends).clip(CircleShape).background(if (coul.sombre) Color(0xFF24344E) else Nuit).heightIn(min = 48.dp).padding(start = 18.dp, end = 12.dp),
-            Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
-        ) {
-            l.actuel?.let { Point(p.r.groupe(it.ex)) }
-            Texte(l.rest?.let { "Récup ${mmss(((t - it.at) / 1000).toInt())}" } ?: "Séance en cours, ${(t - l.start) / 60000}${NB}min", couleur = Color.White, poids = Gras, lignes = 1)
-            Icone(Ic.SUITE, taille = 20.dp, couleur = Color.White)
-        }
+    val c = coul
+    val onde by rememberInfiniteTransition(label = "onde").animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = Sortie)), label = "onde")
+    val halo = l.actuel?.let { val g = p.r.groupe(it.ex); if (c.sombre) couleurDe(g) else couleurForte(g) } ?: c.acier
+    // le rond garde sa taille : son texte ne grandit que jusqu'à 1,2
+    val k = (1.2f / androidx.compose.ui.platform.LocalDensity.current.fontScale).coerceAtMost(1f)
+    Column(
+        Modifier.appui("Revenir à la séance en cours", tasse = .9f, f = p::reprends).size(72.dp)
+            .drawBehind { drawCircle(halo, size.minDimension / 2 * (1 + .28f * onde), alpha = .6f * (1 - onde)) }
+            .shadow(10.dp, CircleShape).background(c.action, CircleShape).border(3.5.dp, halo, CircleShape),
+        Arrangement.Center, Alignment.CenterHorizontally,
+    ) {
+        Icone(Ic.HALTERE, taille = 26.dp, couleur = c.surAction, trait = 2.4f)
+        Texte(l.rest?.let { mmss(((t - it.at) / 1000).toInt()) } ?: "${(t - l.start) / 60000}${NB}min", taille = (13.5f * k).sp, couleur = c.surAction, poids = FontWeight(700), hauteur = 1.2f, lignes = 1)
     }
 }
 

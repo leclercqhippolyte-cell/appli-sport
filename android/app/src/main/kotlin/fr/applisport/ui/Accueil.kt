@@ -50,7 +50,6 @@ fun PageAccueil() {
         if (e.nom == null) { p.nomme(""); if (p.feuille == null) p.feuille = Feuille.Prenom(true) }
     }
     BarreEtat(sombre = passe && c.sombre)
-    SideEffect { p.ouverturePassee = passe }
     Box(Modifier.fillMaxSize().background(c.fond)) {
         Column(Modifier.fillMaxSize().verticalScroll(defile)) {
             SurChamp { Ouverture(p, e, haut) }
@@ -61,6 +60,8 @@ fun PageAccueil() {
                 if (l == null) ADemarrer(p, e)
                 Rythme(p, e)
                 Hausses(p, e)
+                // le bas de la page passe au-dessus du rond
+                if (l != null) Spacer(Modifier.height(150.dp))
             }
         }
         if (passe) Box(Modifier.fillMaxWidth().height(haut).background(c.fond))
@@ -314,14 +315,14 @@ private fun Mois(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column {
             slideInHorizontally(tween(320, easing = Sortie)) { it * s } togetherWith slideOutHorizontally(tween(320, easing = Sortie)) { -it * s } using SizeTransform(true) { _, _ -> tween(320, easing = Sortie) }
         }, label = "mois",
     ) { m ->
-        val sel = choisi?.takeIf { YearMonth.from(it) == m && it in parJour } ?: parJour.keys.filter { YearMonth.from(it) == m }.maxOrNull()
+        val sel = choisi?.takeIf { YearMonth.from(it) == m && it in parJour }
         Column {
             val decale = m.atDay(1).dayOfWeek.value - 1
             Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(4.dp)) {
                 for (s in 0 until (decale + m.lengthOfMonth() + 6) / 7) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (k in 0..6) {
                         val n = s * 7 + k - decale + 1
-                        if (n in 1..m.lengthOfMonth()) m.atDay(n).let { d -> Jour(p, d, parJour[d] ?: emptyList(), d == auj, d == sel, Modifier.weight(1f)) { choisi = d } } else Spacer(Modifier.weight(1f))
+                        if (n in 1..m.lengthOfMonth()) m.atDay(n).let { d -> Jour(p, d, parJour[d] ?: emptyList(), d == auj, d == sel, Modifier.weight(1f)) { choisi = if (choisi == d) null else d } } else Spacer(Modifier.weight(1f))
                     }
                 }
             }
