@@ -1,4 +1,4 @@
-// Recopie dans les ressources de l'appli Android ce que l'appli web sait déjà : exercices, muscles, matériel, images, machines.
+// Recopie dans les ressources de l'appli Android les données du dépôt : exercices, muscles, matériel, images, machines.
 //   node android/outils/donnees.cjs
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const R = path.join(__dirname, "..", ".."), A = path.join(__dirname, "..", "app", "src", "main", "assets");

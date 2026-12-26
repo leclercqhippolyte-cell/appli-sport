@@ -4,7 +4,7 @@ build/
 local.properties
 *.keystore
 *.apk
-# écrits par outils/prepare.sh à partir de l'appli web
+# écrits par outils/prepare.sh à partir de l'atelier 3D et des données du dépôt
 app/src/main/assets/donnees.json
 app/src/main/assets/fig/
 app/src/main/assets/muscles/

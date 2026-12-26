@@ -28,16 +28,13 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import java.time.LocalTime
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Fond de l'ouverture : bleu ciel dans les deux thèmes, différent des couleurs de muscle. */
 private val Ciel = Color(0xFFCFE3F5)
 
-/** Accueil : un bonjour et des chiffres, le mois d'entraînement en couleurs, puis la prochaine séance (fiche de construction dans LISEZMOI.md). */
+/** Accueil : un bonjour et des chiffres, les sept derniers jours en couleurs (le mois se déplie), puis la prochaine séance (fiche de construction dans LISEZMOI.md). */
 @Composable
 fun PageAccueil() {
     val p = LocalPilote.current
@@ -48,8 +45,6 @@ fun PageAccueil() {
     val densite = LocalDensity.current
     val haut = with(densite) { WindowInsets.statusBars.getTop(this).toDp() }
     val passe by remember { derivedStateOf { defile.value > with(densite) { 262.dp.toPx() } } }
-    val fil = rememberCoroutineScope()
-    var ySeance by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         // demandé une seule fois, au premier lancement
         if (e.nom == null) { p.nomme(""); if (p.feuille == null) p.feuille = Feuille.Prenom(true) }
@@ -57,12 +52,12 @@ fun PageAccueil() {
     BarreEtat(sombre = passe && c.sombre)
     Box(Modifier.fillMaxSize().background(c.fond)) {
         Column(Modifier.fillMaxSize().verticalScroll(defile)) {
-            SurChamp { Ouverture(p, e, haut) { fil.launch { defile.animateScrollTo(ySeance - with(densite) { (haut + 28.dp).roundToPx() }, tween(520, easing = Sortie)) } } }
+            SurChamp { Ouverture(p, e, haut) }
             Column(Modifier.offset(y = (-28).dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.fond).padding(top = 16.dp)) {
-                if (e.hist.isNotEmpty()) TroisChiffres(p, e) else if (l == null && e.tpls.isEmpty()) Boutons("Créer une séance", p::nouvelle, p::libre)
+                if (e.hist.isNotEmpty()) TroisChiffres(p, e)
                 if (l != null) EnCoursAccueil(p, l)
                 Calendrier(p, e)
-                if (l == null) Box(Modifier.onGloballyPositioned { ySeance = it.positionInParent().y.roundToInt() + it.parentLayoutCoordinates!!.positionInParent().y.roundToInt() }) { Prochaine(p, e) }
+                if (l == null) Prochaine(p, e)
                 Rythme(p, e)
                 Semaine(p, e)
                 Hausses(p, e)
@@ -80,7 +75,7 @@ fun BarreEtat(sombre: Boolean) {
 }
 
 @Composable
-private fun Ouverture(p: Pilote, e: Etat, haut: Dp, entraine: () -> Unit) = Box(Modifier.fillMaxWidth().background(Ciel).padding(top = haut).heightIn(min = 290.dp).height(IntrinsicSize.Min)) {
+private fun Ouverture(p: Pilote, e: Etat, haut: Dp) = Box(Modifier.fillMaxWidth().background(Ciel).padding(top = haut).heightIn(min = 290.dp).height(IntrinsicSize.Min)) {
     val l = e.live
     val ecran = LocalConfiguration.current.screenWidthDp
     val auj = LocalDate.now()
@@ -106,9 +101,16 @@ private fun Ouverture(p: Pilote, e: Etat, haut: Dp, entraine: () -> Unit) = Box(
             else -> "Dernière séance\n${relatif(der)}."
         }
         Texte(mot, Modifier.padding(top = 10.dp, bottom = 14.dp).fillMaxWidth(.5f), couleur = coul.discret, hauteur = 1.35f)
-        if (l != null) Bouton("Reprendre", principal = true, taille = 17.sp, haut = 50.dp, f = p::reprends)
-        else if (e.tpls.isNotEmpty()) Bouton("M'entraîner", principal = true, taille = 17.sp, haut = 50.dp, f = entraine)
-        else if (der != null) Bouton("Séance libre", principal = true, taille = 17.sp, haut = 50.dp, f = p::libre)
+        // commencer sans détour : la séance conseillée (ou celle choisie plus bas), ou une séance libre
+        Column(Modifier.fillMaxWidth(.5f), Arrangement.spacedBy(8.dp)) {
+            val t = e.tpls.find { it.id == p.choisie } ?: p.r.conseillee(e)
+            if (l != null) Bouton("Reprendre", Modifier.fillMaxWidth(), principal = true, taille = 17.sp, haut = 52.dp, f = p::reprends)
+            else {
+                if (t != null) Bouton(t.nom, Modifier.fillMaxWidth(), principal = true, icone = Ic.LIRE, taille = 17.sp, haut = 52.dp, dit = "Démarrer la séance ${t.nom}") { p.demarre(t.id) }
+                else Bouton("Créer une séance", Modifier.fillMaxWidth(), principal = true, taille = 17.sp, haut = 52.dp, f = p::nouvelle)
+                Bouton("Séance libre", Modifier.fillMaxWidth(), fond = Color.White.copy(alpha = .72f), taille = 17.sp, haut = 52.dp, f = p::libre)
+            }
+        }
     }
 }
 
@@ -124,16 +126,6 @@ private fun TroisChiffres(p: Pilote, e: Etat) {
                 Texte("${(n * monte.value).roundToInt()}", taille = 34.sp, police = Chiffres, poids = FontWeight(640), hauteur = 1.1f)
                 Discret(mot)
             }
-    }
-}
-
-@Composable
-private fun Boutons(principal: String, f: () -> Unit, libre: () -> Unit) {
-    val empile = LocalDensity.current.fontScale > 1.4f
-    if (empile) Column(Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp), Arrangement.spacedBy(10.dp)) { BoutonLarge(principal, true, f = f); BoutonLarge("Séance libre", f = libre) }
-    else Row(Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp), Arrangement.spacedBy(10.dp)) {
-        Bouton(principal, Modifier.weight(1.35f), principal = true, grand = true, f = f)
-        Bouton("Séance libre", Modifier.weight(1f), grand = true, taille = 17.sp, f = libre)
     }
 }
 
@@ -202,7 +194,7 @@ private fun Prochaine(p: Pilote, e: Etat) {
                 }
             } else Legende(p.c, t.items.map { p.r.groupe(it.ex) }.distinct(), Modifier.padding(20.dp, 4.dp))
         }
-        Boutons("Démarrer", { p.demarre(t.id) }, p::libre)
+        Bouton("Démarrer", Modifier.fillMaxWidth().padding(20.dp, 12.dp, 20.dp, 0.dp), principal = true, grand = true) { p.demarre(t.id) }
     }
 }
 
@@ -251,14 +243,53 @@ private fun Ligne(nom: String, valeur: String, detail: String?) = Row(Modifier.f
 }
 
 // ---------- calendrier ----------
+/** Les sept derniers jours ; un bouton déplie le mois, avec ses flèches. */
 @Composable
 private fun Calendrier(p: Pilote, e: Etat) {
-    val auj = LocalDate.now()
+    var deplie by rememberSaveable { mutableStateOf(false) }
     val parJour = remember(e.hist) { e.hist.groupBy { jour(it.at) } }
+    AnimatedContent(
+        deplie, transitionSpec = { fadeIn(tween(240, 60)) togetherWith fadeOut(tween(120)) using SizeTransform(true) { _, _ -> tween(340, easing = Sortie) } }, label = "calendrier",
+    ) { if (it) Mois(p, parJour) else SeptJours(p, parJour) }
+    val tourne by animateFloatAsState(if (deplie) 180f else 0f, tween(250, easing = Sortie), label = "chevron")
+    Row(
+        Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp).fillMaxWidth().appui(tasse = .98f) { deplie = !deplie }.clip(RoundedCornerShape(16.dp)).background(coul.doux).heightIn(min = 48.dp).padding(horizontal = 16.dp),
+        Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+    ) {
+        Fort(if (deplie) "Voir la semaine" else "Voir tout le mois")
+        Icone(Ic.BAS, Modifier.rotate(tourne))
+    }
+}
+
+@Composable
+private fun SeptJours(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column {
+    val auj = LocalDate.now()
+    val jours = List(7) { auj.minusDays(6L - it) }
+    var choisi by rememberSaveable(stateSaver = SauveJour) { mutableStateOf<LocalDate?>(null) }
+    val seances = jours.flatMap { parJour[it] ?: emptyList() }
+    Column(Modifier.padding(20.dp, 24.dp, 20.dp, 8.dp)) {
+        Texte("7 derniers jours", Modifier.semantics { heading() }, 23.sp, poids = Gras, hauteur = 1.2f)
+        Discret(if (seances.isEmpty()) "Aucune séance" else pluriel(seances.size, "séance"), taille = 15.sp)
+    }
+    Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(4.dp)) {
+        for (d in jours) Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+            Discret("${"LMMJVSD"[d.dayOfWeek.value - 1]}", Modifier.fillMaxWidth().clearAndSetSemantics { }, 13.sp, TextAlign.Center)
+            Jour(p, d, parJour[d] ?: emptyList(), d == auj, d == choisi, Modifier.fillMaxWidth()) { choisi = if (choisi == d) null else d }
+        }
+    }
+    if (seances.isNotEmpty()) Legende(p.c, p.r.ordonnes(seances.map(p.r::couleur)), Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp))
+    for (h in choisi?.takeIf { it in jours }?.let(parJour::get)?.sortedBy { it.at } ?: emptyList()) CarteJour(p, h)
+}
+
+private val SauveJour = Saver<LocalDate?, String>({ it?.toString() ?: "" }, { if (it.isEmpty()) null else LocalDate.parse(it) })
+
+@Composable
+private fun Mois(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column {
+    val auj = LocalDate.now()
     val fin = YearMonth.from(auj)
     val debut = parJour.keys.minOrNull()?.let { YearMonth.from(it) } ?: fin
     var mois by rememberSaveable(stateSaver = Saver({ it.toString() }, { YearMonth.parse(it) })) { mutableStateOf(fin) }
-    var choisi by rememberSaveable(stateSaver = Saver({ it?.toString() ?: "" }, { if (it.isEmpty()) null else LocalDate.parse(it) })) { mutableStateOf<LocalDate?>(null) }
+    var choisi by rememberSaveable(stateSaver = SauveJour) { mutableStateOf<LocalDate?>(null) }
     fun va(d: Long) { mois.plusMonths(d).let { if (it in debut..fin) { mois = it; choisi = null } } }
     val nb = parJour.filterKeys { YearMonth.from(it) == mois }.values.sumOf { it.size }
     Row(Modifier.padding(20.dp, 24.dp, 10.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -291,12 +322,8 @@ private fun Calendrier(p: Pilote, e: Etat) {
                 }
             }
             val muscles = parJour.filterKeys { YearMonth.from(it) == m }.values.flatten().map(p.r::couleur)
-            if (muscles.isNotEmpty()) Column(Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp), Arrangement.spacedBy(5.dp)) {
-                Discret("Couleur : premier exercice de la séance")
-                Legende(p.c, p.r.ordonnes(muscles))
-            }
+            if (muscles.isNotEmpty()) Legende(p.c, p.r.ordonnes(muscles), Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp))
             for (h in sel?.let(parJour::get)?.sortedBy { it.at } ?: emptyList()) CarteJour(p, h)
-            if (e.hist.isEmpty()) Discret("Chaque jour d'entraînement prendra ici la couleur du premier muscle travaillé.", Modifier.padding(20.dp, 12.dp), 15.sp)
         }
     }
 }

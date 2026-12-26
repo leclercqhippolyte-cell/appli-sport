@@ -390,7 +390,6 @@ fun Legende(c: Catalogue, groupes: List<String>, modifier: Modifier = Modifier) 
 /** Légende des barres, en tête d'une liste de séances. */
 @Composable
 fun LegendeBarre(c: Catalogue, groupes: List<String>, modifier: Modifier = Modifier) =
-    Column(modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(R16).background(coul.doux).padding(14.dp, 12.dp), Arrangement.spacedBy(5.dp)) {
-        Discret("Un disque par exercice : la couleur donne le muscle, la hauteur le nombre de séries.")
+    Column(modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(R16).background(coul.doux).padding(14.dp, 12.dp)) {
         Legende(c, groupes)
     }

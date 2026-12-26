@@ -8,7 +8,7 @@ de l'appli web 5.0. Bibliothèques : seulement celles de Google et de JetBrains 
 Il faut un JDK 17 ou plus, Node avec Playwright, Python avec numpy, et le SDK Android (`platforms;android-37.1`), indiqué
 par `ANDROID_HOME` ou `local.properties`.
 
-    android/outils/prepare.sh                       # exercices, 3D et images, relevés dans l'appli web (6 s)
+    android/outils/prepare.sh                       # exercices, 3D et images, relevés dans l'atelier 3D (10 s)
     cd android && ./gradlew :app:assembleRelease    # app/build/outputs/apk/release/
     ./gradlew :app:testDebugUnitTest                # essais des règles
 
@@ -36,12 +36,13 @@ Pour essayer sans publier : `-Ppublication=https://…/apk/` change l'adresse lu
 - `trois/` : `Exo3D` (lecture d'un exercice), `Studio` (scène Filament), `Vue3D` (affichage et gestes).
 - `systeme/` : `Chrono` (notification et vibration de la récup), `MiseAJour`.
 
-Accueil : une ouverture qui salue, avec des chiffres, le calendrier, puis la prochaine séance. La couleur d'un jour est
-celle du muscle du premier exercice réellement fait (`Regles.couleur`).
+Accueil : une ouverture qui salue et démarre une séance, des chiffres, les sept derniers jours (le mois se déplie), puis la
+prochaine séance. La couleur d'un jour est celle du muscle du
+premier exercice réellement fait (`Regles.couleur`).
 
 ## 3D
 
-L'appli web reste l'outil d'écriture des poses et des machines. `outils/releve.cjs` l'ouvre, monte chaque exercice et
+L'atelier 3D (scripts à la racine du dépôt) sert à écrire les poses et les machines. `outils/releve.cjs` l'ouvre, monte chaque exercice et
 relève la place des os et des pièces ; `outils/emballe.py` les compacte dans `assets/3d` ; `outils/donnees.cjs` écrit
 `donnees.json`. Ces fichiers ne sont pas dans le dépôt : relancer `prepare.sh` dès qu'une pose, une machine, le corps ou
 une image change.

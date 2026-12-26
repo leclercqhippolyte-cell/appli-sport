@@ -35,8 +35,8 @@ const VUES = {
   mollets: { az: 200, at: [0, 0.32, 0], h: 0.72 },
   abdos: { az: 12, at: [0, 1.14, 0], h: 0.74 }
 };
-// couleurs franches des muscles : --<groupe>-fort dans style.css
-const css = readFileSync(join(root, "style.css"), "utf8");
+// couleurs franches des muscles : --<groupe>-fort dans view3d.css
+const css = readFileSync(join(root, "view3d.css"), "utf8");
 for (const g in VUES) VUES[g].c = css.match(new RegExp(`--${g}-fort:(#[0-9a-f]{6})`))[1];
 const RATIO = 64 / 72; // largeur / hauteur d'une tuile
 

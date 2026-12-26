@@ -113,8 +113,7 @@ private fun Saisie(p: Pilote, l: EnCours, x: ExoEnCours) {
             Column(Modifier.offset(y = (-28).dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(coul.fond).padding(top = 4.dp)) {
                 BarreEnCours(p, l)
                 Column(Modifier.padding(horizontal = 20.dp)) {
-                    Legende(p.c, l.items.map { r.groupe(it.ex) }.distinct())
-                    Discret("Plein : fait. Contour : à faire.", Modifier.padding(top = 2.dp, bottom = 10.dp))
+                    Legende(p.c, l.items.map { r.groupe(it.ex) }.distinct(), Modifier.padding(bottom = 10.dp))
                     if (u != null) Texte(riche("${cap(relatif(u.at))}, même position : **${r.series(u.fait.sets, x.ex)}**"), taille = 14.5.sp)
                     else if (d != null) Texte(riche("Jamais fait à cette position. ${cap(relatif(d.at))}, en ${ordF(d.fait.pos)} position : **${r.series(d.fait.sets, x.ex)}**"), taille = 14.5.sp)
                     else Discret("Première fois : partez sur une ${if (ex.duree) "durée" else "charge"} confortable.")

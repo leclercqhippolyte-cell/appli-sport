@@ -1,25 +1,14 @@
 # Appli Sport
 
-Carnet de musculation pour la salle, pensé pour le téléphone : 130 exercices animés, séances enregistrées,
-charges retenues selon la position de l'exercice dans la séance, chrono de récupération et historique détaillé.
+Carnet de musculation pour la salle, en appli Android native (Kotlin, Jetpack Compose, 3D avec Filament) : 130 exercices
+animés, séances enregistrées, charges retenues selon la position de l'exercice dans la séance, chrono de récupération,
+historique détaillé, et mises à jour téléchargées depuis l'appli.
 
-Appli en ligne : https://leclercqhippolyte-cell.github.io/appli-sport/
+Fabrication, essais et publication : [android/LISEZMOI.md](android/LISEZMOI.md).
 
-## Installer l'appli sur le téléphone
-
-- iPhone : ouvrir l'adresse dans Safari, bouton Partager, « Sur l'écran d'accueil », puis « Ajouter ».
-- Android : ouvrir l'adresse dans Chrome, menu ⋮, « Installer l'application » (ou « Ajouter à l'écran d'accueil »).
-
-Une fois installée, l'appli s'ouvre en plein écran et marche sans connexion (service worker).
-Les données restent sur le téléphone ; Paramètres (roue dentée en haut à droite de l'accueil) > Mes données
-permet d'exporter une sauvegarde (fichier JSON) et de la restaurer, par exemple sur un autre téléphone.
-
-## Appli Android native
-
-Le dossier `android/` contient la version native (Kotlin, Jetpack Compose, 3D avec Filament) : mêmes fonctions, nouvel
-accueil avec calendrier et rythme des entraînements, vibration de fin de récupération écran éteint, et mises à jour
-téléchargées depuis l'appli. Elle reprend les séances de l'appli web par sa sauvegarde (Exporter, puis Restaurer).
-Fabrication et publication : [android/LISEZMOI.md](android/LISEZMOI.md).
+L'ancienne appli web (5.0) n'est plus dans ce dossier. Elle reste sur la branche `gh-pages`, à
+https://leclercqhippolyte-cell.github.io/appli-sport/, et ses séances se reprennent dans l'appli Android par sa sauvegarde
+(Paramètres > Mes données > Exporter, puis Restaurer).
 
 ## Fonctions
 
@@ -45,9 +34,10 @@ Fabrication et publication : [android/LISEZMOI.md](android/LISEZMOI.md).
 - Paramètres : matériel présent dans la salle (les autres exercices sont masqués), réglages par exercice,
   temps de récupération visé, installation, sauvegarde et restauration.
 
-## Données enregistrées
+## Sauvegarde
 
-Clé `appli-sport-v3` du stockage local, objet `{ v: 3, since, favs, tpls, hist, live, rest, gym, ui, saved }` :
+Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, data }`, avec
+`{ v: 3, since, favs, tpls, hist, live, rest, gym, ui, saved }` :
 
 - `hist` : séances terminées, la plus récente d'abord :
   `{ id, at (début, ms), end, dur (s), tpl, name, items: [{ ex, n, g, pos, plan, unit?, assist?, sets: [{ kg, reps, at, rest }] }] }`.
@@ -56,37 +46,21 @@ Clé `appli-sport-v3` du stockage local, objet `{ v: 3, since, favs, tpls, hist,
 - `tpls` : séances enregistrées `{ id, name, items: [{ ex, sets, reps, kg }] }` ; `favs` : ids d'exercices ;
   `gym.off` : matériel absent ; `gym.rg` : réglages notés par exercice.
 
-Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, data }`.
-
 ## Fichiers
 
-- `index.html`, `style.css` : page, styles et animations (thèmes clair et sombre).
-- `data.js` : zones musculaires, groupes, matériel, réglages possibles.
-- `exos.js` : les 130 exercices (description, consignes, erreur à éviter, matériel, réglages).
-- `body.js` : silhouette simplifiée, montrée si l'image d'un exercice manque.
-- `anims.js` : poses de chaque animation ; `anim.js` : moteur de dessin et données techniques.
-- `app.js` : état, vues, séance en cours, paramètres, sauvegarde.
-- `sw.js`, `manifest.webmanifest`, `icons/` : appli installable et hors ligne.
+- `android/` : l'appli.
+- `data.js` : zones musculaires, groupes, matériel, réglages possibles. `exos.js` : les 130 exercices (description, consignes,
+  erreur à éviter, matériel, réglages).
 - `fig/`, `figs.js` : image détourée du personnage pour chaque exercice (grande, et petite `p-` pour les listes), dimensions et numéro de série.
-- `muscles/`, `muscles.js` : mannequin 3D avec les muscles en couleur : un gros plan par groupe (filtres), le corps entier et un calque par zone
-  (fiches). Écrits par `node tools/muscles.mjs`, à relancer si le corps 3D ou les couleurs `--<groupe>-fort` de `style.css` changent.
-- `fonts/` : polices Figtree (textes) et Anybody (grands chiffres), SIL Open Font License, voir `fonts/OFL-*.txt`.
-- `tools/cdp.mjs` : test de bout en bout dans Chrome headless :
-  `node tools/cdp.mjs <dossier de l'appli> <dossier des captures> [dark]`.
-- `tools/shot.mjs` : capture d'une page HTML quelconque.
-- `tools/poses.html` : planche des animations (paramètres `f` = ids, `k` = instants de 0 à 1, `t=1` = données techniques, `c` = colonnes),
-  par exemple `node tools/shot.mjs "$PWD/tools/poses.html?f=squat,dc-barre&k=0,0.5,1&t=1" /tmp/poses.png 1400 700` ;
-  `tools/rig.js` : positions des articulations d'une animation (`node tools/rig.js squat 0.5`).
+- `muscles/`, `muscles.js` : mannequin 3D avec les muscles en couleur, écrits par `node tools/muscles.mjs`, à relancer si le corps 3D
+  ou les couleurs `--<groupe>-fort` de `view3d.css` changent.
+- `3d/`, `lib/` et les autres `.js` : atelier 3D, décrit ci-dessous. `android/outils/prepare.sh` en tire les fichiers de l'appli.
 
-## Design (version 5)
+## Atelier 3D
 
-- Une couleur par muscle (`--pecs`, `--dos`… dans `style.css`), toujours accompagnée du nom ; le bleu nuit est réservé au texte et aux actions.
-  `.field` est un champ de couleur : son texte reste foncé dans les deux thèmes.
-- La barre chargée (`plates`, `liveBar` dans `app.js`) : une séance = une barre, un disque par exercice, hauteur = nombre de séries,
-  plein = fait, contour = à faire.
-- Changements de page (`move` dans `app.js`) : View Transitions. `vtDir` choisit le mouvement (`fwd`, `back`, `open` depuis une ligne, `flood`
-  pour la récup…) ; les éléments `data-vt="fig"` et `data-vt="bar"` voyagent d'une page à l'autre. Sans prise en charge, ou avec le réglage
-  « réduire les animations » du téléphone, tout s'affiche sans mouvement. Une action qui change de page s'ajoute à `MOVES`.
+Les poses et les machines s'écrivent et se contrôlent dans le navigateur, puis sont relevées pour l'appli. `apercu-3d.html` montre
+chaque exercice, orientable ; l'ouvrir par un serveur local, par exemple `python3 -m http.server`.
+
 - Collisions : `node tools/controle.mjs collisions [ids]` mesure, sur la peau du personnage, de combien le matériel entre dans chaque membre
   (viser moins de 0,5 cm pour une barre ou un haltère, environ 3 cm pour un coussin écrasé). À relancer si une pose, une machine ou le corps change.
 - Contrôle des poses : `node tools/controle.mjs mesures [ids]` liste ce qu'un corps humain ne peut pas faire (portée, poignets, coudes,
@@ -96,17 +70,7 @@ Le fichier exporté vaut `{ app: "appli-sport", format: 1, version, exported, da
   pose, `fl` impose la flexion du coude (à donner sur A et sur B, par exemple écartés à coude fixe) ; `M` est un point de passage, la courbe
   est continue. Le pouce se referme autour des prises listées dans `SERRE` (athlete.js) ; `poteau` sert à tenir un montant épais.
 - Images des exercices : `node tools/vignettes.mjs [ids]` (Playwright) les refait depuis la 3D ; à relancer pour les exercices dont la machine
-  ou la pose change. `tools/vignettes.json` : instant du mouvement montré, si la fin ne convient pas. Le service worker les garde dans un cache
-  à part, renouvelé quand `FIGV` change.
-
-## Personnage 3D (aperçu, en cours de validation)
-
-Page `apercu-3d.html` : un homme en 3D sur 7 exercices, vue orientable (glisser, ou boutons Face, 3/4, Profil, Dos ;
-Dessus et Tête pour les exercices allongés) et données techniques projetées sur l'image : écartement des coudes
-(lu de face, ou de dessus allongé), angle de poussée ou de tirage (lu de profil), angles des genoux et du buste,
-trait de repère sur le corps (bas des pectoraux, hauteur des épaules…). Chaque angle ne s'affiche que sous l'angle
-de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tourne la vue d'un appui.
-
+  ou la pose change. `tools/vignettes.json` : instant du mouvement montré, si la fin ne convient pas.
 - `lib/three-lite.js` : three.js r187 réduit aux modules utilisés (licence MIT, `lib/THREE-LICENSE.txt`).
 - `3d/body.bin`, `3d/body.json`, `3d/skin.jpg`, `3d/hair.png`, `3d/zones.png`, `3d/normal.png` : corps (homme musclé et sec),
   squelette simplifié (60 os), peau avec short peint, cheveux courts, zones musculaires, sillons entre les muscles.
@@ -137,8 +101,8 @@ de vue qui permet de le lire ; la légende sous l'image donne les valeurs et tou
 
 ## Personnage « Athlète »
 
-Corps d'athlète aux muscles visibles à travers la peau. L'appli Android l'affiche, ainsi que `apercu-3d.html`, les vignettes et
-le contrôle des poses. L'appli web en ligne (`index.html`) garde l'ancien corps (`3d/body.bin`).
+Corps d'athlète aux muscles visibles à travers la peau. L'appli l'affiche, ainsi que `apercu-3d.html`, les vignettes et
+le contrôle des poses. L'ancien corps (`3d/body.bin`) fournit le squelette et le mannequin des images de muscles.
 
 - Même squelette et mêmes poses que `anim3d.js` et `anims3d.js` : les exercices ne sont pas réécrits. Les chevilles sont
   relevées de l'épaisseur des semelles.
@@ -158,9 +122,8 @@ le contrôle des poses. L'appli web en ligne (`index.html`) garde l'ancien corps
 Chest press convergente (`chest-press`), tirage vertical et tirage serré (`tirage-vertical`), rowing assis (`rowing-assis`),
 pec fly et oiseau (`pec-fly`, tournée d'un demi-tour pour l'oiseau), leg extension (`leg-extension`), leg curl assis
 (`leg-curl-assis`), leg curl allongé (`leg-curl-allonge`), presse à cuisses horizontale (`presse-cuisses`), et toutes les autres
-machines guidées : la correspondance exercice → machine est la liste `MACHINES` de `tools/cdp.mjs`. Restent dessinés dans `anims3d.js`
-et `exos3d.js` : poulies, bancs, barres, haltères et petits accessoires. Une machine n'est lue qu'à l'ouverture de sa fiche ; `sw.js` met ses quatre fichiers en cache (liste à
-compléter pour chaque machine).
+machines guidées : la correspondance exercice → machine est dans `exos3d.js`. Restent dessinés dans `anims3d.js`
+et `exos3d.js` : poulies, bancs, barres, haltères et petits accessoires.
 
 - `tools/machines/atelier.py` : outils de modélisation communs (tubes cintrés, coussins, plaques arrondies, poulies, boulons,
   pieds), calcul des ombres de contact et export compact. `tools/machines/tour.py` : la tour de charge, commune à toutes.
@@ -185,12 +148,5 @@ compléter pour chaque machine).
 ## Skill de design pour Claude
 
 `.claude/skills/design-taste-frontend/` : Taste Skill 2.6.0 (github.com/Leonxlnx/taste-skill, commit `bada7b7`, licence MIT),
-des consignes et des outils que Claude utilise pour concevoir ou critiquer un écran. L'appli ne le charge pas et `sw.js` ne le met
-pas en cache. C'est le paquet compact du projet, sans hook ; il se refait avec `node tools/pack.mjs` dans un clone de ce dépôt.
+des consignes et des outils que Claude utilise pour concevoir ou critiquer un écran. L'appli ne le contient pas. C'est le paquet compact du projet, sans hook ; il se refait avec `node tools/pack.mjs` dans un clone de ce dépôt.
 Ses scripts demandent Node 22 et Chrome (`CHROME_PATH`) et écrivent dans `.taste-skill/`, ignoré par git.
-
-## Mettre en ligne une nouvelle version
-
-Changer `VERSION` dans `sw.js` (et dans `app.js` pour l'affichage), puis pousser `main` et la même version
-sur `gh-pages`, la branche publiée par GitHub Pages : `git push origin main main:gh-pages`.
-L'appli installée propose de recharger dès que la nouvelle version est prête.

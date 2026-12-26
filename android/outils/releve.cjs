@@ -1,4 +1,4 @@
-// Relève dans l'appli web tout ce que l'appli Android joue sans refaire les calculs : pour chaque exercice, la place des os
+// Relève dans l'atelier 3D (scripts à la racine du dépôt) tout ce que l'appli Android joue sans refaire les calculs : pour chaque exercice, la place des os
 // et des pièces du matériel sur tout le mouvement, le matériel dessiné par le code, le cadrage et les données techniques.
 // Les machines de 3d/machines ne sont pas recopiées : on note seulement quelle pièce bouge et comment.
 //   node android/outils/releve.cjs <dossier de travail> [ids…]
