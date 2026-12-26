@@ -93,7 +93,7 @@ private fun Ouverture(p: Pilote, e: Etat, haut: Dp) = Box(Modifier.fillMaxWidth(
         val k = (ecran / 412f).coerceIn(.8f, 1f) * if (nom.length > 9) .76f else 1f
         val salut = if (LocalTime.now().hour in 5..17) "Bonjour" else "Bonsoir"
         Texte(if (nom.isEmpty()) salut else "$salut\n$nom", Modifier.padding(top = 10.dp).fillMaxWidth(.56f).semantics { heading() }, (42 * k).sp, poids = Gras, hauteur = 1f, lignes = 3, serre = -.02f)
-        val milieu = Modifier.fillMaxWidth(.52f)
+        val milieu = Modifier.fillMaxWidth(.49f)
         // un nom de séance peut être long : il s'écrit ici, jamais dans un bouton
         if (l != null) {
             Discret("En cours, ${(maintenant() - l.start) / 60000}${NB}min", milieu.padding(top = 12.dp), 15.sp)
@@ -288,7 +288,7 @@ private fun SeptJours(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column
     val seances = jours.flatMap { parJour[it] ?: emptyList() }
     Column(Modifier.padding(20.dp, 24.dp, 72.dp, 8.dp)) {
         Texte("7 derniers jours", Modifier.semantics { heading() }, 23.sp, poids = Gras, hauteur = 1.2f)
-        Discret(if (seances.isEmpty()) "Aucune séance" else pluriel(seances.size, "séance"), taille = 15.sp)
+        Decompte(p, seances)
     }
     Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(4.dp)) {
         for (d in jours) Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
@@ -296,8 +296,14 @@ private fun SeptJours(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column
             Jour(p, d, parJour[d] ?: emptyList(), d == auj, d == choisi, Modifier.fillMaxWidth()) { choisi = if (choisi == d) null else d }
         }
     }
-    if (seances.isNotEmpty()) Legende(p.c, p.r.ordonnes(seances.map(p.r::couleur)), Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp))
     for (h in choisi?.takeIf { it in jours }?.let(parJour::get)?.sortedBy { it.at } ?: emptyList()) CarteJour(p, h)
+}
+
+/** Nombre de séances montrées, et la signification de leurs couleurs. */
+@Composable
+private fun Decompte(p: Pilote, seances: List<Seance>) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Discret(if (seances.isEmpty()) "Aucune séance" else pluriel(seances.size, "séance"), taille = 15.sp)
+    BulleCouleurs(p.c, remember(seances) { p.r.ordonnes(p.r.parMuscle(seances).map { it.first }) })
 }
 
 private val SauveJour = Saver<LocalDate?, String>({ it?.toString() ?: "" }, { if (it.isEmpty()) null else LocalDate.parse(it) })
@@ -310,11 +316,11 @@ private fun Mois(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column {
     var mois by rememberSaveable(stateSaver = Saver({ it.toString() }, { YearMonth.parse(it) })) { mutableStateOf(fin) }
     var choisi by rememberSaveable(stateSaver = SauveJour) { mutableStateOf<LocalDate?>(null) }
     fun va(d: Long) { mois.plusMonths(d).let { if (it in debut..fin) { mois = it; choisi = null } } }
-    val nb = parJour.filterKeys { YearMonth.from(it) == mois }.values.sumOf { it.size }
+    val seances = parJour.filterKeys { YearMonth.from(it) == mois }.values.flatten()
     Row(Modifier.padding(20.dp, 24.dp, 68.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Texte(dateMois(mois.atDay(1)), Modifier.semantics { heading() }, 23.sp, poids = Gras, hauteur = 1.2f)
-            Discret(if (nb == 0) "Aucune séance" else pluriel(nb, "séance"), taille = 15.sp)
+            Decompte(p, seances)
         }
         BoutonIcone(Ic.RETOUR, "Mois précédent", actif = mois > debut) { va(-1) }
         BoutonIcone(Ic.SUITE, "Mois suivant", actif = mois < fin) { va(1) }
@@ -340,8 +346,6 @@ private fun Mois(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column {
                     }
                 }
             }
-            val muscles = parJour.filterKeys { YearMonth.from(it) == m }.values.flatten().map(p.r::couleur)
-            if (muscles.isNotEmpty()) Legende(p.c, p.r.ordonnes(muscles), Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp))
             for (h in sel?.let(parJour::get)?.sortedBy { it.at } ?: emptyList()) CarteJour(p, h)
         }
     }
@@ -388,7 +392,6 @@ private fun CarteJour(p: Pilote, h: Seance) = Column(
     Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp).fillMaxWidth().appui(tasse = .98f) { p.ouvre(h.id) }.clip(RoundedCornerShape(20.dp)).background(coul.doux).padding(16.dp, 14.dp),
 ) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { ResumeSeance(p, h, Modifier.weight(1f)); BarreFaite(p, h.items, .72f, 14, 150) }
-    Legende(p.c, p.r.parMuscle(listOf(h)).map { it.first }, Modifier.padding(top = 8.dp))
 }
 
 // ---------- muscles et charges ----------

@@ -34,7 +34,7 @@ fun PageSeances() {
     val g = p.muscleSeance
     val liste = e.tpls.filter { t -> (q.isEmpty() || q in simple("${t.nom} ${t.items.joinToString(" ") { p.r.ex(it.ex).nom }}")) && (g.isEmpty() || t.items.any { p.r.groupe(it.ex) == g }) }
         .let { l -> if (g.isEmpty()) l else l.sortedByDescending { t -> t.items.count { p.r.groupe(it.ex) == g } } }
-    PageListe({ GrandTitre("Séances", it) }, pied = { BoutonLarge("Créer une séance", true, icone = Ic.PLUS, f = p::nouvelle) }) {
+    PageListe({ GrandTitre("Séances", it) { BulleCouleurs(p.c, p.r.ordonnes(e.tpls.flatMap { t -> t.items.map { x -> p.r.groupe(x.ex) } })) } }, pied = { BoutonLarge("Créer une séance", true, icone = Ic.PLUS, f = p::nouvelle) }) {
         if (e.tpls.isNotEmpty()) item(key = "filtres") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Recherche(p.chercheSeance, "Rechercher une séance ou un exercice", "Rechercher une séance", Modifier.padding(horizontal = 20.dp)) { p.chercheSeance = it }
@@ -42,7 +42,6 @@ fun PageSeances() {
                     Puce("Tous les muscles", g.isEmpty()) { p.muscleSeance = "" }
                     for (x in p.c.groupes) if (e.tpls.any { t -> t.items.any { p.r.groupe(it.ex) == x.id } }) Puce(x.nom, g == x.id) { p.muscleSeance = if (g == x.id) "" else x.id }
                 }
-                LegendeBarre(p.c, p.r.ordonnes(e.tpls.flatMap { t -> t.items.map { p.r.groupe(it.ex) } }))
                 if ((q.isNotEmpty() || g.isNotEmpty()) && liste.isNotEmpty()) Discret(pluriel(liste.size, "séance") + if (g.isNotEmpty()) " pour ${p.c.groupe(g)!!.a}" else "", Modifier.padding(horizontal = 20.dp))
             }
         }

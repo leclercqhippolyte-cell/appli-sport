@@ -38,7 +38,8 @@ Pour essayer sans publier : `-Ppublication=https://…/apk/` change l'adresse lu
 
 Accueil : une ouverture qui salue, avec la séance libre, des chiffres, les sept derniers jours (l'icône du coin agrandit au mois et revient à la
 semaine), les séries de la semaine par muscle (`Regles.comptes`), puis « Mes séances », dont un appui ouvre l'aperçu (`Apercu`) avec le bouton pour démarrer, sans en proposer une. Un nom de séance peut être long : il s'écrit à côté des boutons, jamais dedans. La
-couleur d'un jour est celle du muscle du premier exercice réellement fait (`Regles.couleur`). Le personnage fait coucou au toucher, dans la tenue choisie dans
+couleur d'un jour est celle du muscle du premier exercice réellement fait (`Regles.couleur`). La légende des couleurs tient dans une bulle ouverte
+par une petite icône (`Bulle.kt`), partout où des barres ou des jours sont en couleurs. Le personnage fait coucou au toucher, dans la tenue choisie dans
 Paramètres (`Coucou.kt`, images de `tools/coucou.mjs`).
 
 Séance en cours : `Appli.kt` (`Rond`) la rappelle par un rond que l'on déplace au doigt, sur toutes les autres pages. Hors de l'appli, la

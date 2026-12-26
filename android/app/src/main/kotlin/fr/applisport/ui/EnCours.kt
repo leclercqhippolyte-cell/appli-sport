@@ -113,10 +113,14 @@ private fun Saisie(p: Pilote, l: EnCours, x: ExoEnCours) {
             Column(Modifier.offset(y = (-28).dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(coul.fond).padding(top = 4.dp)) {
                 BarreEnCours(p, l)
                 Column(Modifier.padding(horizontal = 20.dp)) {
-                    Legende(p.c, l.items.map { r.groupe(it.ex) }.distinct(), Modifier.padding(bottom = 10.dp))
-                    if (u != null) Texte(riche("${cap(relatif(u.at))}, même position : **${r.series(u.fait.sets, x.ex)}**"), taille = 14.5.sp)
-                    else if (d != null) Texte(riche("Jamais fait à cette position. ${cap(relatif(d.at))}, en ${ordF(d.fait.pos)} position : **${r.series(d.fait.sets, x.ex)}**"), taille = 14.5.sp)
-                    else Discret("Première fois : partez sur une ${if (ex.duree) "durée" else "charge"} confortable.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            if (u != null) Texte(riche("${cap(relatif(u.at))}, même position : **${r.series(u.fait.sets, x.ex)}**"), taille = 14.5.sp)
+                            else if (d != null) Texte(riche("Jamais fait à cette position. ${cap(relatif(d.at))}, en ${ordF(d.fait.pos)} position : **${r.series(d.fait.sets, x.ex)}**"), taille = 14.5.sp)
+                            else Discret("Première fois : partez sur une ${if (ex.duree) "durée" else "charge"} confortable.")
+                        }
+                        BulleCouleurs(p.c, l.items.map { r.groupe(it.ex) }.distinct(), Modifier.padding(end = 4.dp))
+                    }
                     val rs = r.reglages(e, x.ex)
                     if (rs.isNotEmpty() || ex.reglages.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         if (rs.isNotEmpty()) Texte(riche("Réglages : **$rs**"), taille = 14.5.sp)

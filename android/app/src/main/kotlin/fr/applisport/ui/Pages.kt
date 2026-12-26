@@ -31,8 +31,11 @@ fun BarreTitre(titre: String, ligne: Boolean = false, dit: String = "Retour", dr
 }
 
 @Composable
-fun GrandTitre(titre: String, ligne: Boolean = false) = Column(Modifier.background(coul.fond).statusBarsPadding()) {
-    Texte(titre, Modifier.padding(20.dp, 14.dp, 20.dp, 12.dp).semantics { heading() }, 34.sp, poids = Gras, hauteur = 1.15f, serre = -.015f)
+fun GrandTitre(titre: String, ligne: Boolean = false, droite: @Composable RowScope.() -> Unit = {}) = Column(Modifier.background(coul.fond).statusBarsPadding()) {
+    Row(Modifier.padding(20.dp, 14.dp, 24.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Texte(titre, Modifier.weight(1f).semantics { heading() }, 34.sp, poids = Gras, hauteur = 1.15f, serre = -.015f)
+        droite()
+    }
     Ligne(ligne)
 }
 
@@ -79,13 +82,13 @@ fun PageHistorique() {
         val i = e.hist.indexOfFirst { it.id == p.ouverte }
         if (i > 0 && etat.layoutInfo.visibleItemsInfo.none { it.key == p.ouverte }) etat.scrollToItem(i + 1)
     }
-    PageListe({ GrandTitre("Historique", it) }, etat) {
+    val muscles = remember(e.hist) { p.r.ordonnes(p.r.parMuscle(e.hist).map { it.first }) }
+    PageListe({ GrandTitre("Historique", it) { BulleCouleurs(p.c, muscles) } }, etat) {
         if (e.hist.isEmpty()) item { Discret("Aucune séance terminée pour l'instant. Chaque séance terminée s'affichera ici avec sa barre, sa durée, les charges et les temps de récupération.", Modifier.padding(20.dp, 14.dp), 16.sp) }
         else {
             item(key = "compte") {
                 val n = e.hist.count { it.at > System.currentTimeMillis() - 30 * 86_400_000L }
                 Discret("${pluriel(n, "séance")} sur les 30 derniers jours, ${e.hist.size} en tout", Modifier.padding(horizontal = 20.dp, vertical = 2.dp), 15.sp)
-                LegendeBarre(p.c, remember(e.hist) { p.r.ordonnes(p.r.parMuscle(e.hist).map { it.first }) }, Modifier.padding(top = 10.dp, bottom = 6.dp))
             }
             items(e.hist, { it.id }) { h -> Passee(p, h, p.ouverte == h.id, Modifier.animateItem()) }
         }

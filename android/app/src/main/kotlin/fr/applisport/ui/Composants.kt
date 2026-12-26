@@ -20,7 +20,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -386,16 +385,3 @@ fun Trait(modifier: Modifier = Modifier, couleur: Color = coul.trait) = Box(modi
 @Composable
 fun Encadre(modifier: Modifier = Modifier, fond: Color = coul.doux, contenu: @Composable () -> Unit) =
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(fond).padding(PaddingValues(16.dp, 14.dp))) { contenu() }
-
-/** Légende des couleurs : un petit disque et un nom par muscle, dans l'ordre donné. */
-@Composable
-fun Legende(c: Catalogue, groupes: List<String>, modifier: Modifier = Modifier) = FlowRow(modifier, Arrangement.spacedBy(14.dp), Arrangement.spacedBy(4.dp)) {
-    for (g in groupes) Row(Modifier.semantics(true) { }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Point(g); Texte(c.groupe(g)?.court ?: "", taille = 14.5.sp) }
-}
-
-/** Légende des barres, en tête d'une liste de séances. */
-@Composable
-fun LegendeBarre(c: Catalogue, groupes: List<String>, modifier: Modifier = Modifier) =
-    Column(modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(R16).background(coul.doux).padding(14.dp, 12.dp)) {
-        Legende(c, groupes)
-    }

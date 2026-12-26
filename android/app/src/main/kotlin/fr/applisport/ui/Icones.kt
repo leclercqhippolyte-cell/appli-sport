@@ -41,6 +41,7 @@ enum class Ic(val trace: String) {
     PLUS("M12 5v14M5 12h14"),
     MOINS("M5 12h14"),
     COCHE("m5 12 5 5 9-10"),
+    INFO("M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0ZM12 11.3v4.9M12 7.9v.01"),
 }
 
 /** Roue dentée à 8 dents. */
