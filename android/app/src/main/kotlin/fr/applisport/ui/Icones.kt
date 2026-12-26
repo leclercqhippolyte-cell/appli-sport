@@ -35,6 +35,8 @@ enum class Ic(val trace: String) {
     PAUSE("M9 5.5v13M15 5.5v13"),
     HAUT("m6 14 6-6 6 6"),
     BAS("m6 10 6 6 6-6"),
+    AGRANDIT("M13 4.5h6.5V11M11 19.5H4.5V13"),
+    REDUIT("M20 9.3h-5.3V4M4 14.7h5.3V20"),
     CROIX("M6 6l12 12M18 6 6 18"),
     PLUS("M12 5v14M5 12h14"),
     MOINS("M5 12h14"),

@@ -36,8 +36,8 @@ Pour essayer sans publier : `-Ppublication=https://…/apk/` change l'adresse lu
 - `trois/` : `Exo3D` (lecture d'un exercice), `Studio` (scène Filament), `Vue3D` (affichage et gestes).
 - `systeme/` : `Chrono` (notification et vibration de la récup), `MiseAJour`.
 
-Accueil : une ouverture qui salue, avec la séance libre, des chiffres, les sept derniers jours (le mois se
-déplie), les séries de la semaine par muscle (`Regles.comptes`), puis « Mes séances » à démarrer d'un appui, sans en proposer une. Un nom de séance peut être long : il s'écrit à côté des boutons, jamais dedans. La
+Accueil : une ouverture qui salue, avec la séance libre, des chiffres, les sept derniers jours (l'icône du coin agrandit au mois et revient à la
+semaine), les séries de la semaine par muscle (`Regles.comptes`), puis « Mes séances » à démarrer d'un appui, sans en proposer une. Un nom de séance peut être long : il s'écrit à côté des boutons, jamais dedans. La
 couleur d'un jour est celle du muscle du premier exercice réellement fait (`Regles.couleur`).
 
 Séance en cours : `Appli.kt` (`Rappel`) la rappelle par un petit bouton sur les autres écrans. Hors de l'appli, la

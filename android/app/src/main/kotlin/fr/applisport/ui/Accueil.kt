@@ -249,21 +249,19 @@ private fun Ligne(nom: String, valeur: String, detail: String?) = Row(Modifier.f
 }
 
 // ---------- calendrier ----------
-/** Les sept derniers jours ; un bouton déplie le mois, avec ses flèches. */
+/** Les sept derniers jours ; l'icône en haut à droite agrandit au mois, avec ses flèches. */
 @Composable
 private fun Calendrier(p: Pilote, e: Etat) {
     var deplie by rememberSaveable { mutableStateOf(false) }
     val parJour = remember(e.hist) { e.hist.groupBy { jour(it.at) } }
-    AnimatedContent(
-        deplie, transitionSpec = { fadeIn(tween(240, 60)) togetherWith fadeOut(tween(120)) using SizeTransform(true) { _, _ -> tween(340, easing = Sortie) } }, label = "calendrier",
-    ) { if (it) Mois(p, parJour) else SeptJours(p, parJour) }
-    val tourne by animateFloatAsState(if (deplie) 180f else 0f, tween(250, easing = Sortie), label = "chevron")
-    Row(
-        Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp).fillMaxWidth().appui(tasse = .98f) { deplie = !deplie }.clip(RoundedCornerShape(16.dp)).background(coul.doux).heightIn(min = 48.dp).padding(horizontal = 16.dp),
-        Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
-    ) {
-        Fort(if (deplie) "Voir la semaine" else "Voir tout le mois")
-        Icone(Ic.BAS, Modifier.rotate(tourne))
+    Box {
+        AnimatedContent(
+            deplie, transitionSpec = { fadeIn(tween(240, 60)) togetherWith fadeOut(tween(120)) using SizeTransform(true) { _, _ -> tween(340, easing = Sortie) } }, label = "calendrier",
+        ) { if (it) Mois(p, parJour) else SeptJours(p, parJour) }
+        // toujours au même endroit, pour agrandir puis réduire sans bouger le doigt
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 24.dp, end = 16.dp).size(48.dp).appui(if (deplie) "Voir la semaine" else "Voir tout le mois", tasse = .86f) { deplie = !deplie }, Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(coul.doux), Alignment.Center) { Icone(if (deplie) Ic.REDUIT else Ic.AGRANDIT, taille = 22.dp) }
+        }
     }
 }
 
@@ -273,7 +271,7 @@ private fun SeptJours(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column
     val jours = List(7) { auj.minusDays(6L - it) }
     var choisi by rememberSaveable(stateSaver = SauveJour) { mutableStateOf<LocalDate?>(null) }
     val seances = jours.flatMap { parJour[it] ?: emptyList() }
-    Column(Modifier.padding(20.dp, 24.dp, 20.dp, 8.dp)) {
+    Column(Modifier.padding(20.dp, 24.dp, 72.dp, 8.dp)) {
         Texte("7 derniers jours", Modifier.semantics { heading() }, 23.sp, poids = Gras, hauteur = 1.2f)
         Discret(if (seances.isEmpty()) "Aucune séance" else pluriel(seances.size, "séance"), taille = 15.sp)
     }
@@ -298,7 +296,7 @@ private fun Mois(p: Pilote, parJour: Map<LocalDate, List<Seance>>) = Column {
     var choisi by rememberSaveable(stateSaver = SauveJour) { mutableStateOf<LocalDate?>(null) }
     fun va(d: Long) { mois.plusMonths(d).let { if (it in debut..fin) { mois = it; choisi = null } } }
     val nb = parJour.filterKeys { YearMonth.from(it) == mois }.values.sumOf { it.size }
-    Row(Modifier.padding(20.dp, 24.dp, 10.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(20.dp, 24.dp, 68.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Texte(dateMois(mois.atDay(1)), Modifier.semantics { heading() }, 23.sp, poids = Gras, hauteur = 1.2f)
             Discret(if (nb == 0) "Aucune séance" else pluriel(nb, "séance"), taille = 15.sp)
