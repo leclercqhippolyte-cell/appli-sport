@@ -1,8 +1,8 @@
 {
- "code": 60800,
- "nom": "6.8",
- "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.8.apk",
+ "code": 60900,
+ "nom": "6.9",
+ "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.9.apk",
  "taille": 22431670,
- "sha256": "aa7b39025f63d3aaa3e589d048791d55f95c14d490a4581ef7229de693dc8a1d",
- "nouveautes": "Le personnage de l'accueil fait coucou quand on le touche. Tenue à choisir dans Paramètres : Athlète ou Père Noël."
+ "sha256": "0f756f24576559ad469fb9fce3ffa021176e4e494f5353a5426d164119a57748",
+ "nouveautes": "La légende des couleurs tient maintenant dans une bulle d'info à toucher."
 }
