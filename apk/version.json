@@ -1,8 +1,8 @@
 {
- "code": 60600,
- "nom": "6.6",
- "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.6.apk",
- "taille": 19616634,
- "sha256": "d962debf1139311122df66e35f051eca314464a0e5704b8ece4bbf6ff16ef414",
- "nouveautes": "Le rond de la séance en cours se déplace au doigt et garde sa place. Les catégories de l'accueil se plient et se déplient en touchant leur titre. Plus de message « Annuler » après une suppression ou une modification."
+ "code": 60700,
+ "nom": "6.7",
+ "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.7.apk",
+ "taille": 19633014,
+ "sha256": "d6824f726c790d0d4d48fda9f1ecaccb7db29cab01db804e8b0b959133a64733",
+ "nouveautes": "Accueil : « Mes séances » montre la barre de couleurs de chaque séance. Un appui ouvre l'aperçu avec ses exercices ; rien ne commence avant « Démarrer »."
 }
