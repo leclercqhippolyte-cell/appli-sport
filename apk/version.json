@@ -1,8 +1,8 @@
 {
- "code": 60700,
- "nom": "6.7",
- "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.7.apk",
- "taille": 19633014,
- "sha256": "d6824f726c790d0d4d48fda9f1ecaccb7db29cab01db804e8b0b959133a64733",
- "nouveautes": "Accueil : « Mes séances » montre la barre de couleurs de chaque séance. Un appui ouvre l'aperçu avec ses exercices ; rien ne commence avant « Démarrer »."
+ "code": 60800,
+ "nom": "6.8",
+ "url": "https://leclercqhippolyte-cell.github.io/appli-sport/apk/appli-sport-6.8.apk",
+ "taille": 22431670,
+ "sha256": "aa7b39025f63d3aaa3e589d048791d55f95c14d490a4581ef7229de693dc8a1d",
+ "nouveautes": "Le personnage de l'accueil fait coucou quand on le touche. Tenue à choisir dans Paramètres : Athlète ou Père Noël."
 }
